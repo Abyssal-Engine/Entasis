@@ -50,8 +50,8 @@ Cells prepare 1,536 rays with 50% hits, then execute eight passes, totaling 12,2
 The timer includes dispatch, completion, traversal, geometry and output writes. Construction, 128 warmup calls per worker, a 1,536-call independent oracle pass and result/checksum checking are outside timing. CSV rows identify the selected case/operation/cell, precision, components, actual input/pass/query/warmup/oracle counts and hits. The reporter rejects mixed identities/counts and retains historical control rows. It reports throughput and only reports scaling when a W1 lane is present
 
 ```powershell
-.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All
-.\scripts\windows\benchmarks\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase hierarchy -QueryOperation ray-direct -QueryCell mesh-8192 -Runs 1 -Workers 16 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
+.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All
+.\tools\benchmark\scripts\windows\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase hierarchy -QueryOperation ray-direct -QueryCell mesh-8192 -Runs 1 -Workers 16 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
 ```
 
 Build prepares the image without running a workload. Output identity is `build/benchmark-results/windows_amd64/query_extensions/hierarchy.<operation>.<cell>/[mixed64/]release/<attempt>/`. Control remains the default, with its existing output identity
@@ -73,7 +73,7 @@ Each cell contains 1,024 static instances of one shared 8,192-triangle grid or u
 Work is 1,536 inputs x eight passes = 12,288 queries, with 128 warmups per worker and a separate untimed 1,536-input oracle pass. WN includes the caller, with private contexts, stacks and output ranges reading one immutable world. The timer includes dispatch/completion, the query entry and observation writes. Construction, cooking, insertion, reservation, warmup, oracles and CSV/checksum work are outside timing. Expected hits/checksum are 6,144. The reporter shows actual-work throughput and only computes scaling when the dataset has W1
 
 ```powershell
-.\scripts\windows\benchmarks\run_benchmark.ps1 -Configuration Release -Precision Mixed64 -Package query_extensions -Components All -QueryCase global -QueryOperation ray-closest -QueryCell mesh-8192-far -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
+.\tools\benchmark\scripts\windows\run_benchmark.ps1 -Configuration Release -Precision Mixed64 -Package query_extensions -Components All -QueryCase global -QueryOperation ray-closest -QueryCell mesh-8192-far -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
 ```
 
 Outputs use `build/benchmark-results/windows_amd64/query_extensions/global.<operation>.<cell>/mixed64/release/<attempt>/`. Build the matching prepared All producer/reporter first through the existing Build entry. Run performs no implicit build
@@ -97,8 +97,8 @@ Workers 1/8/16/24/32 each own a context, input partition and output partition, i
 Use the existing Build and Run entry points, for example:
 
 ```powershell
-.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All
-.\scripts\windows\benchmarks\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase hierarchy -QueryOperation distance -QueryCell nested-query-64 -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
+.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All
+.\tools\benchmark\scripts\windows\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase hierarchy -QueryOperation distance -QueryCell nested-query-64 -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120
 ```
 
 Result identity is `<case>.<operation>.<cell>/[mixed64/]release/<attempt>/` beneath the existing query_extensions result owner. Failed pending output and child statuses remain available
@@ -111,7 +111,7 @@ Each cell prepares 24,576 axis-aligned shape pairs, with alternating operand ord
 
 Each worker owns a context and disjoint contiguous input/result ranges, partitioned by whole batches. One complete selected batch per worker warms the route. One untimed pass checks all inputs and one measured pass executes 24,576 pairs. Dispatch, completion, facade calls and required result writes are timed. Construction, context allocation/reservation, scalar/independent oracles and final comparison/reduction are outside timing. Ordinary collision cells admit only immutable canonical convex routes and borrow no shared collision scratch. W1 uses the same dispatcher boundary with caller zero. A process mask controls eligibility without pinning individual workers
 
-Build preparation uses `.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All`. Run uses `.\scripts\windows\benchmarks\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase collision-batch -QueryOperation collision -QueryCell box-context-256 -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120`. The 120-second invocation ceiling covers producer and reporter. Results retain actual pair/warmup/oracle counts under `query_extensions/collision-batch.collision.<cell>/[mixed64/]release/<attempt>/`
+Build preparation uses `.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All`. Run uses `.\tools\benchmark\scripts\windows\run_benchmark.ps1 -Configuration Release -Precision Float32 -Package query_extensions -Components All -QueryCase collision-batch -QueryOperation collision -QueryCell box-context-256 -Runs 1 -Workers 1 -ProcessorAffinity 4294967295 -TimeoutSeconds 120`. The 120-second invocation ceiling covers producer and reporter. Results retain actual pair/warmup/oracle counts under `query_extensions/collision-batch.collision.<cell>/[mixed64/]release/<attempt>/`
 
 The scalar collision holdouts `box-triangle-scalar` and `box-hull-scalar` use the same pair counts and native scalar call with batch-256 partitioning. They use a large plane Triangle against a dimension-2 Box, or a cube Hull with half extent 1 against a dimension-1 Box. Triangle hit separation is 0.75 and Hull hit separation 1.25, with separated inputs at 4. Independent geometry checks use depth 0.25, the expected axial normal, contact-plane/surface membership and the existing 1e-5 numerical bound. These cells do not batch Triangle or Hull kernels
 
@@ -146,10 +146,12 @@ Pool byte fields describe allocated world, ordinary worker, or cooking pool bloc
 From the full repository root in PowerShell 7, with the [Windows build prerequisites](../docs/odin/BUILDING-WINDOWS.md):
 
 ```powershell
-& .\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Package custom_extensions -Components All
-& .\scripts\windows\benchmarks\run_benchmark.ps1 -Package custom_extensions -Configuration Release -Components All -Runs 5 -Workers '1,2,3,4,5,6,8,10,12,14,16,24' -TimeoutSeconds 900
+& .\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Package custom_extensions -Components All
+& .\tools\benchmark\scripts\windows\run_benchmark.ps1 -Package custom_extensions -Configuration Release -Components All -Runs 5 -Workers '1,2,3,4,5,6,8,10,12,14,16,24' -TimeoutSeconds 900
 ```
 
-Use the same commands for the other packages. Contact-islands runs use `-Shape Box -Variant box-default`. Lifecycle omits `-Components`. The timeout bounds the complete package sample matrix and report generation. Builds occur before measurement. Compare retained common results with matching common inputs, and review enabled costs separately using the raw CSV and reporter output
+Use the same commands for the other packages. Contact-islands runs use `-Shape Box -Variant box-default`. For controlled Contact Islands comparisons, select and verify CPU placement as described in the [Windows benchmark commands](../docs/BUILDING.md#windows-benchmark-commands)
+
+Lifecycle omits `-Components`. The timeout bounds the complete package sample matrix and report generation. Builds occur before measurement. Compare retained common results with matching common inputs, and review enabled costs separately using the raw CSV and reporter output
 
 Runs write CSVs and a report under `build/benchmark-results/windows_amd64/<package>/`. Contact-islands results include the variant directory. Each attempt uses a unique `<attempt>.pending/` directory and publishes as `<attempt>/` after success. Failed attempts and earlier completed runs are retained. See [reproduction and promotion](../docs/BUILDING.md#benchmark-reproduction) for output handling

@@ -42,7 +42,7 @@ On a miss, `ray_cast_any` returns `false, Ok`, while `ray_cast_closest` returns 
 
 `Ray_Hit` contains collidable identity, child index, ray parameter, point, and normal according to the queried shape path
 
-[`ray_queries`](../../../examples/headless/ray_queries/main.odin) shows all three stable ray helpers
+[`ray_queries`](../../../examples/api/ray_queries/main.odin) shows all three stable ray helpers
 
 ## Sweeps
 
@@ -59,7 +59,7 @@ The swept `Shape_Handle` must remain live for the complete call. World targets a
 
 `Sweep_Settings` controls sweep convergence. Its zero value selects scale-derived defaults. `Sweep_Hit_State` contains `Miss` and `Hit`
 
-[`sweep_queries`](../../../examples/headless/sweep_queries/main.odin) shows the stable closest path. [`character_controller`](../../../examples/headless/character_controller/main.odin) uses sweeps for a kinematic controller
+[`sweep_queries`](../../../examples/api/sweep_queries/main.odin) shows the stable closest path. [`character_controller`](../../../examples/api/character_controller/main.odin) uses sweeps for a kinematic controller
 
 ## Overlaps and volumes
 
@@ -100,7 +100,7 @@ Build optional scratch with `query_scratch`, then call `query_batch`
 - Attempts every query and returns the first non-`Ok` result status
 - Never allocates hidden result arrays
 
-[`batched_queries`](../../../examples/headless/batched_queries/main.odin) shows mixed rays and volume queries
+[`batched_queries`](../../../examples/api/batched_queries/main.odin) shows mixed rays and volume queries
 
 ## Scratch and allocation
 

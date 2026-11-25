@@ -1,13 +1,16 @@
 package ragdoll_stair_tumble
 
+import command_line "entasis_tools:command_line"
+
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
-import support "../benchmark_support"
 import "core:os"
 import "core:time"
-import observation "../../tools/physics_observation"
-import replay "../../tools/physics_replay"
-import scene "../../tools/physics_scene"
-import entasis "entasis:entasis"
+import observation "entasis_tools:physics/observation"
+import replay "entasis_tools:physics/replay"
+import scene "entasis_tools:physics/scene"
+import physics "entasis:physics"
 
 CSV_HEADER :: "worker_count,step_index,active_constraints,active_pairs,body_count,shape_count,constraint_count,sleeping_body_count,invalid_transform_count,case_status,metric_status,physics_elapsed_ms,precision";
 
@@ -19,7 +22,7 @@ Argument_Status :: enum u8
 
 Arguments :: struct
 {
-	recording: support.Recording_Options,
+	recording: workload.Recording_Options,
 	worker_count: int,
 	output_path:  string,
 }
@@ -33,36 +36,9 @@ argument_value :: proc "contextless" (argument, prefix: string) -> (string, Argu
 	return argument[len(prefix):], .Ok;
 }
 
-parse_positive_integer :: proc "contextless" (value: string) -> (int, Argument_Status)
-{
-	if len(value) == 0
-	{
-		return 0, .Invalid;
-	}
-	result := 0;
-	for character in value
-	{
-		if character < '0' || character > '9'
-		{
-			return 0, .Invalid;
-		}
-		digit := int(character - '0');
-		if result > (max(int) - digit) / 10
-		{
-			return 0, .Invalid;
-		}
-		result = result * 10 + digit;
-	}
-	if result <= 0
-	{
-		return 0, .Invalid;
-	}
-	return result, .Ok;
-}
-
 worker_count_status :: proc "contextless" (worker_count: int) -> Argument_Status
 {
-	if worker_count > 0 && worker_count <= entasis.MAXIMUM_WORKER_COUNT
+	if worker_count > 0 && worker_count <= physics.MAXIMUM_WORKER_COUNT
 	{
 		return .Ok;
 	}
@@ -71,10 +47,10 @@ worker_count_status :: proc "contextless" (worker_count: int) -> Argument_Status
 
 parse_arguments :: proc(arguments: []string) -> (Arguments, Argument_Status)
 {
-	recording: support.Recording_Options;
+	recording: workload.Recording_Options;
 	remaining: []string;
-	admission: support.Admission;
-	recording, remaining, admission = support.recording_arguments("ragdoll_stair_tumble", arguments);
+	admission: workload.Admission;
+	recording, remaining, admission = workload.recording_arguments("ragdoll_stair_tumble", arguments);
 	if admission != .Ok
 	{
 		return {}, .Invalid;
@@ -96,7 +72,11 @@ parse_arguments :: proc(arguments: []string) -> (Arguments, Argument_Status)
 			{
 				return {}, .Invalid;
 			}
-			result.worker_count, status = parse_positive_integer(value);
+			parsed: int;
+			parsed_status: command_line.Admission;
+			parsed, parsed_status = command_line.parse_positive_integer(value);
+			result.worker_count = parsed;
+			status = Argument_Status(parsed_status);
 			if status != .Ok || worker_count_status(result.worker_count) != .Ok
 			{
 				return {}, .Invalid;
@@ -142,7 +122,7 @@ write_result :: proc(arguments: Arguments, sample: Benchmark_Sample) -> Case_Sta
 	}
 	if stat_error == os.Error(os.General_Error.Not_Exist)
 	{
-		header := CSV_HEADER + support.RECORDING_HEADER + "\n";
+		header := CSV_HEADER + workload.RECORDING_HEADER + "\n";
 		written, write_error := os.write(file, transmute([]byte)header);
 		if write_error != nil || written != len(header)
 		{
@@ -158,8 +138,8 @@ write_result :: proc(arguments: Arguments, sample: Benchmark_Sample) -> Case_Sta
 		sample.stats.active_constraints, sample.stats.active_pairs,
 		sample.stats.active_bodies + sample.stats.sleeping_bodies + sample.stats.statics,
 		PROTOCOL_SHAPE_COUNT, AUTHORED_CONSTRAINT_COUNT,
-		sample.stats.sleeping_bodies, sample.invalid_transform_count, sample.elapsed_ms, entasis.PRECISION_NAME,
-		support.recording_columns(arguments.recording, "native_step_sum"),
+		sample.stats.sleeping_bodies, sample.invalid_transform_count, sample.elapsed_ms, physics.PRECISION_NAME,
+		workload.recording_columns(arguments.recording, "native_step_sum"),
 	);
 	written, write_error := os.write(file, transmute([]byte)row);
 	close_error := os.close(file);
@@ -170,9 +150,9 @@ write_result :: proc(arguments: Arguments, sample: Benchmark_Sample) -> Case_Sta
 	return .Ok;
 }
 
-measure_world :: proc(owner: ^Benchmark_Owner, recording: support.Recording_Options, workers: int) -> (Benchmark_Result, Benchmark_Sample)
+measure_world :: proc(owner: ^Benchmark_Owner, recording: workload.Recording_Options, workers: int) -> (Benchmark_Result, Benchmark_Sample)
 {
-	when support.RECORDING_ENABLED
+	when workload.RECORDING_ENABLED
 	{
 		return measure_recorded_world(owner, recording, workers);
 	}
@@ -183,7 +163,7 @@ measure_world :: proc(owner: ^Benchmark_Owner, recording: support.Recording_Opti
 	for step_index in 0 ..< MEASURED_STEP_COUNT
 	{
 		start := time.tick_now();
-		status := entasis.world_step(&owner.world, TIMESTEP_DURATION);
+		status := physics.world_step(&owner.world, TIMESTEP_DURATION);
 		end := time.tick_now();
 		if status != .Ok
 		{
@@ -212,8 +192,8 @@ measure_world :: proc(owner: ^Benchmark_Owner, recording: support.Recording_Opti
 
 run_warmup :: proc(worker_count: int) -> Benchmark_Result
 {
-	pool: entasis.Buffer_Pool;
-	pool_status := entasis.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE);
+	pool: physics.Buffer_Pool;
+	pool_status := physics.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE);
 	if pool_status != .Ok
 	{
 		return {status=.Allocation_Failed, physics_status=pool_status, phase=.Warmup};
@@ -225,7 +205,7 @@ run_warmup :: proc(worker_count: int) -> Benchmark_Result
 	{
 		for step_index in 0 ..< WARMUP_STEP_COUNT
 		{
-			status := entasis.world_step(&owner.world, TIMESTEP_DURATION);
+			status := physics.world_step(&owner.world, TIMESTEP_DURATION);
 			if status != .Ok
 			{
 				result = {status=.Step_Failed, physics_status=status, phase=.Warmup, failed_step=step_index + 1};
@@ -235,7 +215,7 @@ run_warmup :: proc(worker_count: int) -> Benchmark_Result
 	}
 	// release the world before its pool, including on construction/step failure
 	release_status := benchmark_owner_destroy(&owner);
-	pool_status = entasis.buffer_pool_destroy(&pool);
+	pool_status = physics.buffer_pool_destroy(&pool);
 	if release_status == .Ok
 	{
 		release_status = pool_status;
@@ -252,7 +232,7 @@ run_warmup :: proc(worker_count: int) -> Benchmark_Result
 }
 
 execute_case :: proc(
-	owner: ^Benchmark_Owner, pool: ^entasis.Buffer_Pool, worker_count: int, recording: support.Recording_Options,
+	owner: ^Benchmark_Owner, pool: ^physics.Buffer_Pool, worker_count: int, recording: workload.Recording_Options,
 ) -> (Benchmark_Result, Benchmark_Sample)
 {
 	result := benchmark_owner_create(owner, pool, worker_count);
@@ -271,8 +251,8 @@ run_benchmark :: proc(arguments: Arguments) -> Benchmark_Result
 		return warmup_result;
 	}
 	// Bepu creates the measured world in a new pool after releasing warmup
-	pool: entasis.Buffer_Pool;
-	pool_status := entasis.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE);
+	pool: physics.Buffer_Pool;
+	pool_status := physics.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE);
 	if pool_status != .Ok
 	{
 		return {status=.Allocation_Failed, physics_status=pool_status};
@@ -280,7 +260,7 @@ run_benchmark :: proc(arguments: Arguments) -> Benchmark_Result
 	owner: Benchmark_Owner;
 	result, sample := execute_case(&owner, &pool, arguments.worker_count, arguments.recording);
 	release_status := benchmark_owner_destroy(&owner);
-	pool_status = entasis.buffer_pool_destroy(&pool);
+	pool_status = physics.buffer_pool_destroy(&pool);
 	if release_status == .Ok
 	{
 		release_status = pool_status;
@@ -324,9 +304,9 @@ Measured_Observation :: observation.Observation;
 Measured_Writer :: replay.Writer;
 Recording_Status :: scene.Status;
 
-when support.RECORDING_ENABLED
+when workload.RECORDING_ENABLED
 {
-measure_recorded_world :: proc(owner: ^Benchmark_Owner, recording: support.Recording_Options, workers: int) -> (Benchmark_Result, Benchmark_Sample)
+measure_recorded_world :: proc(owner: ^Benchmark_Owner, recording: workload.Recording_Options, workers: int) -> (Benchmark_Result, Benchmark_Sample)
 {
 	settings: string = fmt.tprintf("fixture=benchmark/ragdoll_stair_tumble;workers=%d;steps=%d;timestep=%.9g;warmup=%d;velocity-iterations=%d;substeps=%d", workers, MEASURED_STEP_COUNT, TIMESTEP_DURATION, WARMUP_STEP_COUNT, VELOCITY_ITERATION_COUNT, SUBSTEP_COUNT);
 	o: Measured_Observation = {budget=recording.budget};
@@ -343,8 +323,8 @@ measure_recorded_world :: proc(owner: ^Benchmark_Owner, recording: support.Recor
 	{
 		return {status=.Validation_Failed}, {};
 	}
-	metadata: scene.Metadata = {scenario="benchmark/ragdoll_stair_tumble", source="measured benchmark", revision=support.SOURCE_REVISION,
-		compiler=ODIN_VERSION, host=fmt.tprintf("%v", ODIN_OS), configuration=support.BUILD_CONFIGURATION, components=support.BENCHMARK_COMPONENTS,
+	metadata: scene.Metadata = {scenario="benchmark/ragdoll_stair_tumble", source="measured benchmark", revision=workload.SOURCE_REVISION,
+		compiler=ODIN_VERSION, host=fmt.tprintf("%v", ODIN_OS), configuration=workload.BUILD_CONFIGURATION, components=workload.BENCHMARK_COMPONENTS,
 		settings=settings, settings_state=.Available, axis=.Physics, timestep=TIMESTEP_DURATION};
 	status = replay.writer_open(&w, recording.output, metadata, replay.Compression(recording.compression), recording.budget-observation.observation_bytes(&o));
 	if status != .Ok || replay.writer_frame(&w, &o.packet) != .Ok
@@ -355,8 +335,8 @@ measure_recorded_world :: proc(owner: ^Benchmark_Owner, recording: support.Recor
 	for step_index in 0 ..< MEASURED_STEP_COUNT
 	{
 		start: time.Tick = time.tick_now();
-		physics_status: entasis.Status;
-		physics_status = entasis.world_step(&owner.world, TIMESTEP_DURATION);
+		physics_status: physics.Status;
+		physics_status = physics.world_step(&owner.world, TIMESTEP_DURATION);
 		end: time.Tick = time.tick_now();
 		if physics_status != .Ok
 		{

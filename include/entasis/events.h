@@ -863,7 +863,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_collider_part_stepper_update(e
 /**
  * drains contact and both trigger streams before each following fixed physics step
  *
- * part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. no allocation or automatic history reset occurs
+ * part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. the C output-copy adapter does not allocate. physics stepping may grow world storage. no automatic history reset occurs
  *
  * @param stepper caller-owned accumulator
  * @param world target world

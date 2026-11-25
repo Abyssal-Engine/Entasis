@@ -14,7 +14,7 @@ The built-in layer and material policy combines three caller-owned data sources:
 
 Build the policy with `layer_material_policy`, then install it through `narrow_policy_layers_materials` and `world_description_set_callbacks`
 
-[`materials_and_filtering`](../../../examples/headless/materials_and_filtering/main.odin) shows the complete setup
+[`materials_and_filtering`](../../../examples/api/materials_and_filtering/main.odin) shows the complete setup
 
 ## Layers and masks
 
@@ -107,9 +107,11 @@ Install `narrow_policy_default` for one constant material, or use [raw narrow-ph
 
 `collision_query_batch` executes direct pair tests in input order and writes pointer-free `Collision_Query_Result` entries into caller-owned output
 
+`collision_child_pair_bound(world, a, b, dt, maximum)` counts candidate child pairs before filtering, including pairs that generate no contacts. A convex task consumes zero child slots. The snapshots must name registered built-in root shapes from the supplied idle World. Flat compounds can contain registered convex children. Use a finite, nonnegative interval in seconds. Pairs involving a Big Compound or Mesh require Float32 and `.Passive` or `.Discrete` detection on both snapshots. A tree pair outside those conditions returns zero and `.Invalid_Argument`. Continuous detection can advance the native poses before batch admission, and Mixed64 collision stepping uses authoritative positions beyond the precision of a local snapshot. Convex pairs and ordinary compound targets have pose-independent slot counts in both profiles and all continuity modes. A count above `maximum` returns `.Capacity_Missing`. The read preserves World views and capacity hints. Deep-tree traversal can temporarily borrow scratch and increase the World pool's retained backing
+
 These calls require live registered shapes and an idle world. Results remain valid after the call, while embedded handles follow normal handle lifetime rules
 
-[`direct_collision_queries`](../../../examples/headless/direct_collision_queries/main.odin) combines direct pair tests with world sweeps
+[`direct_collision_queries`](../../../examples/api/direct_collision_queries/main.odin) combines direct pair tests with world sweeps
 
 ## Contact tracking
 
@@ -126,6 +128,8 @@ Lifecycle:
 
 `contact_events_drain` copies events into caller-owned storage. `contact_events_discard` advances pair history without copying events. Draining ends retired pair lifetimes first, then visits current contacts in pair-cache discovery order. Array order is not a stable identity
 
+A collidable pair can own multiple contact constraints for separate physical regions. The tracker emits one pair event with the exact contact data of its representative constraint. If that constraint is retired while the pair persists, the event can report a different handle during the same `Begin`–`End` lifetime. Enumerate the body's constraint handles and read their solver contact data when an application needs every region of the current pair
+
 `contact_tracker_ensure_capacity` grows tracker storage explicitly. `contact_tracker_capacity` reports the maximum retained pair count, not the output event-buffer capacity
 
 ## Contact user data
@@ -140,7 +144,7 @@ Body and static handle spaces stay separate. The caller owns the table and synch
 
 Resolve application entity IDs before external mappings are removed or reused. Do not assume an event handle remains live after structural changes following the step
 
-[`overlap_and_events`](../../../examples/headless/overlap_and_events/main.odin) shows overlap results and tracked contact events
+[`overlap_and_events`](../../../examples/api/overlap_and_events/main.odin) shows overlap results and tracked contact events
 
 ## Trigger colliders
 
@@ -229,4 +233,4 @@ Parent and part batches must both be acknowledged before another tracked step. I
 
 Consume each returned prefix once, grow the indicated output or tracker history capacity, then retry with `elapsed=0`. A tracker must belong to this world and must not have skipped a completed step. Capacity failure preserves pending notifications, not a rollback of completed physics. For automatic joint breaks as well, use the [combined fixed-step delivery](CONSTRAINTS.md#combined-fixed-step-delivery) operation
 
-[`triggers`](../../../examples/headless/triggers/main.odin) shows whole-collidable sensors, a mixed body with a nested sensor subtree and contact/part event delivery
+[`triggers`](../../../examples/api/triggers/main.odin) shows whole-collidable sensors, a mixed body with a nested sensor subtree and contact/part event delivery

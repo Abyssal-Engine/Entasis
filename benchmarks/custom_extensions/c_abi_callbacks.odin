@@ -1,5 +1,7 @@
 package custom_extensions
 
+import workload "entasis_tools:benchmark/workload"
+
 @(require)
 import "base:intrinsics"
 @(require)
@@ -15,14 +17,13 @@ import "core:sync"
 @(require)
 import "core:time"
 @(require)
-import c "entasis:entasis_c"
+import entasis_c "entasis:bindings/c"
 @(require)
-import e "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
-when support.BENCHMARK_COMPONENTS == "all"
+when workload.BENCHMARK_COMPONENTS == "all"
 {
-	when e.PRECISION_MODE == .Double_Coordinates
+	when physics.PRECISION_MODE == .Double_Coordinates
 	{
 		C_GRAVITY_COUNT :: 2;
 		C_GRAVITY_NAMES: [2]string = {"per_body", "global_callback"};
@@ -47,17 +48,17 @@ when support.BENCHMARK_COMPONENTS == "all"
 	C_Gravity_Worker :: struct #align(64)
 	{
 		visits, tails, precise_visits: u64,
-		status: e.Status,
+		status: physics.Status,
 	}
 	C_Gravity_Owner :: struct
 	{
-		world: c.Entasis_World,
-		pool: c.Entasis_Buffer_Pool,
-		thread_pool: c.Entasis_Thread_Pool,
-		dispatcher: c.Entasis_Dispatcher_Interface,
+		world: entasis_c.Entasis_World,
+		pool: entasis_c.Entasis_Buffer_Pool,
+		thread_pool: entasis_c.Entasis_Thread_Pool,
+		dispatcher: entasis_c.Entasis_Dispatcher_Interface,
 		world_allocation, worker_allocation: C_Gravity_Allocation,
-		bodies: [GRAVITY_BODY_COUNT]c.Entasis_Body_Handle,
-		gravities: [GRAVITY_BODY_COUNT]c.Entasis_Vector3,
+		bodies: [GRAVITY_BODY_COUNT]entasis_c.Entasis_Body_Handle,
+		gravities: [GRAVITY_BODY_COUNT]entasis_c.Entasis_Vector3,
 		callback_workers: []C_Gravity_Worker,
 		linear_factor, angular_factor: f32,
 		initialized, disposed: int,
@@ -112,34 +113,34 @@ when support.BENCHMARK_COMPONENTS == "all"
 		return next;
 	}
 
-	c_gravity_allocator :: proc "contextless" (counter: ^C_Gravity_Allocation) -> c.Entasis_Allocator
+	c_gravity_allocator :: proc "contextless" (counter: ^C_Gravity_Allocation) -> entasis_c.Entasis_Allocator
 	{
-		return {struct_size=u32(size_of(c.Entasis_Allocator)), struct_version=c.ENTASIS_STRUCT_VERSION,
+		return {struct_size=u32(size_of(entasis_c.Entasis_Allocator)), struct_version=entasis_c.ENTASIS_STRUCT_VERSION,
 			user_context=counter, allocate=c_gravity_allocate, reallocate=c_gravity_reallocate, deallocate=c_gravity_deallocate};
 	}
 
-	when e.PRECISION_MODE == .Double_Coordinates
+	when physics.PRECISION_MODE == .Double_Coordinates
 	{
-		c_gravity_initialize :: proc "c" (user: rawptr, world: c.Entasis_World) -> c.Entasis_Status
+		c_gravity_initialize :: proc "c" (user: rawptr, world: entasis_c.Entasis_World) -> entasis_c.Entasis_Status
 		{
 			owner: ^C_Gravity_Owner = (^C_Gravity_Owner)(user);
 			owner.initialized += 1;
-			return c.Entasis_Status(e.Status.Ok);
+			return entasis_c.Entasis_Status(physics.Status.Ok);
 		}
-		c_gravity_prepare :: proc "c" (user: rawptr, dt: f32) -> c.Entasis_Status
+		c_gravity_prepare :: proc "c" (user: rawptr, dt: f32) -> entasis_c.Entasis_Status
 		{
 			context = runtime.default_context();
 			owner: ^C_Gravity_Owner = (^C_Gravity_Owner)(user);
 			owner.linear_factor = f32(math.pow(f64(f32(1)-f32(0.02)), f64(dt)));
 			owner.angular_factor = f32(math.pow(f64(f32(1)-f32(0.01)), f64(dt)));
-			return c.Entasis_Status(e.Status.Ok);
+			return entasis_c.Entasis_Status(physics.Status.Ok);
 		}
 		c_gravity_dispose :: proc "c" (user: rawptr)
 		{
 			owner: ^C_Gravity_Owner = (^C_Gravity_Owner)(user);
 			owner.disposed += 1;
 		}
-		c_gravity_integrate :: proc "c" (user: rawptr, view: ^c.Entasis_Global_Pose_Integration_View)
+		c_gravity_integrate :: proc "c" (user: rawptr, view: ^entasis_c.Entasis_Global_Pose_Integration_View)
 		{
 			context = runtime.default_context();
 			owner: ^C_Gravity_Owner = (^C_Gravity_Owner)(user);
@@ -153,7 +154,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 				}
 				live += 1;
 				worker.visits += 1;
-				position: c.Entasis_Global_Position = view.position[lane];
+				position: entasis_c.Entasis_Global_Position = view.position[lane];
 				if !(abs(position.x-1e9) < 300 && position.y == -1e9+0.25 && position.z == 1e9-0.125)
 				{
 					worker.status = .Invalid_Argument;
@@ -174,22 +175,22 @@ when support.BENCHMARK_COMPONENTS == "all"
 		}
 	}
 
-	c_gravity_owner_init :: proc(owner: ^C_Gravity_Owner, workers: int, mode: C_Gravity_Case) -> c.Entasis_Status
+	c_gravity_owner_init :: proc(owner: ^C_Gravity_Owner, workers: int, mode: C_Gravity_Case) -> entasis_c.Entasis_Status
 	{
 		owner.callback_workers = make([]C_Gravity_Worker, workers);
-		world_allocator: c.Entasis_Allocator = c_gravity_allocator(&owner.world_allocation);
-		worker_allocator: c.Entasis_Allocator = c_gravity_allocator(&owner.worker_allocation);
-		status: c.Entasis_Status = c.export_entasis_buffer_pool_init_extended(&owner.pool, 131072, 16, &world_allocator, 1, nil);
-		if status != c.Entasis_Status(e.Status.Ok)
+		world_allocator: entasis_c.Entasis_Allocator = c_gravity_allocator(&owner.world_allocation);
+		worker_allocator: entasis_c.Entasis_Allocator = c_gravity_allocator(&owner.worker_allocation);
+		status: entasis_c.Entasis_Status = entasis_c.export_entasis_buffer_pool_init_extended(&owner.pool, 131072, 16, &world_allocator, 1, nil);
+		if status != entasis_c.Entasis_Status(physics.Status.Ok)
 		{
 			return status;
 		}
-		if c.export_entasis_thread_pool_init_extended(&owner.thread_pool, u32(workers), 65536, &worker_allocator, 1, nil) != 0 ||
-			c.export_entasis_dispatcher_from_thread_pool(&owner.thread_pool, &owner.dispatcher) != 0
+		if entasis_c.export_entasis_thread_pool_init_extended(&owner.thread_pool, u32(workers), 65536, &worker_allocator, 1, nil) != 0 ||
+			entasis_c.export_entasis_dispatcher_from_thread_pool(&owner.thread_pool, &owner.dispatcher) != 0
 		{
-			return c.Entasis_Status(e.Status.Invalid_Argument);
+			return entasis_c.Entasis_Status(physics.Status.Invalid_Argument);
 		}
-		description: c.Entasis_World_Description = c.export_entasis_world_description_default();
+		description: entasis_c.Entasis_World_Description = entasis_c.export_entasis_world_description_default();
 		description.gravity = {};
 		description.damping = {};
 		description.capacity.bodies = GRAVITY_BODY_CAPACITY;
@@ -200,61 +201,61 @@ when support.BENCHMARK_COMPONENTS == "all"
 		description.threading.worker_count = u32(workers);
 		description.threading.external_dispatcher = &owner.dispatcher;
 		description.allocator = world_allocator;
-		extensions: c.Entasis_World_Extensions = {struct_size=u32(size_of(c.Entasis_World_Extensions)), struct_version=c.ENTASIS_STRUCT_VERSION, allocation_scope=1};
+		extensions: entasis_c.Entasis_World_Extensions = {struct_size=u32(size_of(entasis_c.Entasis_World_Extensions)), struct_version=entasis_c.ENTASIS_STRUCT_VERSION, allocation_scope=1};
 		if mode == .Per_Body
 		{
-			policy: c.Entasis_Per_Body_Gravity_Policy = c.export_entasis_per_body_gravity_policy(raw_data(owner.gravities[:]), GRAVITY_BODY_COUNT, 0.02, 0.01);
-			description.pose_policy = c.export_entasis_pose_policy_per_body(&policy);
+			policy: entasis_c.Entasis_Per_Body_Gravity_Policy = entasis_c.export_entasis_per_body_gravity_policy(raw_data(owner.gravities[:]), GRAVITY_BODY_COUNT, 0.02, 0.01);
+			description.pose_policy = entasis_c.export_entasis_pose_policy_per_body(&policy);
 			description.pose_policy.allow_substeps_for_unconstrained = 1;
 			description.use_pose_policy = 1;
-			status = c.export_entasis_world_init_with_pool_extended(&owner.world, &description, &owner.pool, &extensions, nil);
+			status = entasis_c.export_entasis_world_init_with_pool_extended(&owner.world, &description, &owner.pool, &extensions, nil);
 		}
 		else
 		{
-			when e.PRECISION_MODE == .Double_Coordinates
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
 				description.use_pose_policy = 0;
-				callbacks: c.Entasis_Global_Velocity_Callbacks = {
-					struct_size=u32(size_of(c.Entasis_Global_Velocity_Callbacks)), struct_version=c.ENTASIS_STRUCT_VERSION,
+				callbacks: entasis_c.Entasis_Global_Velocity_Callbacks = {
+					struct_size=u32(size_of(entasis_c.Entasis_Global_Velocity_Callbacks)), struct_version=entasis_c.ENTASIS_STRUCT_VERSION,
 					user_context=owner, allow_substeps_for_unconstrained=1,
 					initialize=c_gravity_initialize, prepare=c_gravity_prepare, integrate=c_gravity_integrate, dispose=c_gravity_dispose,
 				};
-				status = c.export_entasis_world_init_global(&owner.world, &description, &extensions, &owner.pool, &callbacks, nil);
+				status = entasis_c.export_entasis_world_init_global(&owner.world, &description, &extensions, &owner.pool, &callbacks, nil);
 			}
 		}
-		if status != c.Entasis_Status(e.Status.Ok)
+		if status != entasis_c.Entasis_Status(physics.Status.Ok)
 		{
 			return status;
 		}
 		for &body, index in owner.bodies
 		{
-			pose: c.Entasis_Rigid_Pose = {orientation={w=1}, position={f32(2.126953125+f64(index)/8), 0.25, -0.125}};
-			description: c.Entasis_Body_Description = c.export_entasis_body_shapeless(
+			pose: entasis_c.Entasis_Rigid_Pose = {orientation={w=1}, position={f32(2.126953125+f64(index)/8), 0.25, -0.125}};
+			description: entasis_c.Entasis_Body_Description = entasis_c.export_entasis_body_shapeless(
 				{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, pose,
-				{angular={0.25, 0, 0}}, c.export_entasis_body_activity(-1, 255));
-			when e.PRECISION_MODE == .Double_Coordinates
+				{angular={0.25, 0, 0}}, entasis_c.export_entasis_body_activity(-1, 255));
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
 				offset: f64 = 1e9 if mode == .Global_Callback else 0;
-				position: c.Entasis_Global_Position = {offset+f64(pose.position.x), -offset+f64(pose.position.y), offset+f64(pose.position.z)};
-				status = c.export_entasis_body_add_global(&owner.world, &description, &position, &body, nil);
+				position: entasis_c.Entasis_Global_Position = {offset+f64(pose.position.x), -offset+f64(pose.position.y), offset+f64(pose.position.z)};
+				status = entasis_c.export_entasis_body_add_global(&owner.world, &description, &position, &body, nil);
 			}
 			else
 			{
-				status = c.export_entasis_body_add(&owner.world, &description, &body, nil);
+				status = entasis_c.export_entasis_body_add(&owner.world, &description, &body, nil);
 			}
-			if status != c.Entasis_Status(e.Status.Ok)
+			if status != entasis_c.Entasis_Status(physics.Status.Ok)
 			{
 				return status;
 			}
 			owner.gravities[body.value] = {gravity_acceleration(index), 0, 0};
 		}
-		return c.Entasis_Status(e.Status.Ok);
+		return entasis_c.Entasis_Status(physics.Status.Ok);
 	}
 
 	c_gravity_validate :: proc(owner: ^C_Gravity_Owner, mode: C_Gravity_Case, steps: int) -> Gravity_Result
 	{
-		stats: c.Entasis_World_Stats;
-		support.extension_require(e.Status(c.export_entasis_world_stats(&owner.world, &stats, nil)), "C gravity stats");
+		stats: entasis_c.Entasis_World_Stats;
+		workload.extension_require(physics.Status(entasis_c.export_entasis_world_stats(&owner.world, &stats, nil)), "C gravity stats");
 		if stats.active_bodies != GRAVITY_BODY_COUNT || stats.sleeping_bodies != 0 || stats.active_pairs != 0 || stats.active_constraints != 0 || stats.step_index != u64(steps)
 		{
 			panic("C gravity population");
@@ -262,16 +263,16 @@ when support.BENCHMARK_COMPONENTS == "all"
 		result: Gravity_Result = {active_bodies=int(stats.active_bodies), steps=steps};
 		for body, index in owner.bodies
 		{
-			state: c.Entasis_Body_State;
-			support.extension_require(e.Status(c.export_entasis_body_get(&owner.world, body, &state, nil)), "C gravity body");
+			state: entasis_c.Entasis_Body_State;
+			workload.extension_require(physics.Status(entasis_c.export_entasis_body_get(&owner.world, body, &state, nil)), "C gravity body");
 			position: f64 = f64(state.pose.position.x);
 			position_y: f64 = f64(state.pose.position.y);
 			position_z: f64 = f64(state.pose.position.z);
 			offset: f64 = 1e9 if mode == .Global_Callback else 0;
-			when e.PRECISION_MODE == .Double_Coordinates
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
-				pose: c.Entasis_Global_Pose;
-				support.extension_require(e.Status(c.export_entasis_body_get_global_pose(&owner.world, body, &pose, nil)), "C gravity high body");
+				pose: entasis_c.Entasis_Global_Pose;
+				workload.extension_require(physics.Status(entasis_c.export_entasis_body_get_global_pose(&owner.world, body, &pose, nil)), "C gravity high body");
 				position = pose.position.x-offset;
 				position_y = pose.position.y;
 				position_z = pose.position.z;
@@ -297,7 +298,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 			precise: u64;
 			for worker in owner.callback_workers
 			{
-				support.extension_require(worker.status, "C global callback delivery");
+				workload.extension_require(worker.status, "C global callback delivery");
 				result.visits += worker.visits;
 				result.tails += worker.tails;
 				precise += worker.precise_visits;
@@ -315,21 +316,21 @@ when support.BENCHMARK_COMPONENTS == "all"
 	c_gravity_measure_scene :: proc(workers: int, mode: C_Gravity_Case, steps: int) -> Gravity_Result
 	{
 		owner: C_Gravity_Owner;
-		support.extension_require(e.Status(c_gravity_owner_init(&owner, workers, mode)), "C gravity create");
+		workload.extension_require(physics.Status(c_gravity_owner_init(&owner, workers, mode)), "C gravity create");
 		world_requests: u64 = owner.world_allocation.requests;
 		worker_requests: u64 = owner.worker_allocation.requests;
 		world_before: u64 = owner.world_allocation.live_bytes;
 		workers_before: u64 = owner.worker_allocation.live_bytes;
-		statuses: [GRAVITY_MEASURED_STEPS]e.Status;
+		statuses: [GRAVITY_MEASURED_STEPS]physics.Status;
 		start: time.Tick = time.tick_now();
 		for &status in statuses[:steps]
 		{
-			status = e.Status(c.export_entasis_world_step(&owner.world, DT, nil));
+			status = physics.Status(entasis_c.export_entasis_world_step(&owner.world, DT, nil));
 		}
 		elapsed: f64 = f64(time.tick_diff(start, time.tick_now()))/1e6;
 		for status in statuses[:steps]
 		{
-			support.extension_require(status, "C gravity step");
+			workload.extension_require(status, "C gravity step");
 		}
 		result: Gravity_Result = c_gravity_validate(&owner, mode, steps);
 		result.step_ms = elapsed;
@@ -338,9 +339,9 @@ when support.BENCHMARK_COMPONENTS == "all"
 		{
 			panic("C gravity steady allocation or timing");
 		}
-		support.extension_require(e.Status(c.export_entasis_world_destroy(&owner.world, nil)), "C gravity world destroy");
-		support.extension_require(e.Status(c.export_entasis_buffer_pool_destroy(&owner.pool, nil)), "C gravity pool destroy");
-		if c.export_entasis_thread_pool_destroy(&owner.thread_pool, nil) != 0
+		workload.extension_require(physics.Status(entasis_c.export_entasis_world_destroy(&owner.world, nil)), "C gravity world destroy");
+		workload.extension_require(physics.Status(entasis_c.export_entasis_buffer_pool_destroy(&owner.pool, nil)), "C gravity pool destroy");
+		if entasis_c.export_entasis_thread_pool_destroy(&owner.thread_pool, nil) != 0
 		{
 			panic("C gravity workers destroy");
 		}

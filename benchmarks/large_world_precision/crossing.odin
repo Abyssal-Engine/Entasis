@@ -1,8 +1,10 @@
 package large_world_precision
 
+import geometry "entasis_tools:benchmark/geometry"
+import workload "entasis_tools:benchmark/workload"
+
 import "core:math"
-import entasis "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 CROSSING_PAIR_COUNT :: CROSSING_BODY_COUNT / 2;
 CROSSING_COLUMN_COUNT :: 50;
@@ -16,26 +18,26 @@ CROSSING_COLUMN_SPACING :: f32(1.5);
 #assert(CROSSING_LAYER_COUNT * CROSSING_COLUMN_COUNT == CROSSING_PAIR_COUNT);
 #assert(CROSSING_JOINT_COUNT <= CROSSING_PAIR_COUNT);
 
-crossing_joint_description :: #force_inline proc "contextless" () -> entasis.Center_Distance_Constraint
+crossing_joint_description :: #force_inline proc "contextless" () -> physics.Center_Distance_Constraint
 {
 	return {
 		target_distance=0.9,
-		spring_settings=entasis.spring_settings(30, 1),
+		spring_settings=physics.spring_settings(30, 1),
 	};
 }
 
 crossing_body_description :: #force_inline proc "contextless" (
-	shape: entasis.Shape_Handle,
-	inertia: entasis.Body_Inertia,
-	position, linear_velocity: entasis.Vector3,
-) -> entasis.Body_Description
+	shape: physics.Shape_Handle,
+	inertia: physics.Body_Inertia,
+	position, linear_velocity: physics.Vector3,
+) -> physics.Body_Description
 {
-	description := entasis.body_dynamic(
+	description := physics.body_dynamic(
 		shape,
 		inertia,
-		entasis.pose(position),
-		entasis.velocity(linear_velocity),
-		entasis.body_activity(-1, 32),
+		physics.pose(position),
+		physics.velocity(linear_velocity),
+		physics.body_activity(-1, 32),
 	);
 	description.collidable.maximum_speculative_margin = f32(math.F32_MAX);
 	return description;
@@ -43,23 +45,23 @@ crossing_body_description :: #force_inline proc "contextless" (
 
 crossing_add_body :: proc(
 	owner: ^Benchmark_Owner,
-	shape: entasis.Shape_Handle,
-	inertia: entasis.Body_Inertia,
+	shape: physics.Shape_Handle,
+	inertia: physics.Body_Inertia,
 	body_index: int,
-	logical_position, velocity: entasis.Vector3,
-) -> entasis.Status
+	logical_position, velocity: physics.Vector3,
+) -> physics.Status
 {
 	global := global_from_local_fixture(owner, logical_position);
 	owner.expected_global_positions[body_index] = global;
 	description := crossing_body_description(shape, inertia, {}, velocity);
-	status: entasis.Status;
+	status: physics.Status;
 	owner.bodies[body_index], status = candidate_body_add(owner, description, global);
 	return status;
 }
 
-crossing_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
+crossing_build_fixture :: proc(owner: ^Benchmark_Owner) -> physics.Status
 {
-	floor_shape, floor_status := support.register_shape(
+	floor_shape, floor_status := geometry.register_shape(
 		&owner.world,
 		&owner.shapes,
 		.Box,
@@ -74,7 +76,7 @@ crossing_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 	{
 		return status;
 	}
-	shape, inertia, shape_status := support.register_dynamic(
+	shape, inertia, shape_status := geometry.register_dynamic(
 		&owner.world,
 		&owner.shapes,
 		.Box,
@@ -120,7 +122,7 @@ crossing_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 		}
 		if pair_index < CROSSING_JOINT_COUNT
 		{
-			owner.constraints[pair_index], status = entasis.constraint_add_2(
+			owner.constraints[pair_index], status = physics.constraint_add_2(
 				&owner.world,
 				owner.bodies[a_index],
 				owner.bodies[b_index],
@@ -137,8 +139,8 @@ crossing_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 
 crossing_validate :: proc(
 	owner: ^Benchmark_Owner,
-	sample: ^support.Benchmark_Sample,
-) -> support.Benchmark_Result
+	sample: ^workload.Benchmark_Sample,
+) -> workload.Benchmark_Result
 {
 	for global in owner.exported_global_positions
 	{
@@ -173,8 +175,8 @@ crossing_validate :: proc(
 	expected_joint := crossing_joint_description();
 	for handle in owner.constraints
 	{
-		actual_joint: entasis.Center_Distance_Constraint;
-		status := entasis.constraint_get(&owner.world, handle, &actual_joint);
+		actual_joint: physics.Center_Distance_Constraint;
+		status := physics.constraint_get(&owner.world, handle, &actual_joint);
 		if status != .Ok || actual_joint != expected_joint
 		{
 			return {status=.Validation_Failed, physics_status=status};

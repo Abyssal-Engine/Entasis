@@ -1,17 +1,17 @@
 package solver_fixed_work
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:math"
 import "core:os"
-import util "entasis:entasis_utilities"
-import physics "entasis:entasis_physics"
-import support "../benchmark_support"
+import simulation "entasis:internal/simulation"
 
-SELECTED_CASE :: support.Solver_Fixed_Case(#config(ENTASIS_BENCHMARK_FIXED_CASE, 0));
+SELECTED_CASE :: workload.Solver_Fixed_Case(#config(ENTASIS_BENCHMARK_FIXED_CASE, 0));
 #assert(SELECTED_CASE >= .Conserving && SELECTED_CASE <= .Kinematic);
 when SELECTED_CASE != .Conserving
 {
-	#assert(util.PRECISION_MODE == .Float_Coordinates);
+	#assert(simulation.PRECISION_MODE == .Float_Coordinates);
 }
 
 write_legacy_conserving :: proc(o: Options) -> int
@@ -21,7 +21,7 @@ write_legacy_conserving :: proc(o: Options) -> int
 		elapsed: f64;
 		hash: u64;
 		admitted_units: int;
-		status: support.Admission;
+		status: workload.Admission;
 		elapsed, hash, admitted_units, status = conserving_measure(o);
 		if status != .Ok || elapsed <= 0 || math.is_nan(elapsed) || math.is_inf(elapsed)
 		{
@@ -43,7 +43,7 @@ write_legacy_conserving :: proc(o: Options) -> int
 		}
 		if size == 0
 		{
-			fmt.fprintln(file, "case_status,metric_status,worker_count,case,layout,angular_mode,bundles,bodies,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,hash,precision,benchmark_parameters"+support.RECORDING_HEADER);
+			fmt.fprintln(file, "case_status,metric_status,worker_count,case,layout,angular_mode,bundles,bodies,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,hash,precision,benchmark_parameters"+workload.RECORDING_HEADER);
 		}
 		fmt.fprintfln(file, "ok,ok,%d,conserving,%s,%s,%d,%d,%d,%d,%.9f,%.9f,%016x,%s,\"workload=solver_fixed_work;case=conserving;layout=%s;angular-mode=%s;bundles=%d;bodies=%d;passes=%d;warmup-passes=%d;region=reset-and-four-substeps;admitted-units=%d;work-units=%d;gravity=0,-9.81,0;linear-damping=0.02;angular-damping=0.03;velocity-callback=default;kinematic-velocity=disabled;unconstrained-substeps=disabled\",,,off,whole_loop",
 			o.workers, o.layout, o.angular, o.bundles, o.bundles*8, o.passes, o.warmup, elapsed, elapsed/f64(o.passes), hash,
@@ -94,9 +94,9 @@ fixed_write :: proc(o: Options, m: Fixed_Measurement) -> int
 	}
 	if size == 0
 	{
-		fmt.fprintln(file, "case_status,metric_status,worker_count,case,layout,angular_mode,scenario,bundles,bodies,dynamic_bodies,kinematic_bodies,admitted_units,constraints,contact_points,work_units,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,physics_status,quality_coverage,quality_failures,residual_max_mps,residual_rms_mps,residual_p95_mps,position_error_m,orientation_norm_error,joint_angle_error_rad,pool_capacity_before,pool_capacity_after,worker_pool_capacity_before,worker_pool_capacity_after,precision,benchmark_parameters"+support.RECORDING_HEADER);
+		fmt.fprintln(file, "case_status,metric_status,worker_count,case,layout,angular_mode,scenario,bundles,bodies,dynamic_bodies,kinematic_bodies,admitted_units,constraints,contact_points,work_units,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,physics_status,quality_coverage,quality_failures,residual_max_mps,residual_rms_mps,residual_p95_mps,position_error_m,orientation_norm_error,joint_angle_error_rad,pool_capacity_before,pool_capacity_after,worker_pool_capacity_before,worker_pool_capacity_after,precision,benchmark_parameters"+workload.RECORDING_HEADER);
 	}
-	case_name: string = support.solver_fixed_case_name(o.case_name);
+	case_name: string = workload.solver_fixed_case_name(o.case_name);
 	region: string = fixed_region(o.case_name);
 	scenario: string = "hinge";
 	if o.scenario == .Weld
@@ -111,7 +111,7 @@ fixed_write :: proc(o: Options, m: Fixed_Measurement) -> int
 	switch o.case_name
 	{
 	case .Convex, .Cached_Convex, .Nonconvex:
-		material: physics.Contact_Material_Properties = fixed_contact_material();
+		material: simulation.Contact_Material_Properties = fixed_contact_material();
 		material_parameters = fmt.aprintf(";friction=%.9g;spring-frequency-hz=%.9g;spring-damping-ratio=%.9g;maximum-recovery-velocity=%.9g",
 			material.friction_coefficient, FIXED_SPRING_FREQUENCY_HZ, FIXED_SPRING_DAMPING_RATIO, material.maximum_recovery_velocity);
 	case .Joints:
@@ -134,7 +134,7 @@ fixed_write :: proc(o: Options, m: Fixed_Measurement) -> int
 		o.passes, o.warmup, m.elapsed_ms, m.elapsed_ms/f64(max(m.completed, 1)), physics_status, m.completed, m.quality_failures,
 		m.quality.residual_max_mps, m.quality.residual_rms_mps, m.quality.residual_p95_mps,
 		m.quality.position_error_m, m.quality.orientation_norm_error, m.quality.joint_angle_error_rad,
-		m.pool_before, m.pool_after, m.worker_pool_before, m.worker_pool_after, util.PRECISION_NAME, parameters);
+		m.pool_before, m.pool_after, m.worker_pool_before, m.worker_pool_after, simulation.PRECISION_NAME, parameters);
 	fmt.printfln("FIXED_WORK_COMPLETE case=%s samples=%d/%d status=%v quality_failures=%d observed_units=%d exit_code=%d",
 		case_name, m.completed, o.passes, m.status, m.quality_failures, m.quality.observed_units, exit_code);
 	return exit_code;
@@ -143,8 +143,8 @@ fixed_write :: proc(o: Options, m: Fixed_Measurement) -> int
 main :: proc()
 {
 	o: Options;
-	status: support.Admission;
-	o, status = support.parse_solver_fixed_options(os.args[1:]);
+	status: workload.Admission;
+	o, status = workload.parse_solver_fixed_options(os.args[1:]);
 	if status != .Ok || o.case_name != SELECTED_CASE
 	{
 		os.exit(2);

@@ -2879,6 +2879,800 @@
         "ENTASIS_CONSTRAINT_ABSOLUTE_FLOAT": "legacy rounded absolute float inputs",
         "ENTASIS_CONSTRAINT_BODY_A_RELATIVE": "subtract high positions before narrowing, body A is zero"
       }
+    },
+    {
+      "header": "destruction",
+      "type": "entasis_destruction_support_t",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_SUPPORT_NONE",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_SUPPORT_CHUNK",
+          1
+        ]
+      ],
+      "doc": "support coverage values",
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_SUPPORT_NONE": "hierarchy-only chunk",
+        "ENTASIS_DESTRUCTION_SUPPORT_CHUNK": "chunk participates in the support graph"
+      }
+    },
+    {
+      "header": "destruction",
+      "type": "entasis_destruction_anchor_t",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_ANCHOR_FREE",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_ANCHOR_WORLD",
+          1
+        ]
+      ],
+      "doc": "World-root values. these do not imply a native Static_Handle",
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_ANCHOR_FREE": "no immutable world root",
+        "ENTASIS_DESTRUCTION_ANCHOR_WORLD": "immutable world-root chunk"
+      }
+    },
+    {
+      "header": "destruction",
+      "type": "entasis_destruction_detail_t",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONTEXT_IN_USE",
+          1
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_ASSET_IN_USE",
+          2
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_ASSET_SLOT_IN_USE",
+          3
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_ASSET_GENERATION_EXHAUSTED",
+          4
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_OK",
+          256
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ARGUMENT",
+          257
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_CONTEXT",
+          258
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_TRUNCATED",
+          259
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BAD_MAGIC",
+          260
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_UNSUPPORTED_VERSION",
+          261
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_RECORD",
+          262
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BUDGET_EXCEEDED",
+          263
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_GEOMETRY",
+          264
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ASSET",
+          265
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_ALLOCATION_FAILED",
+          266
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_OK",
+          512
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_CONTEXT",
+          513
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_ASSET",
+          514
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_SLOT",
+          515
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_SLOT_IN_USE",
+          516
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_STALE_INSTANCE",
+          517
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_GENERATION_EXHAUSTED",
+          518
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_CAPACITY_MISSING",
+          519
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_IN_USE",
+          5
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_WORKSPACE_BUSY",
+          6
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STALE_BATCH",
+          7
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_BATCH_GENERATION_EXHAUSTED",
+          8
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_OK",
+          768
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_ARGUMENT",
+          769
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_COMMAND",
+          770
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_STALE_INSTANCE",
+          771
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_CAPACITY_MISSING",
+          772
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_WORK_REMAINING",
+          773
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_OK",
+          1024
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_INVALID_ARGUMENT",
+          1025
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_STALE_INSTANCE",
+          1026
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_CAPACITY_MISSING",
+          1027
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_WORK_REMAINING",
+          1028
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_OK",
+          1280
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_NO_SPLIT",
+          1281
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ARGUMENT",
+          1282
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ASSET",
+          1283
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_STALE_INSTANCE",
+          1284
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_CHANGES",
+          1285
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_PENDING_DAMAGE",
+          1286
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_PARENT_MISMATCH",
+          1287
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_MASS_NOT_REPRESENTABLE",
+          1288
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_SPLIT_CAPACITY_MISSING",
+          1289
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_OK",
+          1536
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ARGUMENT",
+          1537
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_WORLD",
+          1538
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ASSET",
+          1539
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_TARGET",
+          1540
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_INSTANCE",
+          1541
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_CHANGED_PARTITION",
+          1542
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_CAPACITY_MISSING",
+          1543
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_IN_USE",
+          1544
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_IMPORT_FAILED",
+          1545
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_STAGING_CLEANUP_BLOCKED",
+          1546
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_OK",
+          1792
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_ARGUMENT",
+          1793
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_WORLD",
+          1794
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_TARGET",
+          1795
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_INSTANCE",
+          1796
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CHANGED_PARTITION",
+          1797
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CAPACITY_MISSING",
+          1798
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_IN_USE",
+          1799
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_SLEEPING_PARENT",
+          1800
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_EXTERNAL_CONSTRAINT",
+          1801
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_ANCHORED_COMPONENT",
+          1802
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STRUCTURAL_FAILURE",
+          1803
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CLEANUP_BLOCKED",
+          1804
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_IN_USE",
+          9
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_PENDING",
+          10
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_FAULTED",
+          11
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_OK",
+          2304
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_PENDING",
+          2305
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_ARGUMENT",
+          2306
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_SOURCE",
+          2307
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CAPACITY_MISSING",
+          2308
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_GEOMETRY_REJECTED",
+          2309
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_COOKING_FAILED",
+          2310
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CANCELLED",
+          2311
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_STALE",
+          2312
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_ALREADY_CONSUMED",
+          2313
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CLEANUP_FAILED",
+          2314
+        ]
+      ],
+      "doc": "failure detail values. successful calls clear the diagnostic. OK namespace values are not emitted",
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_DETAIL_CONTEXT_IN_USE": "dispose all assets and instances first",
+        "ENTASIS_DESTRUCTION_DETAIL_ASSET_IN_USE": "dispose borrowing instances first",
+        "ENTASIS_DESTRUCTION_DETAIL_ASSET_SLOT_IN_USE": "requested asset slot is occupied",
+        "ENTASIS_DESTRUCTION_DETAIL_ASSET_GENERATION_EXHAUSTED": "the asset slot cannot be reused without wrapping its generation",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_OK": "exact native bundle decode result OK",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ARGUMENT": "exact native bundle decode result INVALID_ARGUMENT",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_CONTEXT": "exact native bundle decode result INVALID_CONTEXT",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_TRUNCATED": "exact native bundle decode result TRUNCATED",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BAD_MAGIC": "exact native bundle decode result BAD_MAGIC",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_UNSUPPORTED_VERSION": "exact native bundle decode result UNSUPPORTED_VERSION",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_RECORD": "exact native bundle decode result INVALID_RECORD",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BUDGET_EXCEEDED": "exact native bundle decode result BUDGET_EXCEEDED",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_GEOMETRY": "exact native bundle decode result INVALID_GEOMETRY",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ASSET": "exact native bundle decode result INVALID_ASSET",
+        "ENTASIS_DESTRUCTION_DETAIL_BUNDLE_ALLOCATION_FAILED": "exact native bundle decode result ALLOCATION_FAILED",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_OK": "exact native instance result OK",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_CONTEXT": "exact native instance result INVALID_CONTEXT",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_ASSET": "exact native instance result INVALID_ASSET",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_SLOT": "exact native instance result INVALID_SLOT",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_SLOT_IN_USE": "exact native instance result SLOT_IN_USE",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_STALE_INSTANCE": "exact native instance result STALE_INSTANCE",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_GENERATION_EXHAUSTED": "exact native instance result GENERATION_EXHAUSTED",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_CAPACITY_MISSING": "exact native instance result CAPACITY_MISSING",
+        "ENTASIS_DESTRUCTION_DETAIL_INSTANCE_IN_USE": "destroy its exclusive update workspace first",
+        "ENTASIS_DESTRUCTION_DETAIL_WORKSPACE_BUSY": "queued commands or retained events block this operation",
+        "ENTASIS_DESTRUCTION_DETAIL_STALE_BATCH": "batch does not identify the currently held events",
+        "ENTASIS_DESTRUCTION_DETAIL_BATCH_GENERATION_EXHAUSTED": "batch serial cannot advance without wrapping",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_OK": "exact native damage ok",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_ARGUMENT": "exact native damage invalid_argument",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_COMMAND": "exact native damage invalid_command",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_STALE_INSTANCE": "exact native damage stale_instance",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_CAPACITY_MISSING": "exact native damage capacity_missing",
+        "ENTASIS_DESTRUCTION_DETAIL_DAMAGE_WORK_REMAINING": "exact native damage work_remaining",
+        "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_OK": "exact native connectivity ok",
+        "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_INVALID_ARGUMENT": "exact native connectivity invalid_argument",
+        "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_STALE_INSTANCE": "exact native connectivity stale_instance",
+        "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_CAPACITY_MISSING": "exact native connectivity capacity_missing",
+        "ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_WORK_REMAINING": "exact native connectivity work_remaining",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_OK": "exact native split status: Ok",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_NO_SPLIT": "exact native split status: no split",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ARGUMENT": "exact native split status: invalid argument",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ASSET": "exact native split status: invalid asset",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_STALE_INSTANCE": "exact native split status: stale instance",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_CHANGES": "exact native split status: invalid changes",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_PENDING_DAMAGE": "exact native split status: pending damage",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_PARENT_MISMATCH": "exact native split status: parent mismatch",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_MASS_NOT_REPRESENTABLE": "exact native split status: mass not representable",
+        "ENTASIS_DESTRUCTION_DETAIL_SPLIT_CAPACITY_MISSING": "exact native split status: capacity missing",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_OK": "exact native staging status: Ok",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ARGUMENT": "exact native staging status: invalid argument",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_WORLD": "exact native staging status: invalid World",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ASSET": "exact native staging status: invalid asset",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_TARGET": "exact native staging status: stale target",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_INSTANCE": "exact native staging status: stale instance",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_CHANGED_PARTITION": "exact native staging status: changed partition",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_CAPACITY_MISSING": "exact native staging status: capacity missing",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_IN_USE": "exact native staging status: in use",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_IMPORT_FAILED": "exact native staging status: import failed",
+        "ENTASIS_DESTRUCTION_DETAIL_STAGING_CLEANUP_BLOCKED": "exact native staging status: cleanup blocked",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_OK": "exact native commit status: Ok",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_ARGUMENT": "exact native commit status: invalid argument",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_WORLD": "exact native commit status: invalid World",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_TARGET": "exact native commit status: stale target",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_INSTANCE": "exact native commit status: stale instance",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CHANGED_PARTITION": "exact native commit status: changed partition",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CAPACITY_MISSING": "exact native commit status: capacity missing",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_IN_USE": "exact native commit status: in use",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_SLEEPING_PARENT": "exact native commit status: sleeping parent",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_EXTERNAL_CONSTRAINT": "exact native commit status: external constraint",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_ANCHORED_COMPONENT": "exact native commit status: anchored component",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_STRUCTURAL_FAILURE": "exact native commit status: structural failure",
+        "ENTASIS_DESTRUCTION_DETAIL_COMMIT_CLEANUP_BLOCKED": "exact native commit status: cleanup blocked",
+        "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_IN_USE": "physical ownership/lifetime admission rejection",
+        "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_PENDING": "physical ownership/lifetime admission rejection",
+        "ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_FAULTED": "physical ownership/lifetime admission rejection",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_OK": "native fracture ok",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_PENDING": "native fracture pending",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_ARGUMENT": "native fracture invalid argument",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_SOURCE": "native fracture invalid source",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CAPACITY_MISSING": "native fracture capacity missing",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_GEOMETRY_REJECTED": "native fracture geometry rejected",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_COOKING_FAILED": "native fracture cooking failed",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CANCELLED": "native fracture cancelled",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_STALE": "native fracture stale",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_ALREADY_CONSUMED": "native fracture already consumed",
+        "ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CLEANUP_FAILED": "native fracture cleanup failed"
+      }
+    },
+    {
+      "header": "destruction",
+      "type": "entasis_destruction_damage_status_t",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_OK",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_INVALID_ARGUMENT",
+          1
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_INVALID_COMMAND",
+          2
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_STALE_INSTANCE",
+          3
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_CAPACITY_MISSING",
+          4
+        ],
+        [
+          "ENTASIS_DESTRUCTION_DAMAGE_WORK_REMAINING",
+          5
+        ]
+      ],
+      "doc": "native progress status. read valid progress outputs even when outer status reports capacity or unfinished work",
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_DAMAGE_OK": "native ok",
+        "ENTASIS_DESTRUCTION_DAMAGE_INVALID_ARGUMENT": "native invalid argument",
+        "ENTASIS_DESTRUCTION_DAMAGE_INVALID_COMMAND": "native invalid command",
+        "ENTASIS_DESTRUCTION_DAMAGE_STALE_INSTANCE": "native stale instance",
+        "ENTASIS_DESTRUCTION_DAMAGE_CAPACITY_MISSING": "native capacity missing",
+        "ENTASIS_DESTRUCTION_DAMAGE_WORK_REMAINING": "native work remaining"
+      }
+    },
+    {
+      "header": "destruction",
+      "type": "entasis_destruction_connectivity_status_t",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_CONNECTIVITY_OK",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_CONNECTIVITY_INVALID_ARGUMENT",
+          1
+        ],
+        [
+          "ENTASIS_DESTRUCTION_CONNECTIVITY_STALE_INSTANCE",
+          2
+        ],
+        [
+          "ENTASIS_DESTRUCTION_CONNECTIVITY_CAPACITY_MISSING",
+          3
+        ],
+        [
+          "ENTASIS_DESTRUCTION_CONNECTIVITY_WORK_REMAINING",
+          4
+        ]
+      ],
+      "doc": "native progress status. read valid progress outputs even when outer status reports capacity or unfinished work",
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_CONNECTIVITY_OK": "native ok",
+        "ENTASIS_DESTRUCTION_CONNECTIVITY_INVALID_ARGUMENT": "native invalid argument",
+        "ENTASIS_DESTRUCTION_CONNECTIVITY_STALE_INSTANCE": "native stale instance",
+        "ENTASIS_DESTRUCTION_CONNECTIVITY_CAPACITY_MISSING": "native capacity missing",
+        "ENTASIS_DESTRUCTION_CONNECTIVITY_WORK_REMAINING": "native work remaining"
+      }
+    },
+    {
+      "type": "entasis_destruction_anchor_policy_t",
+      "header": "destruction",
+      "doc": "explicit native support policy. Fixed is stationary kinematic, not a Static_Handle",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_ANCHOR_POLICY_REJECT_ANCHORED",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_ANCHOR_POLICY_FIXED",
+          1
+        ],
+        [
+          "ENTASIS_DESTRUCTION_ANCHOR_POLICY_KINEMATIC",
+          2
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_ANCHOR_POLICY_REJECT_ANCHORED": "reject anchored",
+        "ENTASIS_DESTRUCTION_ANCHOR_POLICY_FIXED": "Fixed",
+        "ENTASIS_DESTRUCTION_ANCHOR_POLICY_KINEMATIC": "Kinematic"
+      }
+    },
+    {
+      "type": "entasis_destruction_external_policy_t",
+      "header": "destruction",
+      "doc": "no joint remapping. detach requires reserved historical output",
+      "values": [
+        [
+          "ENTASIS_DESTRUCTION_EXTERNAL_POLICY_REJECT_CONNECTED",
+          0
+        ],
+        [
+          "ENTASIS_DESTRUCTION_EXTERNAL_POLICY_DETACH_AND_REPORT",
+          1
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_DESTRUCTION_EXTERNAL_POLICY_REJECT_CONNECTED": "reject connected",
+        "ENTASIS_DESTRUCTION_EXTERNAL_POLICY_DETACH_AND_REPORT": "detach and report"
+      }
+    },
+    {
+      "type": "entasis_fracture_state_t",
+      "header": "destruction",
+      "doc": "exact native job state",
+      "values": [
+        [
+          "ENTASIS_FRACTURE_STATE_EMPTY",
+          0
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_PREPARED",
+          1
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_TOPOLOGY",
+          2
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_CLASSIFIED",
+          3
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_CLIPPED",
+          4
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_READY",
+          5
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_NO_CUT",
+          6
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_FAILED",
+          7
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_CANCELLED",
+          8
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_STALE",
+          9
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_PUBLISHED",
+          10
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_RELEASED",
+          11
+        ],
+        [
+          "ENTASIS_FRACTURE_STATE_FAULTED",
+          12
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_FRACTURE_STATE_EMPTY": "Empty",
+        "ENTASIS_FRACTURE_STATE_PREPARED": "Prepared",
+        "ENTASIS_FRACTURE_STATE_TOPOLOGY": "Topology",
+        "ENTASIS_FRACTURE_STATE_CLASSIFIED": "Classified",
+        "ENTASIS_FRACTURE_STATE_CLIPPED": "Clipped",
+        "ENTASIS_FRACTURE_STATE_READY": "Ready",
+        "ENTASIS_FRACTURE_STATE_NO_CUT": "no cut",
+        "ENTASIS_FRACTURE_STATE_FAILED": "failed",
+        "ENTASIS_FRACTURE_STATE_CANCELLED": "Cancelled",
+        "ENTASIS_FRACTURE_STATE_STALE": "stale",
+        "ENTASIS_FRACTURE_STATE_PUBLISHED": "Published",
+        "ENTASIS_FRACTURE_STATE_RELEASED": "Released",
+        "ENTASIS_FRACTURE_STATE_FAULTED": "Faulted"
+      }
+    },
+    {
+      "type": "entasis_fracture_status_t",
+      "header": "destruction",
+      "doc": "exact native job status",
+      "values": [
+        [
+          "ENTASIS_FRACTURE_STATUS_OK",
+          0
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_PENDING",
+          1
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_INVALID_ARGUMENT",
+          2
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_INVALID_SOURCE",
+          3
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_CAPACITY_MISSING",
+          4
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_GEOMETRY_REJECTED",
+          5
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_COOKING_FAILED",
+          6
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_CANCELLED",
+          7
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_STALE",
+          8
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_ALREADY_CONSUMED",
+          9
+        ],
+        [
+          "ENTASIS_FRACTURE_STATUS_CLEANUP_FAILED",
+          10
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_FRACTURE_STATUS_OK": "Ok",
+        "ENTASIS_FRACTURE_STATUS_PENDING": "pending",
+        "ENTASIS_FRACTURE_STATUS_INVALID_ARGUMENT": "invalid argument",
+        "ENTASIS_FRACTURE_STATUS_INVALID_SOURCE": "invalid source",
+        "ENTASIS_FRACTURE_STATUS_CAPACITY_MISSING": "capacity missing",
+        "ENTASIS_FRACTURE_STATUS_GEOMETRY_REJECTED": "geometry rejected",
+        "ENTASIS_FRACTURE_STATUS_COOKING_FAILED": "cooking failed",
+        "ENTASIS_FRACTURE_STATUS_CANCELLED": "Cancelled",
+        "ENTASIS_FRACTURE_STATUS_STALE": "stale",
+        "ENTASIS_FRACTURE_STATUS_ALREADY_CONSUMED": "already consumed",
+        "ENTASIS_FRACTURE_STATUS_CLEANUP_FAILED": "cleanup failed"
+      }
+    },
+    {
+      "type": "entasis_cut_outcome_t",
+      "header": "destruction",
+      "doc": "outcome of a collected cut",
+      "values": [
+        [
+          "ENTASIS_CUT_OUTCOME_FAILED",
+          0
+        ],
+        [
+          "ENTASIS_CUT_OUTCOME_NO_CUT",
+          1
+        ],
+        [
+          "ENTASIS_CUT_OUTCOME_NUMERICAL_REFUSAL",
+          2
+        ],
+        [
+          "ENTASIS_CUT_OUTCOME_COMPLETE",
+          3
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_CUT_OUTCOME_FAILED": "failed, cancelled or stale completion",
+        "ENTASIS_CUT_OUTCOME_NO_CUT": "the plane did not split the hull",
+        "ENTASIS_CUT_OUTCOME_NUMERICAL_REFUSAL": "cooking rejected a numerical limit with a diagnostic reason",
+        "ENTASIS_CUT_OUTCOME_COMPLETE": "cooking completed both halves"
+      }
+    },
+    {
+      "type": "entasis_cooked_cut_rejection_reason_t",
+      "header": "destruction",
+      "doc": "exact native cooking rejection reason",
+      "values": [
+        [
+          "ENTASIS_COOKED_CUT_REJECTION_NONE",
+          0
+        ],
+        [
+          "ENTASIS_COOKED_CUT_REJECTION_CENTER_NOT_REPRESENTABLE",
+          1
+        ],
+        [
+          "ENTASIS_COOKED_CUT_REJECTION_BELOW_MINIMUM_VOLUME",
+          2
+        ],
+        [
+          "ENTASIS_COOKED_CUT_REJECTION_RECENTERED_VOLUME_NOT_PRESERVED",
+          3
+        ],
+        [
+          "ENTASIS_COOKED_CUT_REJECTION_INVERSE_PRODUCT_NOT_PRESERVED",
+          4
+        ]
+      ],
+      "value_docs": {
+        "ENTASIS_COOKED_CUT_REJECTION_NONE": "cooking reported no precise reason",
+        "ENTASIS_COOKED_CUT_REJECTION_CENTER_NOT_REPRESENTABLE": "Float32 cannot represent the cut center within its local error bound",
+        "ENTASIS_COOKED_CUT_REJECTION_BELOW_MINIMUM_VOLUME": "a half falls below the minimum hull volume",
+        "ENTASIS_COOKED_CUT_REJECTION_RECENTERED_VOLUME_NOT_PRESERVED": "recentering a half changes its volume beyond the error bound",
+        "ENTASIS_COOKED_CUT_REJECTION_INVERSE_PRODUCT_NOT_PRESERVED": "the inverse inertia product falls outside its error bound"
+      }
     }
   ],
   "functions": [
@@ -11162,7 +11956,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -11192,7 +11986,7 @@
       "return_c": "entasis_status_t",
       "return_odin": "Entasis_Status",
       "surface": "runtime",
-      "details": "allocation: none",
+      "details": "the hit collector uses stack storage. traversal may request or grow pooled scratch, and caller callbacks may allocate",
       "return_doc": "returns ENTASIS_STATUS_OK on success or a failure status"
     },
     {
@@ -11230,7 +12024,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -11298,7 +12092,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -11614,7 +12408,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -14395,7 +15189,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -14463,7 +15257,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -14531,7 +15325,7 @@
           "c_type": "float",
           "name": "maximum_t",
           "odin_type": "f32",
-          "doc": "maximum ray parameter"
+          "doc": "maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "const entasis_query_filter_t *",
@@ -19417,7 +20211,7 @@
       "return_c": "entasis_status_t",
       "return_odin": "Entasis_Status",
       "return_doc": "OK on success or the first failure status",
-      "details": "part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. no allocation or automatic history reset occurs"
+      "details": "part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. the C output-copy adapter does not allocate. physics stepping may grow world storage. no automatic history reset occurs"
     },
     {
       "name": "entasis_world_enable_joint_breaks",
@@ -23154,6 +23948,2324 @@
       "return_doc": "returns ENTASIS_STATUS_OK when all items succeed or the first failing item status, after attempting every admitted item",
       "details": "requires an idle world or read phase with one exclusive context and disjoint outputs per caller. keep the world, shapes and registrations immutable. same-context callback reentry is rejected. count, alignment, range and nonaliasing are checked before any output writes. every admitted item is attempted. failed items publish their status with unresolved zero geometry and correction. reserve EPA storage with entasis_query_context_distance_query_reserve before penetration or depenetration work. no implicit reserve, per-query allocation or temporary result array occurs",
       "availability": "mixed64"
+    },
+    {
+      "doc": "initializes the existing versioned descriptor convention. capacities are caller-adjustable",
+      "header": "destruction",
+      "impl": "abi_destruction_context_description_init",
+      "library": "runtime",
+      "name": "entasis_destruction_context_description_init",
+      "params": [
+        {
+          "name": "out_description",
+          "c_type": "entasis_destruction_context_description_t *",
+          "odin_type": "^Entasis_Destruction_Context_Description",
+          "doc": "required output. initializes one asset and one instance slot"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "creates fixed stable slot storage and an All_Owned native cooking pool. cold allocation may occur. no World is modified",
+      "header": "destruction",
+      "impl": "abi_destruction_context_create",
+      "library": "runtime",
+      "name": "entasis_destruction_context_create",
+      "params": [
+        {
+          "name": "description",
+          "c_type": "const entasis_destruction_context_description_t *",
+          "odin_type": "^Entasis_Destruction_Context_Description",
+          "doc": "bounded description, borrowed for this call"
+        },
+        {
+          "name": "out_context",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "required zero-initialized output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "releases an empty context. live assets/instances block destruction without mutation. success clears this handle. shallow aliases become invalid",
+      "header": "destruction",
+      "impl": "abi_destruction_context_destroy",
+      "library": "runtime",
+      "name": "entasis_destruction_context_destroy",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "creates a native immutable asset from a prepared bundle using the existing loader and validator. copies geometry, not file handles. input bytes may be released after success",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_load",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_load",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "slot",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "explicit vacant asset slot"
+        },
+        {
+          "name": "bytes",
+          "c_type": "const uint8_t *",
+          "odin_type": "[^]u8",
+          "doc": "stable readable input for count bytes. output has independent ownership"
+        },
+        {
+          "name": "count",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "readable input length. one exact record prefix is consumed"
+        },
+        {
+          "name": "limits",
+          "c_type": "const entasis_destruction_decode_limits_t *",
+          "odin_type": "^Entasis_Destruction_Decode_Limits",
+          "doc": "required explicit validation limits"
+        },
+        {
+          "name": "out_asset",
+          "c_type": "entasis_destruction_asset_t *",
+          "odin_type": "^Entasis_Destruction_Asset",
+          "doc": "required zero-initialized output. unchanged on failure"
+        },
+        {
+          "name": "out_consumed",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required exact consumed byte count. unchanged on failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "destroys asset metadata and loaded hulls only after all borrowing instances are released. generation remains in its slot. partial native cleanup can be retried",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_destroy",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_destroy",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t *",
+          "odin_type": "^Entasis_Destruction_Asset",
+          "doc": "owned identity to release. cleared only on success"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "reads immutable asset counts without allocation or scanning unrelated slots",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_get_counts",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_get_counts",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "out_counts",
+          "c_type": "entasis_destruction_asset_counts_t *",
+          "odin_type": "^Entasis_Destruction_Asset_Counts",
+          "doc": "required output. unchanged for a stale identity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "copies admitted chunks to caller storage. insufficient capacity reports required count and leaves every output element unchanged. no allocation",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_copy_chunks",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_copy_chunks",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_destruction_chunk_t *",
+          "odin_type": "[^]Entasis_Destruction_Chunk",
+          "doc": "caller-owned output disjoint from handles, counts and context. no partial prefix"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output element capacity. NULL with zero is a size query"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count written on valid size query or capacity failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "copies canonical bonds to caller storage. insufficient capacity reports required count and leaves every output element unchanged. no allocation",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_copy_bonds",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_copy_bonds",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_destruction_bond_t *",
+          "odin_type": "[^]Entasis_Destruction_Bond",
+          "doc": "caller-owned output disjoint from handles, counts and context. no partial prefix"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output element capacity. NULL with zero is a size query"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count written on valid size query or capacity failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "copies optional per-chunk rendering IDs to caller storage. insufficient capacity reports required count and leaves every output element unchanged. no allocation",
+      "header": "destruction",
+      "impl": "abi_destruction_asset_copy_render_references",
+      "library": "runtime",
+      "name": "entasis_destruction_asset_copy_render_references",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_destruction_render_reference_t *",
+          "odin_type": "[^]Entasis_Destruction_Render_Reference",
+          "doc": "caller-owned output disjoint from handles, counts and context. no partial prefix"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output element capacity. NULL with zero is a size query"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count written on valid size query or capacity failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "reserves native mutable state and initial connectivity once, borrowing this context-owned asset. no World access or hidden per-frame work",
+      "header": "destruction",
+      "impl": "abi_destruction_instance_create",
+      "library": "runtime",
+      "name": "entasis_destruction_instance_create",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "slot",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "explicit vacant instance slot"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "out_instance",
+          "c_type": "entasis_destruction_instance_t *",
+          "odin_type": "^Entasis_Destruction_Instance",
+          "doc": "required zero-initialized output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "releases native instance state but retains the slot generation. a stale copied identity cannot affect a replacement instance",
+      "header": "destruction",
+      "impl": "abi_destruction_instance_destroy",
+      "library": "runtime",
+      "name": "entasis_destruction_instance_destroy",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "instance",
+          "c_type": "entasis_destruction_instance_t *",
+          "odin_type": "^Entasis_Destruction_Instance",
+          "doc": "identity to release. clear only after success"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "reads current published instance counts with no allocation. synchronize with its writer",
+      "header": "destruction",
+      "impl": "abi_destruction_instance_get_counts",
+      "library": "runtime",
+      "name": "entasis_destruction_instance_get_counts",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "instance",
+          "c_type": "entasis_destruction_instance_t",
+          "odin_type": "Entasis_Destruction_Instance",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "out_counts",
+          "c_type": "entasis_destruction_instance_counts_t *",
+          "odin_type": "^Entasis_Destruction_Instance_Counts",
+          "doc": "required output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "copies bond health values while instance mutation is stopped. no allocation",
+      "header": "destruction",
+      "impl": "abi_destruction_instance_copy_bond_health",
+      "library": "runtime",
+      "name": "entasis_destruction_instance_copy_bond_health",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "instance",
+          "c_type": "entasis_destruction_instance_t",
+          "odin_type": "Entasis_Destruction_Instance",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "output",
+          "c_type": "float *",
+          "odin_type": "[^]f32",
+          "doc": "caller output disjoint from handles and counts. no partial prefix"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output element capacity"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required element count, including on capacity failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "copies per-chunk component IDs, with -1 for hierarchy-only nodes while instance mutation is stopped. no allocation",
+      "header": "destruction",
+      "impl": "abi_destruction_instance_copy_components",
+      "library": "runtime",
+      "name": "entasis_destruction_instance_copy_components",
+      "params": [
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live, exclusively owned context for mutation. join readers before disposal"
+        },
+        {
+          "name": "instance",
+          "c_type": "entasis_destruction_instance_t",
+          "odin_type": "Entasis_Destruction_Instance",
+          "doc": "identity scoped to this context"
+        },
+        {
+          "name": "output",
+          "c_type": "int32_t *",
+          "odin_type": "[^]i32",
+          "doc": "caller output disjoint from handles and counts. no partial prefix"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output element capacity"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required element count, including on capacity failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. native failure reason is preserved in detail"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing ENTASIS_STATUS_OK on success. failure leaves logical output unchanged except documented required counts"
+    },
+    {
+      "doc": "initializes one command and one event with a 1-MiB owned-storage ceiling. select workload capacities before creation",
+      "header": "destruction",
+      "impl": "abi_destruction_workspace_description_init",
+      "library": "runtime",
+      "name": "entasis_destruction_workspace_description_init",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_description_t *",
+          "name": "out_description",
+          "odin_type": "^Entasis_Destruction_Workspace_Description",
+          "doc": "required descriptor output"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "cold fixed reservation from the context allocator. instance cannot be destroyed until workspace release. no World access",
+      "header": "destruction",
+      "impl": "abi_destruction_workspace_create",
+      "library": "runtime",
+      "name": "entasis_destruction_workspace_create",
+      "params": [
+        {
+          "c_type": "entasis_destruction_context_t *",
+          "name": "context_",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live context owner"
+        },
+        {
+          "c_type": "entasis_destruction_instance_t",
+          "name": "instance",
+          "odin_type": "Entasis_Destruction_Instance",
+          "doc": "exact live instance. only one workspace may borrow it"
+        },
+        {
+          "c_type": "const entasis_destruction_workspace_description_t *",
+          "name": "description",
+          "odin_type": "^Entasis_Destruction_Workspace_Description",
+          "doc": "initialized reservation descriptor"
+        },
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "out_workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "required zero owner"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "rejects queued commands and held event batches. dirty graph state belongs to the instance and survives workspace destruction. clear ownership only after complete disposal",
+      "header": "destruction",
+      "impl": "abi_destruction_workspace_destroy",
+      "library": "runtime",
+      "name": "entasis_destruction_workspace_destroy",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "copies counts without allocation or mutation",
+      "header": "destruction",
+      "impl": "abi_destruction_workspace_get_counts",
+      "library": "runtime",
+      "name": "entasis_destruction_workspace_get_counts",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "entasis_destruction_workspace_counts_t *",
+          "name": "out_counts",
+          "odin_type": "^Entasis_Destruction_Workspace_Counts",
+          "doc": "required snapshot output"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "translates once into reserved native scratch and uses native whole-batch admission. held graph events do not block queuing",
+      "header": "destruction",
+      "impl": "abi_destruction_damage_enqueue",
+      "library": "runtime",
+      "name": "entasis_destruction_damage_enqueue",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "const entasis_destruction_damage_command_t *",
+          "name": "commands",
+          "odin_type": "[^]Entasis_Destruction_Damage_Command",
+          "doc": "count valid records, disjoint from outputs. copied before return"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "count",
+          "odin_type": "u64",
+          "doc": "whole batch count, zero valid"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "runs native ordered damage only. held graph events block state mutation. no impulse, connectivity or World access",
+      "header": "destruction",
+      "impl": "abi_destruction_damage_apply",
+      "library": "runtime",
+      "name": "entasis_destruction_damage_apply",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "maximum_commands",
+          "odin_type": "u64",
+          "doc": "bounded FIFO work. zero allowed"
+        },
+        {
+          "c_type": "entasis_destruction_damage_result_t *",
+          "name": "out_result",
+          "odin_type": "^Entasis_Destruction_Damage_Result",
+          "doc": "written after an admitted native attempt, including partial progress"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "native unfinished work returns CAPACITY_MISSING with a valid partial result. do not re-enqueue its consumed prefix"
+    },
+    {
+      "doc": "explicitly discards unapplied commands only, never reversing damage or acknowledging graph events",
+      "header": "destruction",
+      "impl": "abi_destruction_damage_discard",
+      "library": "runtime",
+      "name": "entasis_destruction_damage_discard",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "count",
+          "odin_type": "u64",
+          "doc": "exact queued prefix to cancel. cannot exceed pending count"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "runs native dirty-component transactions. holds every published complete source group until explicit release. pending input must first be applied or discarded",
+      "header": "destruction",
+      "impl": "abi_destruction_connectivity_update",
+      "library": "runtime",
+      "name": "entasis_destruction_connectivity_update",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "maximum_work",
+          "odin_type": "u64",
+          "doc": "native operation budget, not a wall-time promise. one complete source must fit"
+        },
+        {
+          "c_type": "entasis_destruction_connectivity_result_t *",
+          "name": "out_result",
+          "odin_type": "^Entasis_Destruction_Connectivity_Result",
+          "doc": "valid progress on admitted native attempts, including partial capacity/work"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "partial native progress returns CAPACITY_MISSING with valid result. drain any published batch before retrying the unfinished graph without reapplying damage"
+    },
+    {
+      "doc": "copies the entire held record prefix without consuming it or exposing native addresses. short capacity writes no records",
+      "header": "destruction",
+      "impl": "abi_destruction_component_events_copy",
+      "library": "runtime",
+      "name": "entasis_destruction_component_events_copy",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "batch",
+          "odin_type": "u64",
+          "doc": "exact held batch serial from connectivity result or workspace counts"
+        },
+        {
+          "c_type": "entasis_destruction_component_event_t *",
+          "name": "output",
+          "odin_type": "[^]Entasis_Destruction_Component_Event",
+          "doc": "disjoint caller array of full logical component events"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "capacity",
+          "odin_type": "u64",
+          "doc": "output element capacity"
+        },
+        {
+          "c_type": "uint64_t *",
+          "name": "out_required",
+          "odin_type": "^u64",
+          "doc": "full required count. no partial output on short capacity"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "copies all held event members in record order. state mutation remains blocked until release",
+      "header": "destruction",
+      "impl": "abi_destruction_component_event_members_copy",
+      "library": "runtime",
+      "name": "entasis_destruction_component_event_members_copy",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "batch",
+          "odin_type": "u64",
+          "doc": "exact held batch serial from connectivity result or workspace counts"
+        },
+        {
+          "c_type": "int32_t *",
+          "name": "output",
+          "odin_type": "[^]i32",
+          "doc": "disjoint caller array of flattened chunk IDs"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "capacity",
+          "odin_type": "u64",
+          "doc": "output element capacity"
+        },
+        {
+          "c_type": "uint64_t *",
+          "name": "out_required",
+          "odin_type": "^u64",
+          "doc": "full required count. no partial output on short capacity"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "doc": "explicitly acknowledges a complete logical batch. does not undo connectivity, destroy bodies or drop queued damage. stale and repeated releases fail",
+      "header": "destruction",
+      "impl": "abi_destruction_component_events_release",
+      "library": "runtime",
+      "name": "entasis_destruction_component_events_release",
+      "params": [
+        {
+          "c_type": "entasis_destruction_workspace_t *",
+          "name": "workspace",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "live exclusively owned workspace. join readers before mutation or disposal"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "batch",
+          "odin_type": "u64",
+          "doc": "exact held batch serial from connectivity result or workspace counts"
+        },
+        {
+          "c_type": "entasis_diagnostic_t *",
+          "name": "diagnostic",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional diagnostic output. status detail identifies native failure or progress reason"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "surface": "runtime",
+      "return_doc": "returns existing status. failed admission leaves logical state and outputs unchanged except documented required counts"
+    },
+    {
+      "name": "entasis_destruction_physical_description_init",
+      "impl": "abi_destruction_physical_description_init",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "out_description",
+          "c_type": "entasis_destruction_physical_description_t *",
+          "odin_type": "^Entasis_Destruction_Physical_Description",
+          "doc": "required output"
+        }
+      ],
+      "doc": "initialize explicit physical-workspace limits. sizes derive from the actual bound asset",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_create",
+      "impl": "abi_destruction_physical_create",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "workspace",
+          "c_type": "entasis_destruction_workspace_t *",
+          "odin_type": "^Entasis_Destruction_Workspace",
+          "doc": "exclusively borrowed logical workspace"
+        },
+        {
+          "name": "world",
+          "c_type": "entasis_world_t *",
+          "odin_type": "^Entasis_World",
+          "doc": "idle All_Owned World, retained through destruction"
+        },
+        {
+          "name": "description",
+          "c_type": "const entasis_destruction_physical_description_t *",
+          "odin_type": "^Entasis_Destruction_Physical_Description",
+          "doc": "initialized checked reservation"
+        },
+        {
+          "name": "out_physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "required zero owner"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "cold reservation and immutable mass preparation. does not create bodies. World clear/destroy and workspace destruction are blocked while bound",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_destroy",
+      "impl": "abi_destruction_physical_destroy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "requires no bodies, shape obligations, pending stage or physical event. releases imported cache with retry-safe ownership. logical graph events may remain for explicit acknowledgement",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_attach",
+      "impl": "abi_destruction_physical_attach",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "bound instance component ID"
+        },
+        {
+          "name": "body",
+          "c_type": "entasis_body_handle_t",
+          "odin_type": "Entasis_Body_Handle",
+          "doc": "application source. component association and matching geometry/COM are caller responsibilities"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "cold association of an existing source body. shape registration remains application-owned. mapped body teardown must use this owner",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_get_body",
+      "impl": "abi_destruction_physical_get_body",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "bound instance component ID"
+        },
+        {
+          "name": "out_body",
+          "c_type": "entasis_body_handle_t *",
+          "odin_type": "^Entasis_Body_Handle",
+          "doc": "required live mapping output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "read one mapping in constant time. a handle is not a lifetime token. do not remove/recycle mapped bodies externally",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_remove_body",
+      "impl": "abi_destruction_physical_remove_body",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "bound instance component ID"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "explicitly wakes and removes a mapped body and its owned compound. cleanup failure retains the exact remainder. shared hulls remain cached. this is intentional material deletion",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_prepare",
+      "impl": "abi_destruction_physical_prepare",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact serial scoped to its owner. never a native handle"
+        },
+        {
+          "name": "source",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "complete published graph source group"
+        },
+        {
+          "name": "anchor_policy",
+          "c_type": "entasis_destruction_anchor_policy_t",
+          "odin_type": "Entasis_Destruction_Anchor_Policy",
+          "doc": "explicit validated support policy"
+        },
+        {
+          "name": "out_pieces",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required. zero means completed No_Split, otherwise staged piece count"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "capture current awake parent and prepare/stage a complete group. no extra impulse. World mutation after preparation invalidates commit. discard and reprepare without replaying damage",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_discard",
+      "impl": "abi_destruction_physical_discard",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "cancel staged shapes or finish native failed-add rollback. does not undo health/graph or published physical events. Faulted retirement blocks subsequent World access",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_commit",
+      "impl": "abi_destruction_physical_commit",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "external_policy",
+          "c_type": "entasis_destruction_external_policy_t",
+          "odin_type": "Entasis_Destruction_External_Policy",
+          "doc": "Reject_Connected or explicit Detach_And_Report"
+        },
+        {
+          "name": "out_result",
+          "c_type": "entasis_destruction_replacement_result_t *",
+          "odin_type": "^Entasis_Destruction_Replacement_Result",
+          "doc": "required. native attempt/progress output, including failed compensated additions"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "idle parent-preserving replacement. one retained physical event at a time. release before another prepare. native incomplete rollback keeps World exclusively fenced until cleanup",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_event_get",
+      "impl": "abi_destruction_physical_event_get",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "out_event",
+          "c_type": "entasis_destruction_replacement_event_t *",
+          "odin_type": "^Entasis_Destruction_Replacement_Event",
+          "doc": "required complete event metadata"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "copy retained physical completion metadata, not logical connectivity. retired-shape ownership remains in this owner until exact release",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_fragments_copy",
+      "impl": "abi_destruction_physical_fragments_copy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact serial scoped to its owner. never a native handle"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_destruction_fragment_t *",
+          "odin_type": "[^]Entasis_Destruction_Fragment",
+          "doc": "disjoint caller output"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "element capacity"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "copy all published fragments or none on short output. exact event serial required",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_detached_copy",
+      "impl": "abi_destruction_physical_detached_copy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact serial scoped to its owner. never a native handle"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_constraint_info_t *",
+          "odin_type": "[^]Entasis_Constraint_Info",
+          "doc": "disjoint historical constraint output, not reconstruction recipes"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "element capacity"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count output"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "copy all detached constraint snapshots or none. native handles are historical. no automatic reconstruction",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_destruction_physical_event_release",
+      "impl": "abi_destruction_physical_event_release",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "physical",
+          "c_type": "entasis_destruction_physical_t *",
+          "odin_type": "^Entasis_Destruction_Physical",
+          "doc": "live exclusive physical owner"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact serial scoped to its owner. never a native handle"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail"
+        }
+      ],
+      "doc": "acknowledge copied physical results and retry retired-shape cleanup. a blocked deletion retains this exact batch. does not release the logical graph batch",
+      "return_doc": "returns existing status with exact native detail. retain all owners on cleanup failure"
+    },
+    {
+      "name": "entasis_fracture_worker_description_init",
+      "impl": "abi_fracture_worker_description_init",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "initialize actual bounded worker defaults",
+      "params": [
+        {
+          "name": "out_description",
+          "c_type": "entasis_fracture_worker_description_t *",
+          "odin_type": "^Entasis_Fracture_Worker_Description",
+          "doc": "required output"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "returns ENTASIS_STATUS_OK after initializing out_description or ENTASIS_STATUS_INVALID_ARGUMENT if out_description is NULL"
+    },
+    {
+      "name": "entasis_fracture_request_init",
+      "impl": "abi_fracture_request_init",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "initialize one-cut limits. caller sets authoritative identity, sequence, plane and mass",
+      "params": [
+        {
+          "name": "out_request",
+          "c_type": "entasis_fracture_request_t *",
+          "odin_type": "^Entasis_Fracture_Request",
+          "doc": "required output"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "returns ENTASIS_STATUS_OK after initializing out_request or ENTASIS_STATUS_INVALID_ARGUMENT if out_request is NULL"
+    },
+    {
+      "name": "entasis_fracture_worker_create",
+      "impl": "abi_fracture_worker_create",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "allocate a stable worker and fixed batch arrays. no World or source-context lease",
+      "params": [
+        {
+          "name": "description",
+          "c_type": "const entasis_fracture_worker_description_t *",
+          "odin_type": "^Entasis_Fracture_Worker_Description",
+          "doc": "initialized descriptor"
+        },
+        {
+          "name": "out_worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "required zero owner"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_worker_destroy",
+      "impl": "abi_fracture_worker_destroy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "requires all job handles released and all executing/cancel writers joined. never implicitly cancel work",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_job_submit",
+      "impl": "abi_fracture_job_submit",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "snapshot a loaded asset hull into the native job. no upstream lifetime retained after success. no execution or scheduler",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "context_",
+          "c_type": "entasis_destruction_context_t *",
+          "odin_type": "^Entasis_Destruction_Context",
+          "doc": "live loaded-asset context. no concurrent mutation"
+        },
+        {
+          "name": "asset",
+          "c_type": "entasis_destruction_asset_t",
+          "odin_type": "Entasis_Destruction_Asset",
+          "doc": "Ready loaded asset"
+        },
+        {
+          "name": "shape_slot",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "loaded hull slot, not native shape ID"
+        },
+        {
+          "name": "request",
+          "c_type": "const entasis_fracture_request_t *",
+          "odin_type": "^Entasis_Fracture_Request",
+          "doc": "validated by native job admission"
+        },
+        {
+          "name": "out_job",
+          "c_type": "entasis_fracture_job_t *",
+          "odin_type": "^Entasis_Fracture_Job",
+          "doc": "required zero identity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_job_advance",
+      "impl": "abi_fracture_job_advance",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "execute at most the supplied number of complete native stages. cancel is observed at stage boundaries, not inside a kernel",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "exact current job identity"
+        },
+        {
+          "name": "operation_budget",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "zero performs no work unless cancellation is pending"
+        },
+        {
+          "name": "out_operations",
+          "c_type": "uint32_t *",
+          "odin_type": "^u32",
+          "doc": "actual work, including on an admitted failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_job_cancel",
+      "impl": "abi_fracture_job_cancel",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "atomically request cancellation. may race advance before collection. a retained Ready job can also be cancelled after collection, but cancellation must join before activation prepare, commit or release. never race irreversible commit",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "exact current job identity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_collect_next",
+      "impl": "abi_fracture_collect_next",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "after join, collect the oldest uncollected job. pending head blocks later jobs. supply its authoritative current token, not the captured token by rote",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "current",
+          "c_type": "const entasis_fracture_token_t *",
+          "odin_type": "^Entasis_Fracture_Token",
+          "doc": "current application identity for the head"
+        },
+        {
+          "name": "out_completion",
+          "c_type": "entasis_fracture_completion_t *",
+          "odin_type": "^Entasis_Fracture_Completion",
+          "doc": "one complete record or unchanged on pending/failure"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_job_get_outcome",
+      "impl": "abi_fracture_job_get_outcome",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "read the historical completion from successful collection until job release. later cancellation leaves this outcome intact. activation still checks current eligibility",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. join before querying"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "exact current job identity"
+        },
+        {
+          "name": "out_outcome",
+          "c_type": "entasis_cut_outcome_t *",
+          "odin_type": "^Entasis_Cut_Outcome",
+          "doc": "required output for the collected outcome"
+        },
+        {
+          "name": "out_reason",
+          "c_type": "entasis_cooked_cut_rejection_reason_t *",
+          "odin_type": "^Entasis_Cooked_Cut_Rejection_Reason",
+          "doc": "required output for the recorded cooking reason. disjoint from out_outcome"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional query diagnostic, disjoint from both outputs"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "OK means both outputs were written, including for a failed cut. CAPACITY_MISSING means pending collection. INVALID_ARGUMENT covers invalid or released job handles. DISPOSED means the worker is unavailable. query errors leave both outputs unchanged"
+    },
+    {
+      "name": "entasis_fracture_job_encode_half",
+      "impl": "abi_fracture_job_encode_half",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "encode an independently owned byte copy of a retained Ready half through the existing hull codec. no World or native handle exposure",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "exact current job identity"
+        },
+        {
+          "name": "half",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "zero is front. one is back"
+        },
+        {
+          "name": "bytes",
+          "c_type": "uint8_t *",
+          "odin_type": "[^]u8",
+          "doc": "caller-owned byte output, disjoint from worker/job storage, out_required and diagnostic. complete record only. unchanged when capacity is short"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "available output bytes"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "exact required/written size, including short capacity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing status. capacity exhaustion writes only out_required. byte output stays unchanged. Ready job ownership is retained"
+    },
+    {
+      "name": "entasis_fracture_job_release",
+      "impl": "abi_fracture_job_release",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "release a collected job only after readers join and native activation drops its explicit borrow. active independently imported fragments need not retire. final release recycles batch slots. generations never wrap",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t *",
+          "odin_type": "^Entasis_Fracture_Job",
+          "doc": "identity zeroed only after successful cleanup"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
+    },
+    {
+      "name": "entasis_fracture_job_import_source",
+      "impl": "abi_fracture_job_import_source",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "joined worker containing the retained Ready job"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "collected Ready job. not a forged native pointer"
+        },
+        {
+          "name": "world",
+          "c_type": "entasis_world_t *",
+          "odin_type": "^Entasis_World",
+          "doc": "idle All_Owned World"
+        },
+        {
+          "name": "out_shape",
+          "c_type": "entasis_shape_handle_t *",
+          "odin_type": "^Entasis_Shape_Handle",
+          "doc": "required native hull registration. application owns removal after its bodies retire"
+        },
+        {
+          "name": "out_inertia",
+          "c_type": "entasis_body_inertia_t *",
+          "odin_type": "^Entasis_Body_Inertia",
+          "doc": "required native source inertia computed from job mass before import. publish only with successful import"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "copy the exact centered immutable source snapshot and its mass-derived native inertia into a C caller-owned World registration. no second recentering or original asset lease",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_create",
+      "impl": "abi_fracture_activation_create",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "world",
+          "c_type": "entasis_world_t *",
+          "odin_type": "^Entasis_World",
+          "doc": "idle All_Owned World"
+        },
+        {
+          "name": "description",
+          "c_type": "const entasis_destruction_physical_description_t *",
+          "odin_type": "^Entasis_Destruction_Physical_Description",
+          "doc": "existing descriptor controls detached-report capacity and C storage limit. native pools may grow"
+        },
+        {
+          "name": "out_activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "required zero owner"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "reserve a two-piece native cut adapter and independent metadata context using the World allocator. no worker, scheduler or native physics algorithm is introduced",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_prepare",
+      "impl": "abi_fracture_activation_prepare",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "joined worker containing the retained Ready job"
+        },
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "collected Ready job. not a forged native pointer"
+        },
+        {
+          "name": "current",
+          "c_type": "const entasis_fracture_token_t *",
+          "odin_type": "^Entasis_Fracture_Token",
+          "doc": "actual current application token, not an unchecked echo of captured identity"
+        },
+        {
+          "name": "parent",
+          "c_type": "entasis_body_handle_t",
+          "odin_type": "Entasis_Body_Handle",
+          "doc": "matching active freely rotating dynamic hull body. awakened before capture"
+        },
+        {
+          "name": "material",
+          "c_type": "const entasis_material_t *",
+          "odin_type": "^Entasis_Material",
+          "doc": "physical metadata for the two new chunks. callback routing remains caller-owned"
+        },
+        {
+          "name": "source",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "NULL for an application-owned original. otherwise leases this same-World owner's private mapped fragment"
+        },
+        {
+          "name": "source_component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "front/back component 0 or 1 for mapped recuts"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "stage the existing native runtime cut. borrow its Ready job until successful finish or complete discard. a failure may retain discardable staging. do not release the job prematurely",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_discard",
+      "impl": "abi_fracture_activation_discard",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "cancel only uncommitted staging and its exact rollback journal. does not release the job, delete committed bodies or replay damage. interrupted rollback keeps the World fenced until cleanup succeeds",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_commit",
+      "impl": "abi_fracture_activation_commit",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "current",
+          "c_type": "const entasis_fracture_token_t *",
+          "odin_type": "^Entasis_Fracture_Token",
+          "doc": "actual current application token, not an unchecked echo of captured identity"
+        },
+        {
+          "name": "external_policy",
+          "c_type": "entasis_destruction_external_policy_t",
+          "odin_type": "Entasis_Destruction_External_Policy",
+          "doc": "explicit Reject_Connected or Detach_And_Report"
+        },
+        {
+          "name": "out_result",
+          "c_type": "entasis_destruction_replacement_result_t *",
+          "odin_type": "^Entasis_Destruction_Replacement_Result",
+          "doc": "batch is nonzero only when the complete event was published. native_status is Runtime_Cut_Status for this operation"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "recheck token, cancellation and native epoch before parent-preserving replacement. a cleanup-blocked committed result retains its nonzero batch: finish it, never recommit",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_finish",
+      "impl": "abi_fracture_activation_finish",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "finish metadata cleanup after a committed cut. success releases the job borrow while preserving independent imported fragments and physical events",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_event_get",
+      "impl": "abi_fracture_activation_event_get",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "out_event",
+          "c_type": "entasis_fracture_activation_event_t *",
+          "odin_type": "^Entasis_Fracture_Activation_Event",
+          "doc": "required complete pointer-free receipt"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "copy one complete retained physical event and lineage. job disposal does not invalidate this receipt",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_fragments_copy",
+      "impl": "abi_fracture_activation_fragments_copy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact retained physical event serial"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_destruction_fragment_t *",
+          "odin_type": "[^]Entasis_Destruction_Fragment",
+          "doc": "complete front/back body records. no prefix writes on short capacity"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "available output entries. zero permits a sizing query"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count written before returning insufficient capacity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "copy the complete two-piece physical publication. component zero is front. one is back in the job frame, not a global object ID",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_detached_copy",
+      "impl": "abi_fracture_activation_detached_copy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact retained physical event serial"
+        },
+        {
+          "name": "output",
+          "c_type": "entasis_constraint_info_t *",
+          "odin_type": "[^]Entasis_Constraint_Info",
+          "doc": "complete historical detach records, not live remapping recipes"
+        },
+        {
+          "name": "capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "available output entries. zero permits a sizing query"
+        },
+        {
+          "name": "out_required",
+          "c_type": "uint64_t *",
+          "odin_type": "^u64",
+          "doc": "required count written before returning insufficient capacity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "copy the complete detached-joint history. short buffers preserve the entire prior output",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_event_release",
+      "impl": "abi_fracture_activation_event_release",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact retained physical event serial"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "acknowledge the exact physical event and release its retired-source shape obligation. reference-blocked deletion retains the batch for retry",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_remove_body",
+      "impl": "abi_fracture_activation_remove_body",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "exactly zero or one. explicit material deletion"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "after event acknowledgement, awaken and remove one owned fragment using the native map. failed shape deletion retains its shape-only obligation and never removes a recycled body on retry",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_activation_destroy",
+      "impl": "abi_fracture_activation_destroy",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "params": [
+        {
+          "name": "activation",
+          "c_type": "entasis_fracture_activation_t *",
+          "odin_type": "^Entasis_Fracture_Activation",
+          "doc": "live exclusive owner. serialize all operations and join cancellation before commit"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional exact native failure detail"
+        }
+      ],
+      "doc": "requires no staging, borrowed job, event, source-map lease or live fragment/shape obligation. no implicit material deletion. releases metadata and the C World lease",
+      "return_doc": "existing status and precise diagnostic. failed native cleanup retains its owner for explicit retry. never reset or replay damage"
+    },
+    {
+      "name": "entasis_fracture_job_submit_half",
+      "impl": "abi_fracture_job_submit_half",
+      "header": "destruction",
+      "library": "runtime",
+      "surface": "runtime",
+      "doc": "copy a retained Ready half into an independent native job for a descendant cut. source and destination workers must be joined. source result may be released immediately after successful copying. request mass/token/depth describe the current descendant",
+      "params": [
+        {
+          "name": "worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "live owner. serialize operations except cancel versus advance. join before collection, release or disposal"
+        },
+        {
+          "name": "source_worker",
+          "c_type": "entasis_fracture_worker_t *",
+          "odin_type": "^Entasis_Fracture_Worker",
+          "doc": "joined owner of the retained source result"
+        },
+        {
+          "name": "source_job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "collected Ready source job"
+        },
+        {
+          "name": "half",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "zero selects front, one selects back"
+        },
+        {
+          "name": "request",
+          "c_type": "const entasis_fracture_request_t *",
+          "odin_type": "^Entasis_Fracture_Request",
+          "doc": "validated by native job admission"
+        },
+        {
+          "name": "out_job",
+          "c_type": "entasis_fracture_job_t *",
+          "odin_type": "^Entasis_Fracture_Job",
+          "doc": "required zero identity"
+        },
+        {
+          "name": "diagnostic",
+          "c_type": "entasis_diagnostic_t *",
+          "odin_type": "^Entasis_Diagnostic",
+          "doc": "optional native status detail: 2304 plus fracture status"
+        }
+      ],
+      "return_c": "entasis_status_t",
+      "return_odin": "Entasis_Status",
+      "return_doc": "existing outer status with exact native detail. pending is CAPACITY_MISSING. rejected input does not publish output"
     }
   ],
   "header_layout": {
@@ -23200,7 +26312,8 @@
         "queries",
         "events",
         "views",
-        "properties"
+        "properties",
+        "destruction"
       ],
       "path": "include/entasis/entasis.h"
     },
@@ -23246,6 +26359,13 @@
         "collision"
       ],
       "path": "include/entasis/world.h"
+    },
+    "destruction": {
+      "guard": "ENTASIS_DESTRUCTION_H",
+      "includes": [
+        "world"
+      ],
+      "path": "include/entasis/destruction.h"
     }
   },
   "libraries": {
@@ -23955,6 +27075,94 @@
       "c_type": "uint8_t",
       "odin_type": "u8",
       "doc": "explicit custom-constraint and reaction position contract"
+    },
+    {
+      "c_type": "uint8_t",
+      "header": "destruction",
+      "name": "entasis_destruction_support_t",
+      "odin_name": "Entasis_Destruction_Support",
+      "odin_type": "u8",
+      "doc": "hierarchy support membership of a prepared chunk"
+    },
+    {
+      "c_type": "uint8_t",
+      "header": "destruction",
+      "name": "entasis_destruction_anchor_t",
+      "odin_name": "Entasis_Destruction_Anchor",
+      "odin_type": "u8",
+      "doc": "immutable world-support tag of a prepared chunk"
+    },
+    {
+      "c_type": "int32_t",
+      "header": "destruction",
+      "name": "entasis_destruction_detail_t",
+      "odin_name": "Entasis_Destruction_Detail",
+      "odin_type": "i32",
+      "doc": "destruction-specific diagnostic.detail. outer status uses the existing Entasis status type"
+    },
+    {
+      "c_type": "uint32_t",
+      "header": "destruction",
+      "name": "entasis_destruction_damage_status_t",
+      "odin_name": "Entasis_Destruction_Damage_Status",
+      "odin_type": "u32",
+      "doc": "exact native damage status result"
+    },
+    {
+      "c_type": "uint32_t",
+      "header": "destruction",
+      "name": "entasis_destruction_connectivity_status_t",
+      "odin_name": "Entasis_Destruction_Connectivity_Status",
+      "odin_type": "u32",
+      "doc": "exact native connectivity status result"
+    },
+    {
+      "name": "entasis_destruction_anchor_policy_t",
+      "odin_name": "Entasis_Destruction_Anchor_Policy",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "explicit native support policy. Fixed is stationary kinematic, not a Static_Handle"
+    },
+    {
+      "name": "entasis_destruction_external_policy_t",
+      "odin_name": "Entasis_Destruction_External_Policy",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "no joint remapping. detach requires reserved historical output"
+    },
+    {
+      "name": "entasis_fracture_state_t",
+      "odin_name": "Entasis_Fracture_State",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "native fracture state"
+    },
+    {
+      "name": "entasis_fracture_status_t",
+      "odin_name": "Entasis_Fracture_Status",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "native fracture status"
+    },
+    {
+      "name": "entasis_cut_outcome_t",
+      "odin_name": "Entasis_Cut_Outcome",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "collected cut outcome"
+    },
+    {
+      "name": "entasis_cooked_cut_rejection_reason_t",
+      "odin_name": "Entasis_Cooked_Cut_Rejection_Reason",
+      "c_type": "uint32_t",
+      "odin_type": "u32",
+      "header": "destruction",
+      "doc": "native cooking rejection reason"
     }
   ],
   "schema_version": 1,
@@ -28528,7 +31736,7 @@
           "c_type": "float",
           "name": "convergence_threshold",
           "odin_type": "f32",
-          "doc": "distance threshold used to stop sweep refinement"
+          "doc": "maximum sweep-time interval width used to stop refinement, compatible with velocity units (seconds for velocity per second)"
         },
         {
           "c_type": "int32_t",
@@ -34306,6 +37514,1456 @@
       "size": 120,
       "align": 8,
       "details": "shape is populated for successful closest-point, distance and penetration items. correction is populated only for successful depenetration. failed items leave both unresolved and zero"
+    },
+    {
+      "align": 8,
+      "doc": "independent destruction owner. no World or external C cooking handle is borrowed",
+      "fields": [
+        {
+          "c_type": "void *",
+          "name": "opaque",
+          "odin_type": "rawptr",
+          "doc": "private fixed-slot owner. zero-initialize. never independently destroy a shallow copy"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_context_t",
+      "odin_name": "Entasis_Destruction_Context",
+      "offsets": {
+        "opaque": 0
+      },
+      "size": 8
+    },
+    {
+      "align": 8,
+      "doc": "pointer-free asset identity. copies do not create another ownership obligation. stale generations are rejected while the context is alive",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "generation",
+          "odin_type": "u64",
+          "doc": "nonzero generation scoped to its live destruction context"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "slot",
+          "odin_type": "i32",
+          "doc": "explicit zero-based reserved slot"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "reserved",
+          "odin_type": "u32",
+          "doc": "must remain zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_asset_t",
+      "odin_name": "Entasis_Destruction_Asset",
+      "offsets": {
+        "generation": 0,
+        "slot": 8,
+        "reserved": 12
+      },
+      "size": 16
+    },
+    {
+      "align": 8,
+      "doc": "pointer-free instance identity. copies do not create another ownership obligation. stale generations are rejected while the context is alive",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "generation",
+          "odin_type": "u64",
+          "doc": "nonzero generation scoped to its live destruction context"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "slot",
+          "odin_type": "i32",
+          "doc": "explicit zero-based reserved slot"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "reserved",
+          "odin_type": "u32",
+          "doc": "must remain zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_instance_t",
+      "odin_name": "Entasis_Destruction_Instance",
+      "offsets": {
+        "generation": 0,
+        "slot": 8,
+        "reserved": 12
+      },
+      "size": 16
+    },
+    {
+      "align": 8,
+      "doc": "initialize with entasis_destruction_context_description_init, then select actual capacities",
+      "fields": [
+        {
+          "c_type": "uint32_t",
+          "name": "struct_size",
+          "odin_type": "u32",
+          "doc": "size of this descriptor"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "struct_version",
+          "odin_type": "u32",
+          "doc": "existing descriptor convention: one"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "asset_capacity",
+          "odin_type": "u64",
+          "doc": "positive fixed number of asset slots, no hidden growth"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "instance_capacity",
+          "odin_type": "u64",
+          "doc": "positive fixed number of instance slots, no hidden growth"
+        },
+        {
+          "c_type": "entasis_allocator_t",
+          "name": "allocator",
+          "odin_type": "Entasis_Allocator",
+          "doc": "allocator callbacks cover the owner, slot arrays, pool metadata and geometry. context must outlive callbacks"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_context_description_t",
+      "odin_name": "Entasis_Destruction_Context_Description",
+      "offsets": {
+        "struct_size": 0,
+        "struct_version": 4,
+        "asset_capacity": 8,
+        "instance_capacity": 16,
+        "allocator": 24
+      },
+      "size": 64
+    },
+    {
+      "align": 8,
+      "doc": "explicit aggregate and per-hull admission for untrusted bytes. no permissive defaults",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "chunks",
+          "odin_type": "u64",
+          "doc": "maximum bundle chunk count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "bonds",
+          "odin_type": "u64",
+          "doc": "maximum bundle bond count. zero admits no bonds"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "shape_slots",
+          "odin_type": "u64",
+          "doc": "maximum bundle shape-slot count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "record_bytes",
+          "odin_type": "u64",
+          "doc": "maximum bundle record bytes"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "live_span_bytes",
+          "odin_type": "u64",
+          "doc": "maximum aggregate rounded live pool spans, excluding retained capacity and allocator overhead"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "work",
+          "odin_type": "u64",
+          "doc": "aggregate validation credits, not a wall-time bound"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_points",
+          "odin_type": "u64",
+          "doc": "maximum points in each embedded hull"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_faces",
+          "odin_type": "u64",
+          "doc": "maximum faces in each embedded hull"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_indices",
+          "odin_type": "u64",
+          "doc": "maximum face indices in each embedded hull"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_record_bytes",
+          "odin_type": "u64",
+          "doc": "maximum bytes per hull record"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_live_span_bytes",
+          "odin_type": "u64",
+          "doc": "maximum rounded live spans per hull"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "hull_work",
+          "odin_type": "u64",
+          "doc": "validation credits per hull"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_decode_limits_t",
+      "odin_name": "Entasis_Destruction_Decode_Limits",
+      "offsets": {
+        "chunks": 0,
+        "bonds": 8,
+        "shape_slots": 16,
+        "record_bytes": 24,
+        "live_span_bytes": 32,
+        "work": 40,
+        "hull_points": 48,
+        "hull_faces": 56,
+        "hull_indices": 64,
+        "hull_record_bytes": 72,
+        "hull_live_span_bytes": 80,
+        "hull_work": 88
+      },
+      "size": 96
+    },
+    {
+      "align": 8,
+      "doc": "stable counts from an admitted immutable asset",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "chunks",
+          "odin_type": "u64",
+          "doc": "all hierarchy chunks"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "bonds",
+          "odin_type": "u64",
+          "doc": "canonical bonds"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "shape_slots",
+          "odin_type": "u64",
+          "doc": "independently owned loaded hull slots"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "support_chunks",
+          "odin_type": "u64",
+          "doc": "active support coverage count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "render_references",
+          "odin_type": "u64",
+          "doc": "zero or one optional render reference per chunk"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "instance_storage_bytes",
+          "odin_type": "u64",
+          "doc": "native instance logical pooled span request, excluding rounding, slot tables and pool retention"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_asset_counts_t",
+      "odin_name": "Entasis_Destruction_Asset_Counts",
+      "offsets": {
+        "chunks": 0,
+        "bonds": 8,
+        "shape_slots": 16,
+        "support_chunks": 24,
+        "render_references": 32,
+        "instance_storage_bytes": 40
+      },
+      "size": 48
+    },
+    {
+      "align": 8,
+      "doc": "counts of one currently live instance, read only while its writer is stopped",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "chunks",
+          "odin_type": "u64",
+          "doc": "chunk membership count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "bonds",
+          "odin_type": "u64",
+          "doc": "health count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "components",
+          "odin_type": "u64",
+          "doc": "published component count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "dirty_components",
+          "odin_type": "u64",
+          "doc": "pending dirty component count"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "storage_bytes",
+          "odin_type": "u64",
+          "doc": "logical state span bytes. not retained pool bytes"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_instance_counts_t",
+      "odin_name": "Entasis_Destruction_Instance_Counts",
+      "offsets": {
+        "chunks": 0,
+        "bonds": 8,
+        "components": 16,
+        "dirty_components": 24,
+        "storage_bytes": 32
+      },
+      "size": 40
+    },
+    {
+      "align": 4,
+      "doc": "pointer-free copy of one admitted chunk",
+      "fields": [
+        {
+          "c_type": "entasis_rigid_pose_t",
+          "name": "local_pose",
+          "odin_type": "Entasis_Rigid_Pose",
+          "doc": "already-centered hull pose in the common asset frame. no source-center addition"
+        },
+        {
+          "c_type": "float",
+          "name": "mass",
+          "odin_type": "f32",
+          "doc": "declared positive physical mass"
+        },
+        {
+          "c_type": "entasis_material_t",
+          "name": "material",
+          "odin_type": "Entasis_Material",
+          "doc": "existing physical contact material"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "shape_slot",
+          "odin_type": "i32",
+          "doc": "local loaded-hull slot"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "parent",
+          "odin_type": "i32",
+          "doc": "earlier parent chunk, or -1 for a root"
+        },
+        {
+          "c_type": "entasis_destruction_support_t",
+          "name": "support",
+          "odin_type": "Entasis_Destruction_Support",
+          "doc": "support coverage membership"
+        },
+        {
+          "c_type": "entasis_destruction_anchor_t",
+          "name": "anchor",
+          "odin_type": "Entasis_Destruction_Anchor",
+          "doc": "immutable support-root tag"
+        },
+        {
+          "c_type": "uint16_t",
+          "name": "reserved",
+          "odin_type": "u16",
+          "doc": "zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_chunk_t",
+      "odin_name": "Entasis_Destruction_Chunk",
+      "offsets": {
+        "local_pose": 0,
+        "mass": 32,
+        "material": 36,
+        "shape_slot": 52,
+        "parent": 56,
+        "support": 60,
+        "anchor": 61,
+        "reserved": 62
+      },
+      "size": 64
+    },
+    {
+      "align": 4,
+      "doc": "pointer-free canonical bond. its array index is its stable bond ID",
+      "fields": [
+        {
+          "c_type": "int32_t",
+          "name": "a",
+          "odin_type": "i32",
+          "doc": "first chunk ID, less than b"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "b",
+          "odin_type": "i32",
+          "doc": "second chunk ID"
+        },
+        {
+          "c_type": "entasis_vector3_t",
+          "name": "centroid",
+          "odin_type": "Entasis_Vector3",
+          "doc": "shared interface centroid in the asset frame"
+        },
+        {
+          "c_type": "entasis_vector3_t",
+          "name": "normal",
+          "odin_type": "Entasis_Vector3",
+          "doc": "unit normal from a to b"
+        },
+        {
+          "c_type": "float",
+          "name": "area",
+          "odin_type": "f32",
+          "doc": "positive interface area"
+        },
+        {
+          "c_type": "float",
+          "name": "strength",
+          "odin_type": "f32",
+          "doc": "initial positive bond health"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_bond_t",
+      "odin_name": "Entasis_Destruction_Bond",
+      "offsets": {
+        "a": 0,
+        "b": 4,
+        "centroid": 8,
+        "normal": 20,
+        "area": 32,
+        "strength": 36
+      },
+      "size": 40
+    },
+    {
+      "align": 8,
+      "doc": "optional application IDs independent of physical material",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "mesh",
+          "odin_type": "u64",
+          "doc": "opaque application mesh ID, not a native resource"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "material",
+          "odin_type": "u64",
+          "doc": "opaque application rendering material ID, not a native resource"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_render_reference_t",
+      "odin_name": "Entasis_Destruction_Render_Reference",
+      "offsets": {
+        "mesh": 0,
+        "material": 8
+      },
+      "size": 16
+    },
+    {
+      "align": 8,
+      "doc": "reserved damage queue and retained connectivity events for one instance. no World or physical replacement",
+      "fields": [
+        {
+          "c_type": "void *",
+          "name": "opaque",
+          "odin_type": "rawptr",
+          "doc": "private exclusive instance-update owner. zero-initialize. no shallow-copy disposal"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_workspace_t",
+      "odin_name": "Entasis_Destruction_Workspace",
+      "offsets": {
+        "opaque": 0
+      },
+      "size": 8
+    },
+    {
+      "align": 8,
+      "doc": "initialize then choose actual queue, event and storage limits. graph member scratch derives from the bound asset",
+      "fields": [
+        {
+          "c_type": "uint32_t",
+          "name": "struct_size",
+          "odin_type": "u32",
+          "doc": "size of this descriptor"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "struct_version",
+          "odin_type": "u32",
+          "doc": "existing descriptor convention: one"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "command_capacity",
+          "odin_type": "u64",
+          "doc": "fixed queued-command and translation capacity. zero is valid"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "change_capacity",
+          "odin_type": "u64",
+          "doc": "fixed component-event capacity. a complete source partition must fit"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "storage_byte_limit",
+          "odin_type": "u64",
+          "doc": "maximum owned backing bytes plus resource header, not pool retention or RSS"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_workspace_description_t",
+      "odin_name": "Entasis_Destruction_Workspace_Description",
+      "offsets": {
+        "struct_size": 0,
+        "struct_version": 4,
+        "command_capacity": 8,
+        "change_capacity": 16,
+        "storage_byte_limit": 24
+      },
+      "size": 32
+    },
+    {
+      "align": 8,
+      "doc": "snapshot while the owner is stopped. query does not consume work or release events",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "queued_commands",
+          "odin_type": "u64",
+          "doc": "accepted but unapplied commands"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "component_events",
+          "odin_type": "u64",
+          "doc": "held complete-partition records, zero when no batch is pending"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "event_members",
+          "odin_type": "u64",
+          "doc": "flattened member count of held records"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "batch",
+          "odin_type": "u64",
+          "doc": "nonzero workspace-scoped serial of held events, otherwise zero"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "storage_bytes",
+          "odin_type": "u64",
+          "doc": "header plus exact backing request, excluding allocator overhead"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_workspace_counts_t",
+      "odin_name": "Entasis_Destruction_Workspace_Counts",
+      "offsets": {
+        "queued_commands": 0,
+        "component_events": 8,
+        "event_members": 16,
+        "batch": 24,
+        "storage_bytes": 32
+      },
+      "size": 40
+    },
+    {
+      "align": 8,
+      "doc": "command instance identity is fixed by the workspace. input may be released after enqueue",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "sequence",
+          "odin_type": "u64",
+          "doc": "retained caller value. no sorting or deduplication. re-enqueue means new damage"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "bond",
+          "odin_type": "i32",
+          "doc": "bond index of the workspace instance"
+        },
+        {
+          "c_type": "float",
+          "name": "amount",
+          "odin_type": "f32",
+          "doc": "positive finite ordered damage"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_damage_command_t",
+      "odin_name": "Entasis_Destruction_Damage_Command",
+      "offsets": {
+        "sequence": 0,
+        "bond": 8,
+        "amount": 12
+      },
+      "size": 16
+    },
+    {
+      "align": 8,
+      "doc": "only the consumed prefix is applied. work remaining maps to outer CAPACITY_MISSING. retry application, not enqueue",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "processed",
+          "odin_type": "u64",
+          "doc": "FIFO prefix consumed by this call, including already broken bonds"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "broken",
+          "odin_type": "u64",
+          "doc": "newly broken bonds in that prefix"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "remaining",
+          "odin_type": "u64",
+          "doc": "accepted unapplied command count"
+        },
+        {
+          "c_type": "entasis_destruction_damage_status_t",
+          "name": "status",
+          "odin_type": "Entasis_Destruction_Damage_Status",
+          "doc": "exact native status"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "reserved",
+          "odin_type": "u32",
+          "doc": "zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_damage_result_t",
+      "odin_name": "Entasis_Destruction_Damage_Result",
+      "offsets": {
+        "processed": 0,
+        "broken": 8,
+        "remaining": 16,
+        "status": 24,
+        "reserved": 28
+      },
+      "size": 32
+    },
+    {
+      "align": 8,
+      "doc": "a partial operation can publish complete source partitions before later work stops. release the published batch before retrying graph work, copying any records or members you need before release",
+      "fields": [
+        {
+          "c_type": "uint64_t",
+          "name": "processed",
+          "odin_type": "u64",
+          "doc": "complete source components published"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "published",
+          "odin_type": "u64",
+          "doc": "complete component records held by this batch"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "work",
+          "odin_type": "u64",
+          "doc": "native operation credits consumed, not elapsed time"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "remaining_dirty",
+          "odin_type": "u64",
+          "doc": "dirty source components still pending"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "batch",
+          "odin_type": "u64",
+          "doc": "held batch serial, zero if no records published"
+        },
+        {
+          "c_type": "entasis_destruction_connectivity_status_t",
+          "name": "status",
+          "odin_type": "Entasis_Destruction_Connectivity_Status",
+          "doc": "exact native status, including partial capacity/work outcomes"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "reserved",
+          "odin_type": "u32",
+          "doc": "zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_connectivity_result_t",
+      "odin_name": "Entasis_Destruction_Connectivity_Result",
+      "offsets": {
+        "processed": 0,
+        "published": 8,
+        "work": 16,
+        "remaining_dirty": 24,
+        "batch": 32,
+        "status": 40,
+        "reserved": 44
+      },
+      "size": 48
+    },
+    {
+      "align": 8,
+      "doc": "logical graph event only: does not certify physical body activation. source groups are complete and adjacent",
+      "fields": [
+        {
+          "c_type": "int32_t",
+          "name": "source",
+          "odin_type": "i32",
+          "doc": "source component before this partition"
+        },
+        {
+          "c_type": "int32_t",
+          "name": "component",
+          "odin_type": "i32",
+          "doc": "published component identity scoped to the bound instance generation"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "member_start",
+          "odin_type": "u64",
+          "doc": "offset into component_event_members_copy output, not a native pointer"
+        },
+        {
+          "c_type": "uint64_t",
+          "name": "member_count",
+          "odin_type": "u64",
+          "doc": "full member count of this component"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "anchor",
+          "odin_type": "u32",
+          "doc": "zero for free, one for an aggregate World root"
+        },
+        {
+          "c_type": "uint32_t",
+          "name": "reserved",
+          "odin_type": "u32",
+          "doc": "zero"
+        }
+      ],
+      "header": "destruction",
+      "name": "entasis_destruction_component_event_t",
+      "odin_name": "Entasis_Destruction_Component_Event",
+      "offsets": {
+        "source": 0,
+        "component": 4,
+        "member_start": 8,
+        "member_count": 16,
+        "anchor": 24,
+        "reserved": 28
+      },
+      "size": 32
+    },
+    {
+      "name": "entasis_destruction_physical_t",
+      "odin_name": "Entasis_Destruction_Physical",
+      "header": "destruction",
+      "doc": "caller-owned POD. see the physical owner lifetime contract",
+      "fields": [
+        {
+          "name": "opaque",
+          "c_type": "void *",
+          "odin_type": "rawptr",
+          "doc": "exclusive physical owner. zero before creation. never copy or forge"
+        }
+      ],
+      "size": 8,
+      "align": 8,
+      "offsets": {
+        "opaque": 0
+      }
+    },
+    {
+      "name": "entasis_destruction_physical_description_t",
+      "odin_name": "Entasis_Destruction_Physical_Description",
+      "header": "destruction",
+      "doc": "caller-owned POD. see the physical owner lifetime contract",
+      "fields": [
+        {
+          "name": "struct_size",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "descriptor size"
+        },
+        {
+          "name": "struct_version",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "descriptor version one"
+        },
+        {
+          "name": "detached_capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "maximum historical external-constraint records per replacement"
+        },
+        {
+          "name": "storage_byte_limit",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "maximum owner header and reserved backing. excludes World imports and retained pool storage"
+        }
+      ],
+      "size": 24,
+      "align": 8,
+      "offsets": {
+        "struct_size": 0,
+        "struct_version": 4,
+        "detached_capacity": 8,
+        "storage_byte_limit": 16
+      }
+    },
+    {
+      "name": "entasis_destruction_replacement_result_t",
+      "odin_name": "Entasis_Destruction_Replacement_Result",
+      "header": "destruction",
+      "doc": "caller-owned POD. see the physical owner lifetime contract",
+      "fields": [
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "when written, the complete published event serial or zero if this attempt published no event. a committed activation retains its nonzero batch when later cleanup blocks"
+        },
+        {
+          "name": "added",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "native attempted successful-add prefix, even if compensated"
+        },
+        {
+          "name": "native_status",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "operation-specific native status: Commit_Status for physical replacement and Runtime_Cut_Status for activation. diagnostic detail can describe an inner commit failure"
+        },
+        {
+          "name": "cause",
+          "c_type": "entasis_status_t",
+          "odin_type": "Entasis_Status",
+          "doc": "native structural status. inspect with native_status"
+        }
+      ],
+      "size": 24,
+      "align": 8,
+      "offsets": {
+        "batch": 0,
+        "added": 8,
+        "native_status": 16,
+        "cause": 20
+      }
+    },
+    {
+      "name": "entasis_destruction_replacement_event_t",
+      "odin_name": "Entasis_Destruction_Replacement_Event",
+      "header": "destruction",
+      "doc": "caller-owned POD. see the physical owner lifetime contract",
+      "fields": [
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "exact physical event serial scoped to this live owner"
+        },
+        {
+          "name": "logical_batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "graph batch that produced this source partition"
+        },
+        {
+          "name": "source",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "original component ID"
+        },
+        {
+          "name": "parent",
+          "c_type": "entasis_body_handle_t",
+          "odin_type": "Entasis_Body_Handle",
+          "doc": "historical retired body ID, not a live identity"
+        },
+        {
+          "name": "fragment_count",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "required fragment array count"
+        },
+        {
+          "name": "detached_count",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "required historical constraint array count"
+        }
+      ],
+      "size": 40,
+      "align": 8,
+      "offsets": {
+        "batch": 0,
+        "logical_batch": 8,
+        "source": 16,
+        "parent": 20,
+        "fragment_count": 24,
+        "detached_count": 32
+      }
+    },
+    {
+      "name": "entasis_destruction_fragment_t",
+      "odin_name": "Entasis_Destruction_Fragment",
+      "header": "destruction",
+      "doc": "caller-owned POD. see the physical owner lifetime contract",
+      "fields": [
+        {
+          "name": "component",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "component ID in the bound instance"
+        },
+        {
+          "name": "body",
+          "c_type": "entasis_body_handle_t",
+          "odin_type": "Entasis_Body_Handle",
+          "doc": "live body owned by the mapping, until its next replacement/removal"
+        }
+      ],
+      "size": 8,
+      "align": 4,
+      "offsets": {
+        "component": 0,
+        "body": 4
+      }
+    },
+    {
+      "name": "entasis_fracture_worker_t",
+      "odin_name": "Entasis_Fracture_Worker",
+      "header": "destruction",
+      "doc": "independent native cooking worker. one executing job per worker. application owns scheduling and join. never copy a live owner",
+      "fields": [
+        {
+          "name": "opaque",
+          "c_type": "void *",
+          "odin_type": "rawptr",
+          "doc": "opaque"
+        }
+      ],
+      "offsets": {
+        "opaque": 0
+      },
+      "size": 8,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_job_t",
+      "odin_name": "Entasis_Fracture_Job",
+      "header": "destruction",
+      "doc": "generation identity scoped to a live worker. zero-initialize outputs. a copy does not duplicate ownership",
+      "fields": [
+        {
+          "name": "generation",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "generation"
+        },
+        {
+          "name": "slot",
+          "c_type": "int32_t",
+          "odin_type": "i32",
+          "doc": "slot"
+        },
+        {
+          "name": "reserved",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "must be zero"
+        }
+      ],
+      "offsets": {
+        "generation": 0,
+        "slot": 8,
+        "reserved": 12
+      },
+      "size": 16,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_token_t",
+      "odin_name": "Entasis_Fracture_Token",
+      "header": "destruction",
+      "doc": "authoritative application identity, not a native body handle. generation and revision must be nonzero",
+      "fields": [
+        {
+          "name": "object",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "object"
+        },
+        {
+          "name": "generation",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "generation"
+        },
+        {
+          "name": "revision",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "revision"
+        }
+      ],
+      "offsets": {
+        "object": 0,
+        "generation": 8,
+        "revision": 16
+      },
+      "size": 24,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_limits_t",
+      "odin_name": "Entasis_Fracture_Limits",
+      "header": "destruction",
+      "doc": "limits use the native conservative geometry and rounded live pool-span contract, not retained capacity or RSS",
+      "fields": [
+        {
+          "name": "points",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "points"
+        },
+        {
+          "name": "faces",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "faces"
+        },
+        {
+          "name": "indices",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "indices"
+        },
+        {
+          "name": "output_bytes",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "output bytes"
+        },
+        {
+          "name": "working_bytes",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "working bytes"
+        },
+        {
+          "name": "cut_depth",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "cut depth"
+        },
+        {
+          "name": "fragments",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "fragments"
+        }
+      ],
+      "offsets": {
+        "points": 0,
+        "faces": 8,
+        "indices": 16,
+        "output_bytes": 24,
+        "working_bytes": 32,
+        "cut_depth": 40,
+        "fragments": 44
+      },
+      "size": 48,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_worker_description_t",
+      "odin_name": "Entasis_Fracture_Worker_Description",
+      "header": "destruction",
+      "doc": "fixed batch slots and independent allocator. slots recycle only after all collected handles have been released",
+      "fields": [
+        {
+          "name": "struct_size",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "struct size"
+        },
+        {
+          "name": "struct_version",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "struct version"
+        },
+        {
+          "name": "allocator",
+          "c_type": "entasis_allocator_t",
+          "odin_type": "Entasis_Allocator",
+          "doc": "allocator"
+        },
+        {
+          "name": "job_capacity",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "job capacity"
+        },
+        {
+          "name": "working_byte_limit",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "working byte limit"
+        },
+        {
+          "name": "storage_byte_limit",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "limit for C owner and fixed arrays, separate from native pool spans"
+        }
+      ],
+      "offsets": {
+        "struct_size": 0,
+        "struct_version": 4,
+        "allocator": 8,
+        "job_capacity": 48,
+        "working_byte_limit": 56,
+        "storage_byte_limit": 64
+      },
+      "size": 72,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_request_t",
+      "odin_name": "Entasis_Fracture_Request",
+      "header": "destruction",
+      "doc": "one source-local convex cut. submission snapshots geometry before returning. source asset may then be disposed",
+      "fields": [
+        {
+          "name": "struct_size",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "struct size"
+        },
+        {
+          "name": "struct_version",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "struct version"
+        },
+        {
+          "name": "token",
+          "c_type": "entasis_fracture_token_t",
+          "odin_type": "Entasis_Fracture_Token",
+          "doc": "token"
+        },
+        {
+          "name": "sequence",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "strictly increasing per worker lifetime. zero allowed on first submission"
+        },
+        {
+          "name": "plane_id",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "plane id"
+        },
+        {
+          "name": "normal",
+          "c_type": "entasis_vector3_t",
+          "odin_type": "Entasis_Vector3",
+          "doc": "normal"
+        },
+        {
+          "name": "mass",
+          "c_type": "float",
+          "odin_type": "f32",
+          "doc": "mass"
+        },
+        {
+          "name": "offset",
+          "c_type": "double",
+          "odin_type": "f64",
+          "doc": "plane convention: dot(normal, point) minus offset, in the centered hull frame"
+        },
+        {
+          "name": "source_depth",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "source depth"
+        },
+        {
+          "name": "reserved",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "must be zero"
+        },
+        {
+          "name": "limits",
+          "c_type": "entasis_fracture_limits_t",
+          "odin_type": "Entasis_Fracture_Limits",
+          "doc": "limits"
+        }
+      ],
+      "offsets": {
+        "struct_size": 0,
+        "struct_version": 4,
+        "token": 8,
+        "sequence": 32,
+        "plane_id": 40,
+        "normal": 48,
+        "mass": 60,
+        "offset": 64,
+        "source_depth": 72,
+        "reserved": 76,
+        "limits": 80
+      },
+      "size": 128,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_completion_t",
+      "odin_name": "Entasis_Fracture_Completion",
+      "header": "destruction",
+      "doc": "copied pointer-free completion. Ready retains native geometry until job release. tombstones retain only this record and the handle",
+      "fields": [
+        {
+          "name": "job",
+          "c_type": "entasis_fracture_job_t",
+          "odin_type": "Entasis_Fracture_Job",
+          "doc": "job"
+        },
+        {
+          "name": "token",
+          "c_type": "entasis_fracture_token_t",
+          "odin_type": "Entasis_Fracture_Token",
+          "doc": "token"
+        },
+        {
+          "name": "sequence",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "sequence"
+        },
+        {
+          "name": "plane_id",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "plane id"
+        },
+        {
+          "name": "state",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "ENTASIS_FRACTURE_STATE_*. Ready is the pre-publication state"
+        },
+        {
+          "name": "status",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "ENTASIS_FRACTURE_STATUS_* native outcome"
+        },
+        {
+          "name": "cook_status",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "cook status"
+        },
+        {
+          "name": "clip_status",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "clip status"
+        },
+        {
+          "name": "front_mass",
+          "c_type": "float",
+          "odin_type": "f32",
+          "doc": "front mass"
+        },
+        {
+          "name": "back_mass",
+          "c_type": "float",
+          "odin_type": "f32",
+          "doc": "back mass"
+        },
+        {
+          "name": "front_volume",
+          "c_type": "double",
+          "odin_type": "f64",
+          "doc": "front volume"
+        },
+        {
+          "name": "back_volume",
+          "c_type": "double",
+          "odin_type": "f64",
+          "doc": "back volume"
+        },
+        {
+          "name": "front_center",
+          "c_type": "entasis_vector3_t",
+          "odin_type": "Entasis_Vector3",
+          "doc": "front center"
+        },
+        {
+          "name": "back_center",
+          "c_type": "entasis_vector3_t",
+          "odin_type": "Entasis_Vector3",
+          "doc": "back center"
+        }
+      ],
+      "offsets": {
+        "job": 0,
+        "token": 16,
+        "sequence": 40,
+        "plane_id": 48,
+        "state": 56,
+        "status": 60,
+        "cook_status": 64,
+        "clip_status": 68,
+        "front_mass": 72,
+        "back_mass": 76,
+        "front_volume": 80,
+        "back_volume": 88,
+        "front_center": 96,
+        "back_center": 108
+      },
+      "size": 120,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_activation_t",
+      "odin_name": "Entasis_Fracture_Activation",
+      "header": "destruction",
+      "doc": "one bounded two-piece native cut transaction and its fragment deletion obligations. borrows a C World until explicitly destroyed",
+      "fields": [
+        {
+          "name": "opaque",
+          "c_type": "void *",
+          "odin_type": "rawptr",
+          "doc": "private stable owner. do not copy live handles"
+        }
+      ],
+      "offsets": {
+        "opaque": 0
+      },
+      "size": 8,
+      "align": 8
+    },
+    {
+      "name": "entasis_fracture_activation_event_t",
+      "odin_name": "Entasis_Fracture_Activation_Event",
+      "header": "destruction",
+      "doc": "pointer-free physical completion. copied values survive all job and activation owners. native fragment handles still obey World lifetimes",
+      "fields": [
+        {
+          "name": "batch",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "monotone serial scoped to this activation owner"
+        },
+        {
+          "name": "parent_token",
+          "c_type": "entasis_fracture_token_t",
+          "odin_type": "Entasis_Fracture_Token",
+          "doc": "authoritative application identity of the cut source"
+        },
+        {
+          "name": "sequence",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "original job submission sequence"
+        },
+        {
+          "name": "plane_id",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "application plane ID"
+        },
+        {
+          "name": "parent",
+          "c_type": "entasis_body_handle_t",
+          "odin_type": "Entasis_Body_Handle",
+          "doc": "historical removed body identity. not a live handle"
+        },
+        {
+          "name": "source_depth",
+          "c_type": "uint32_t",
+          "odin_type": "u32",
+          "doc": "original source cut depth"
+        },
+        {
+          "name": "fragment_count",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "complete front/back fragment count"
+        },
+        {
+          "name": "detached_count",
+          "c_type": "uint64_t",
+          "odin_type": "u64",
+          "doc": "complete detached-constraint history count"
+        }
+      ],
+      "offsets": {
+        "batch": 0,
+        "parent_token": 8,
+        "sequence": 32,
+        "plane_id": 40,
+        "parent": 48,
+        "source_depth": 52,
+        "fragment_count": 56,
+        "detached_count": 64
+      },
+      "size": 72,
+      "align": 8
     }
   ]
 }

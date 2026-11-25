@@ -31,3 +31,25 @@ if(WIN32)
                 $<TARGET_FILE_DIR:${consumer}>)
     endforeach()
 endif()
+
+if(Entasis_PRECISION STREQUAL "float32")
+    add_executable(entasis_destruction_shared destruction.c)
+    target_compile_features(entasis_destruction_shared PRIVATE c_std_11)
+    target_link_libraries(entasis_destruction_shared PRIVATE Entasis::runtime)
+
+    add_executable(entasis_destruction_static destruction.c)
+    target_compile_features(entasis_destruction_static PRIVATE c_std_11)
+    target_link_libraries(entasis_destruction_static PRIVATE Entasis::runtime_static)
+
+    foreach(consumer entasis_destruction_shared entasis_destruction_static)
+        add_test(NAME ${consumer} COMMAND ${consumer} "${CMAKE_CURRENT_SOURCE_DIR}/destruction_sample.entd")
+        set_tests_properties(${consumer} PROPERTIES TIMEOUT 30)
+    endforeach()
+
+    if(WIN32)
+        add_custom_command(TARGET entasis_destruction_shared POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE:Entasis::runtime>
+                $<TARGET_FILE_DIR:entasis_destruction_shared>)
+    endif()
+endif()

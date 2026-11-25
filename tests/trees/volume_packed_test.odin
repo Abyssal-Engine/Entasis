@@ -1,22 +1,22 @@
 package trees_tests
 
-import "core:fmt"
+import memory "entasis:memory"
+
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 // independent recursive scalar traversal. it preserves A-first order and the
 // exact six inclusion comparisons, including inclusive contact and unordered axes
 r18_volume_reference :: proc "contextless" (
-	tree: ^physics.Tree, index: i32, query: physics.Tree_Bounds,
+	tree: ^simulation.Tree, index: i32, query: simulation.Tree_Bounds,
 ) -> int
 {
 	if index < 0
 	{
-		return physics.tree_decode_leaf(index);
+		return simulation.tree_decode_leaf(index);
 	}
 	node := tree.nodes.memory[index];
-	for child in ([2]physics.Tree_Node_Child{node.a, node.b})
+	for child in ([2]simulation.Tree_Node_Child{node.a, node.b})
 	{
 		if child.max.x >= query.min.x && child.min.x <= query.max.x &&
 			child.max.y >= query.min.y && child.min.y <= query.max.y &&
@@ -35,27 +35,26 @@ r18_volume_reference :: proc "contextless" (
 @(test)
 any_volume_packed_bounds_preserve_scalar_first_leaf_and_edges :: proc(t: ^testing.T)
 {
-	pool: util.Buffer_Pool;
+	pool: memory.Buffer_Pool;
 	prepare_pool(t, &pool);
-	defer util.buffer_pool_dispose(&pool);
+	defer memory.buffer_pool_dispose(&pool);
 	seed := u32(0x18_aabb);
-	comparisons := 0;
 	for count in ([7]int{0, 1, 2, 3, 17, 64, 257})
 	{
-		tree: physics.Tree;
-		testing.expect_value(t, physics.tree_initialize(&tree, 512, &pool), physics.Physics_Status.Ok);
-		bounds: [257]physics.Tree_Bounds;
+		tree: simulation.Tree;
+		testing.expect_value(t, simulation.tree_initialize(&tree, 512, &pool), simulation.Physics_Status.Ok);
+		bounds: [257]simulation.Tree_Bounds;
 		for i in 0 ..< count
 		{
 			bounds[i] = random_bounds(&seed, i);
-			_, status := physics.tree_add_without_refinement(&tree, bounds[i]);
-			testing.expect_value(t, status, physics.Physics_Status.Ok);
+			_, status := simulation.tree_add_without_refinement(&tree, bounds[i]);
+			testing.expect_value(t, status, simulation.Physics_Status.Ok);
 		}
 		for layout in 0 ..< 2
 		{
 			if layout == 1
 			{
-				testing.expect_value(t, physics.tree_rebuild_binned(&tree), physics.Physics_Status.Ok);
+				testing.expect_value(t, simulation.tree_rebuild_binned(&tree), simulation.Physics_Status.Ok);
 			}
 			for sample in 0 ..< 512
 			{
@@ -86,8 +85,8 @@ any_volume_packed_bounds_preserve_scalar_first_leaf_and_edges :: proc(t: ^testin
 					// preserve the existing difference between the one-leaf helper
 					// and multi-leaf loop for unordered axes. these tests verify behavior,
 					// not support for nonfinite production physics scenes
-					inf: physics.Tree_Scalar = physics.Tree_Scalar(transmute(f32)u32(0x7f800000));
-					nan: physics.Tree_Scalar = physics.Tree_Scalar(transmute(f32)u32(0x7fc01234));
+					inf: simulation.Tree_Scalar = simulation.Tree_Scalar(transmute(f32)u32(0x7f800000));
+					nan: simulation.Tree_Scalar = simulation.Tree_Scalar(transmute(f32)u32(0x7fc01234));
 					query = {min={-inf, -inf, -inf}, max={inf, inf, inf}};
 					if sample % 2 == 0
 					{
@@ -103,7 +102,7 @@ any_volume_packed_bounds_preserve_scalar_first_leaf_and_edges :: proc(t: ^testin
 					}
 				}
 				expected := -1;
-				expected_status := physics.Physics_Status.Ok;
+				expected_status := simulation.Physics_Status.Ok;
 				if query.min.x > query.max.x || query.min.y > query.max.y || query.min.z > query.max.z
 				{
 					expected_status = .Invalid_Argument;
@@ -122,14 +121,12 @@ any_volume_packed_bounds_preserve_scalar_first_leaf_and_edges :: proc(t: ^testin
 				{
 					expected = r18_volume_reference(&tree, 0, query);
 				}
-				leaf, hit, status := physics.tree_volume_any(&tree, query);
+				leaf, hit, status := simulation.tree_volume_any(&tree, query);
 				testing.expect_value(t, status, expected_status);
 				testing.expect_value(t, leaf, expected);
 				testing.expect_value(t, hit == .Present, expected >= 0);
-				comparisons += 1;
 			}
 		}
-		physics.tree_dispose(&tree);
+		simulation.tree_dispose(&tree);
 	}
-	fmt.printf("R18 any-volume scalar-reference comparisons: %d\n", comparisons);
 }

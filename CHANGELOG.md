@@ -11,9 +11,13 @@
 - Ray, sweep, overlap, closest-point, distance and separation queries, with batching and independently owned query contexts
 - Queued forces and torques, per-body damping and kinematic targets
 
+- Optional destruction with authored chunks/bonds, bounded damage/connectivity, explicit-plane convex cooking, runtime jobs/recuts, immutable revisions and prepared-hull/asset v1 persistence
+- Float32 physical replacement preserves mass, inertia and inherited motion, with explicit application ownership and Mixed64 World rejection
+
 ### Integration
 
 - Native Odin API and C ABI with C11/C++20 consumers, separate runtime and cooking libraries, and shared and static linking
+- Additive destruction C interface for loaded assets, logical updates, physical replacement, retained jobs and standalone/mapped convex activation
 - Custom shape, collision, sweep and constraint registration, application-owned callbacks and external worker dispatchers
 - Capacity reservation, allocator selection, deferred structural commands, state views and profiling
 - Task-organized headless examples and API references covering ownership, threading, lifetimes and failure behavior

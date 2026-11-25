@@ -3,7 +3,7 @@ package native_overhead
 import "core:fmt"
 import "core:os"
 import "core:time"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 BODY_COUNT :: 10_000;
 CREATE_BODY_COUNT :: 10_000;
@@ -23,15 +23,15 @@ Operation :: enum
 }
 Owner :: struct
 {
-	world: entasis.World,
-	body_descriptions, a, b: []entasis.Body_Description,
-	bodies: []entasis.Body_Handle,
-	static_descriptions: []entasis.Static_Description,
-	statics: []entasis.Static_Handle,
-	queries: []entasis.Query,
-	results: []entasis.Query_Result,
-	tracker: entasis.Contact_Tracker,
-	events: []entasis.Contact_Event,
+	world: physics.World,
+	body_descriptions, a, b: []physics.Body_Description,
+	bodies: []physics.Body_Handle,
+	static_descriptions: []physics.Static_Description,
+	statics: []physics.Static_Handle,
+	queries: []physics.Query,
+	results: []physics.Query_Result,
+	tracker: physics.Contact_Tracker,
+	events: []physics.Contact_Event,
 	written, required: int,
 }
 
@@ -41,14 +41,14 @@ fail :: proc(message: string) -> !
 	os.exit(2);
 }
 
-shapeless_inertia :: proc "contextless" () -> entasis.Body_Inertia
+shapeless_inertia :: proc "contextless" () -> physics.Body_Inertia
 {
 	return {inverse_inertia_tensor={xx=1, yy=1, zz=1}, inverse_mass=1};
 }
 
-world_description :: proc(body_count, static_count, pair_count: int) -> entasis.World_Description
+world_description :: proc(body_count, static_count, pair_count: int) -> physics.World_Description
 {
-	description := entasis.world_description_default();
+	description := physics.world_description_default();
 	description.gravity = {};
 	description.threading.worker_count = 1;
 	description.capacity.bodies = i32(max(body_count, 1));
@@ -60,7 +60,7 @@ world_description :: proc(body_count, static_count, pair_count: int) -> entasis.
 	return description;
 }
 
-case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
+case_create :: proc(o: ^Owner, operation: Operation) -> physics.Status
 {
 	body_count, static_count, pair_count: int;
 	switch operation
@@ -70,33 +70,33 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 	case .Query: static_count = QUERY_STATIC_COUNT;
 	case .Events: body_count, static_count, pair_count = EVENT_PAIR_COUNT, EVENT_PAIR_COUNT, EVENT_PAIR_COUNT*2;
 	}
-	status: entasis.Status = entasis.world_init(&o.world, world_description(body_count, static_count, pair_count));
+	status: physics.Status = physics.world_init(&o.world, world_description(body_count, static_count, pair_count));
 	if status != .Ok
 	{
 		return status;
 	}
-	o.body_descriptions = make([]entasis.Body_Description, body_count);
-	o.bodies = make([]entasis.Body_Handle, body_count);
-	o.static_descriptions = make([]entasis.Static_Description, static_count);
-	o.statics = make([]entasis.Static_Handle, static_count);
+	o.body_descriptions = make([]physics.Body_Description, body_count);
+	o.bodies = make([]physics.Body_Handle, body_count);
+	o.static_descriptions = make([]physics.Static_Description, static_count);
+	o.statics = make([]physics.Static_Handle, static_count);
 	if (body_count > 0 && (o.body_descriptions == nil || o.bodies == nil)) ||
 		(static_count > 0 && (o.static_descriptions == nil || o.statics == nil))
 	{
 		return .Capacity_Missing;
 	}
-	shape: entasis.Shape_Handle;
+	shape: physics.Shape_Handle;
 	if static_count > 0
 	{
-		shape, status = entasis.shape_add(&o.world, entasis.sphere(0.5 if operation == .Events else 0.25));
+		shape, status = physics.shape_add(&o.world, physics.sphere(0.5 if operation == .Events else 0.25));
 		if status != .Ok
 		{
 			return status;
 		}
 	}
-	inertia: entasis.Body_Inertia = shapeless_inertia();
+	inertia: physics.Body_Inertia = shapeless_inertia();
 	if operation == .Events
 	{
-		inertia, status = entasis.shape_registered_inertia(&o.world, shape, 1);
+		inertia, status = physics.shape_registered_inertia(&o.world, shape, 1);
 		if status != .Ok
 		{
 			return status;
@@ -104,31 +104,31 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 	}
 	for &description, index in o.body_descriptions
 	{
-		position: entasis.Vector3;
-		velocity: entasis.Body_Velocity;
+		position: physics.Vector3;
+		velocity: physics.Body_Velocity;
 		#partial switch operation
 		{
 		case .Step:
 			position = {f32(index%100), f32(index/100), 0};
-			velocity = entasis.velocity({f32((index%7)+1)*0.01, 0, 0});
+			velocity = physics.velocity({f32((index%7)+1)*0.01, 0, 0});
 		case .Create: position = {f32(index), 10, 0};
 		case .Mutate: position = {f32(index), 0, 0};
 		case .Events: position = {f32(index)*3, 0, 0};
 		}
-		description = entasis.body_shapeless(inertia, entasis.pose(position), velocity, entasis.body_activity(-1, 255));
+		description = physics.body_shapeless(inertia, physics.pose(position), velocity, physics.body_activity(-1, 255));
 		if operation == .Events
 		{
-			description = entasis.body_dynamic(shape, inertia, entasis.pose(position), {}, entasis.body_activity(-1, 255));
+			description = physics.body_dynamic(shape, inertia, physics.pose(position), {}, physics.body_activity(-1, 255));
 		}
 	}
 	for &description, index in o.static_descriptions
 	{
-		position: entasis.Vector3 = {f32(index)*2, -10 if operation == .Create else 0, 0};
+		position: physics.Vector3 = {f32(index)*2, -10 if operation == .Create else 0, 0};
 		if operation == .Events
 		{
 			position = {f32(index)*3, 0, 0};
 		}
-		description = entasis.static_body(shape, entasis.pose(position));
+		description = physics.static_body(shape, physics.pose(position));
 	}
 	if operation == .Create
 	{
@@ -137,7 +137,7 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 	if body_count > 0
 	{
 		written: int;
-		written, status = entasis.body_add_batch(&o.world, o.body_descriptions, o.bodies);
+		written, status = physics.body_add_batch(&o.world, o.body_descriptions, o.bodies);
 		if status != .Ok || written != body_count
 		{
 			return .Invalid_Argument;
@@ -146,7 +146,7 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 	if static_count > 0
 	{
 		written: int;
-		written, status = entasis.static_add_batch(&o.world, o.static_descriptions, o.statics, .None);
+		written, status = physics.static_add_batch(&o.world, o.static_descriptions, o.statics, .None);
 		if status != .Ok || written != static_count
 		{
 			return .Invalid_Argument;
@@ -155,8 +155,8 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 	#partial switch operation
 	{
 	case .Mutate:
-		o.a = make([]entasis.Body_Description, body_count);
-		o.b = make([]entasis.Body_Description, body_count);
+		o.a = make([]physics.Body_Description, body_count);
+		o.b = make([]physics.Body_Description, body_count);
 		if o.a == nil || o.b == nil
 		{
 			return .Capacity_Missing;
@@ -167,60 +167,60 @@ case_create :: proc(o: ^Owner, operation: Operation) -> entasis.Status
 			o.a[index].pose.position.y, o.b[index].pose.position.y = 1, 2;
 		}
 	case .Query:
-		o.queries = make([]entasis.Query, QUERY_COUNT);
-		o.results = make([]entasis.Query_Result, QUERY_COUNT);
+		o.queries = make([]physics.Query, QUERY_COUNT);
+		o.results = make([]physics.Query_Result, QUERY_COUNT);
 		if o.queries == nil || o.results == nil
 		{
 			return .Capacity_Missing;
 		}
 		for &query, index in o.queries
 		{
-			query = entasis.query_ray_closest(entasis.ray({-1, f32(index%8)*0.01, 0}, {1, 0, 0}, f32(QUERY_STATIC_COUNT*2+2)));
+			query = physics.query_ray_closest(physics.ray({-1, f32(index%8)*0.01, 0}, {1, 0, 0}, f32(QUERY_STATIC_COUNT*2+2)));
 		}
 	case .Events:
-		o.events = make([]entasis.Contact_Event, EVENT_PAIR_COUNT*2);
+		o.events = make([]physics.Contact_Event, EVENT_PAIR_COUNT*2);
 		if o.events == nil
 		{
 			return .Capacity_Missing;
 		}
-		status = entasis.contact_tracker_init(&o.tracker, EVENT_PAIR_COUNT*2);
+		status = physics.contact_tracker_init(&o.tracker, EVENT_PAIR_COUNT*2);
 		if status != .Ok
 		{
 			return status;
 		}
-		status = entasis.contact_tracker_bind(&o.tracker, &o.world);
+		status = physics.contact_tracker_bind(&o.tracker, &o.world);
 		if status != .Ok
 		{
 			return status;
 		}
-		return entasis.world_step(&o.world, TIMESTEP);
+		return physics.world_step(&o.world, TIMESTEP);
 	}
 	return .Ok;
 }
 
-create_batches :: #force_inline proc(o: ^Owner) -> (int, int, entasis.Status, entasis.Status)
+create_batches :: #force_inline proc(o: ^Owner) -> (int, int, physics.Status, physics.Status)
 {
-	body_written, body_status := entasis.body_add_batch(&o.world, o.body_descriptions, o.bodies);
-	static_written, static_status := entasis.static_add_batch(&o.world, o.static_descriptions, o.statics, .None);
+	body_written, body_status := physics.body_add_batch(&o.world, o.body_descriptions, o.bodies);
+	static_written, static_status := physics.static_add_batch(&o.world, o.static_descriptions, o.statics, .None);
 	return body_written, static_written, body_status, static_status;
 }
 
-mutate :: #force_inline proc(o: ^Owner, iteration: int) -> (int, entasis.Status)
+mutate :: #force_inline proc(o: ^Owner, iteration: int) -> (int, physics.Status)
 {
-	values: []entasis.Body_Description = o.a;
+	values: []physics.Body_Description = o.a;
 	if iteration&1 != 0
 	{
 		values = o.b;
 	}
-	return entasis.body_apply_batch(&o.world, o.bodies, values);
+	return physics.body_apply_batch(&o.world, o.bodies, values);
 }
 
-case_checksum :: proc(o: ^Owner, operation: Operation) -> (f64, entasis.Status)
+case_checksum :: proc(o: ^Owner, operation: Operation) -> (f64, physics.Status)
 {
 	switch operation
 	{
 	case .Step, .Mutate:
-		state, status := entasis.body_get(&o.world, o.bodies[len(o.bodies)-1]);
+		state, status := physics.body_get(&o.world, o.bodies[len(o.bodies)-1]);
 		return f64(state.pose.position.x if operation == .Step else state.pose.position.y), status;
 	case .Create:
 		return f64(o.bodies[len(o.bodies)-1].value)+f64(o.statics[len(o.statics)-1].value), .Ok;
@@ -242,8 +242,8 @@ case_checksum :: proc(o: ^Owner, operation: Operation) -> (f64, entasis.Status)
 
 case_destroy :: proc(o: ^Owner)
 {
-	entasis.contact_tracker_destroy(&o.tracker);
-	entasis.world_destroy(&o.world);
+	physics.contact_tracker_destroy(&o.tracker);
+	physics.world_destroy(&o.world);
 	delete(o.body_descriptions);
 	delete(o.a);
 	delete(o.b);
@@ -273,7 +273,7 @@ step_10k :: proc() -> Result
 	defer case_destroy(&owner);
 	for _ in 0 ..< STEP_WARMUP
 	{
-		if entasis.world_step(&owner.world, TIMESTEP) != .Ok
+		if physics.world_step(&owner.world, TIMESTEP) != .Ok
 		{
 			fail("step warmup");
 		}
@@ -281,7 +281,7 @@ step_10k :: proc() -> Result
 	start := time.tick_now();
 	for _ in 0 ..< STEP_REPEATS
 	{
-		if entasis.world_step(&owner.world, TIMESTEP) != .Ok
+		if physics.world_step(&owner.world, TIMESTEP) != .Ok
 		{
 			fail("step measured");
 		}
@@ -348,14 +348,14 @@ query_batch :: proc() -> Result
 		fail("query setup");
 	}
 	defer case_destroy(&owner);
-	if entasis.query_batch(&owner.world, owner.queries, owner.results) != .Ok
+	if physics.query_batch(&owner.world, owner.queries, owner.results) != .Ok
 	{
 		fail("query warmup");
 	}
 	start := time.tick_now();
 	for _ in 0 ..< QUERY_REPEATS
 	{
-		if entasis.query_batch(&owner.world, owner.queries, owner.results) != .Ok
+		if physics.query_batch(&owner.world, owner.queries, owner.results) != .Ok
 		{
 			fail("query measured");
 		}
@@ -378,7 +378,7 @@ event_drain :: proc() -> Result
 	}
 	defer case_destroy(&owner);
 	start := time.tick_now();
-	written, required, status := entasis.contact_events_drain(&owner.tracker, owner.events);
+	written, required, status := physics.contact_events_drain(&owner.tracker, owner.events);
 	end := time.tick_now();
 	if status != .Ok || written != required || written < EVENT_PAIR_COUNT
 	{

@@ -1,8 +1,9 @@
 package query_extensions
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:strings"
-import e "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 Query_Arguments :: struct
 {
@@ -18,7 +19,7 @@ Query_Argument :: enum
 	Workers, Output, Group, Repetitions, Warmup, Case, Operation, Cell,
 }
 
-query_count_parse :: proc "contextless" (value: string, limit: int) -> (int, support.Admission)
+query_count_parse :: proc "contextless" (value: string, limit: int) -> (int, workload.Admission)
 {
 	if len(value) == 0
 	{
@@ -36,7 +37,7 @@ query_count_parse :: proc "contextless" (value: string, limit: int) -> (int, sup
 	return result, .Ok if result > 0 && result <= limit else .Invalid;
 }
 
-query_arguments :: proc(arguments: []string) -> (Query_Arguments, support.Admission)
+query_arguments :: proc(arguments: []string) -> (Query_Arguments, workload.Admission)
 {
 	if len(arguments) < 3
 	{
@@ -54,12 +55,12 @@ query_arguments :: proc(arguments: []string) -> (Query_Arguments, support.Admiss
 		name: string = argument[:separator];
 		value: string = argument[separator+1:];
 		option: Query_Argument;
-		status: support.Admission = .Ok;
+		status: workload.Admission = .Ok;
 		switch name
 		{
 		case "--worker-count":
 			option = .Workers;
-			result.workers, status = query_count_parse(value, e.MAXIMUM_WORKER_COUNT);
+			result.workers, status = query_count_parse(value, physics.MAXIMUM_WORKER_COUNT);
 		case "--output":
 			option = .Output;
 			result.output = value;
@@ -89,7 +90,7 @@ query_arguments :: proc(arguments: []string) -> (Query_Arguments, support.Admiss
 						result.route, result.operation = route_index, index;
 					}
 				}
-				when support.BENCHMARK_COMPONENTS == "all"
+				when workload.BENCHMARK_COMPONENTS == "all"
 				{
 					for operation_name, index in DISTANCE_OPERATIONS
 					{
@@ -134,7 +135,7 @@ query_arguments :: proc(arguments: []string) -> (Query_Arguments, support.Admiss
 	else
 	{
 		if .Group in seen || .Repetitions in seen || .Warmup in seen ||
-			.Operation not_in seen || .Cell not_in seen || support.BENCHMARK_COMPONENTS != "all" ||
+			.Operation not_in seen || .Cell not_in seen || workload.BENCHMARK_COMPONENTS != "all" ||
 			(hierarchy_cell_admit(result.query_case, result.query_operation, result.query_cell) != .Ok &&
 				global_cell_admit(result.query_case, result.query_operation, result.query_cell) != .Ok &&
 				collision_batch_admit(result.query_case, result.query_operation, result.query_cell) != .Ok) ||
@@ -147,7 +148,7 @@ query_arguments :: proc(arguments: []string) -> (Query_Arguments, support.Admiss
 }
 
 // nonray fixtures have bounded geometry and private query contexts
-hierarchy_geometry_admit :: proc "contextless" (operation, cell: string) -> support.Admission
+hierarchy_geometry_admit :: proc "contextless" (operation, cell: string) -> workload.Admission
 {
 	switch operation
 	{
@@ -161,7 +162,7 @@ hierarchy_geometry_admit :: proc "contextless" (operation, cell: string) -> supp
 }
 
 // only implemented cells enter this table
-hierarchy_cell_admit :: proc "contextless" (query_case, operation, cell: string) -> support.Admission
+hierarchy_cell_admit :: proc "contextless" (query_case, operation, cell: string) -> workload.Admission
 {
 	if query_case == "hierarchy" && hierarchy_geometry_admit(operation, cell) == .Ok
 	{
@@ -185,15 +186,15 @@ hierarchy_cell_admit :: proc "contextless" (query_case, operation, cell: string)
 }
 
 // global cells use the mixed64 native context routes or their local controls
-global_cell_admit :: proc "contextless" (query_case, operation, cell: string) -> support.Admission
+global_cell_admit :: proc "contextless" (query_case, operation, cell: string) -> workload.Admission
 {
-	if query_case == "global" && e.PRECISION_NAME == "mixed64" &&
+	if query_case == "global" && physics.PRECISION_NAME == "mixed64" &&
 		(operation == "closest-point" || operation == "distance" || operation == "depenetration") &&
 		hierarchy_geometry_admit(operation, cell) == .Ok
 	{
 		return .Ok;
 	}
-	if query_case != "global" || e.PRECISION_NAME != "mixed64" ||
+	if query_case != "global" || physics.PRECISION_NAME != "mixed64" ||
 		(operation != "ray-any" && operation != "ray-closest" && operation != "ray-all")
 	{
 		return .Invalid;
@@ -206,13 +207,13 @@ global_cell_admit :: proc "contextless" (query_case, operation, cell: string) ->
 	return .Invalid;
 }
 
-collision_batch_admit :: proc "contextless" (case_name, operation, cell: string) -> support.Admission
+collision_batch_admit :: proc "contextless" (case_name, operation, cell: string) -> workload.Admission
 {
 	if case_name != "collision-batch" || operation != "collision"
 	{
 		return .Invalid;
 	}
-	admission: support.Admission;
+	admission: workload.Admission;
 	_, admission = collision_batch_cell(cell);
 	return admission;
 }

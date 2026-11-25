@@ -1,78 +1,78 @@
 package main
 
 import "core:fmt"
-import e "entasis:entasis"
+import physics "entasis:physics"
 
 main :: proc()
 {
-	frame: e.Origin_Frame;
-	status: e.Status;
-	frame, status = e.origin_frame_at({1e9, -1e9, 5e8});
+	frame: physics.Origin_Frame;
+	status: physics.Status;
+	frame, status = physics.origin_frame_at({1e9, -1e9, 5e8});
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	application: e.Global_Position = {1e9 + 0.002, -1e9 + 2, 5e8};
-	local: e.Vector3;
-	local, status = e.origin_frame_to_local(frame, application);
+	application: physics.Global_Position = {1e9 + 0.002, -1e9 + 2, 5e8};
+	local: physics.Vector3;
+	local, status = physics.origin_frame_to_local(frame, application);
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	world: e.World;
-	description: e.World_Description = e.world_description_default();
+	world: physics.World;
+	description: physics.World_Description = physics.world_description_default();
 	description.gravity = {};
 	description.threading.worker_count = 1;
-	status = e.world_init(&world, description);
+	status = physics.world_init(&world, description);
 	if status != .Ok
 	{
 		panic("world initialization");
 	}
-	defer e.world_destroy(&world);
-	shape: e.Shape_Handle;
-	shape, status = e.shape_add(&world, e.sphere(0.5));
+	defer physics.world_destroy(&world);
+	shape: physics.Shape_Handle;
+	shape, status = physics.shape_add(&world, physics.sphere(0.5));
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	body: e.Body_Handle;
-	body, status = e.body_add(&world, e.body_kinematic(shape, e.pose(local), {}, e.body_activity(-1, 255)));
+	body: physics.Body_Handle;
+	body, status = physics.body_add(&world, physics.body_kinematic(shape, physics.pose(local), {}, physics.body_activity(-1, 255)));
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	query: e.Query_Context;
-	status = e.query_context_init(&query, &world);
+	query: physics.Query_Context;
+	status = physics.query_context_init(&query, &world);
 	if status != .Ok
 	{
 		panic("query initialization");
 	}
-	defer e.query_context_destroy(&query);
-	status = e.world_shift_origin(&world, &frame, {256, 0, 0});
+	defer physics.query_context_destroy(&query);
+	status = physics.world_shift_origin(&world, &frame, {256, 0, 0});
 	if status != .Ok
 	{
 		panic("origin shift");
 	}
-	state: e.Body_State;
-	state, status = e.body_get(&world, body);
+	state: physics.Body_State;
+	state, status = physics.body_get(&world, body);
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	global: e.Global_Position;
-	global, status = e.origin_frame_to_global(frame, state.pose.position);
+	global: physics.Global_Position;
+	global, status = physics.origin_frame_to_global(frame, state.pose.position);
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	hit: e.Ray_Hit;
-	hit, status = e.ray_cast_closest_with_context(&query, e.ray({state.pose.position.x - 2, state.pose.position.y, state.pose.position.z}, {1, 0, 0}, 4));
+	hit: physics.Ray_Hit;
+	hit, status = physics.ray_cast_closest_with_context(&query, physics.ray({state.pose.position.x - 2, state.pose.position.y, state.pose.position.z}, {1, 0, 0}, 4));
 	if status != .Ok
 	{
 		panic("precision operation");
 	}
-	handle: e.Body_Handle;
-	handle, status = e.collidable_body_handle(hit.collidable);
+	handle: physics.Body_Handle;
+	handle, status = physics.collidable_body_handle(hit.collidable);
 	if status != .Ok
 	{
 		panic("precision operation");

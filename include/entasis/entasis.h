@@ -10,5 +10,6 @@
 #include <entasis/events.h>
 #include <entasis/views.h>
 #include <entasis/properties.h>
+#include <entasis/destruction.h>
 
 #endif /* ENTASIS_ENTASIS_H */

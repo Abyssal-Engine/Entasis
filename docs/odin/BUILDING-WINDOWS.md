@@ -11,17 +11,17 @@ Follow the shared [platform prerequisites](../BUILDING.md#windows), [tool select
 This command builds the example, creates a world with gravity and a floor, then runs the simulation:
 
 ```powershell
-& .\scripts\windows\examples\run_examples.ps1 -Package falling_box -Configuration Development
+& .\tools\examples\scripts\windows\run_examples.ps1 -Package falling_box -Configuration Development
 ```
 
 Success prints a settled height near `0.5` and `RUN_EXAMPLES_OK`. The executable is `build/examples/development/falling_box.exe`. Choose another scene from the [example catalog](EXAMPLES.md)
 
 ## Build examples
 
-Build every example in Development:
+Build the falling_box example in Development:
 
 ```powershell
-& .\build_odin_windows.ps1
+& .\build_odin_windows.ps1 -Package falling_box
 ```
 
 Build one example in Release:
@@ -32,21 +32,22 @@ Build one example in Release:
 
 | Option           | Values                                          | Default                   |
 | ---------------- | ----------------------------------------------- | ------------------------- |
-| `-Package`       | Any package in [headless examples](EXAMPLES.md) | Every example             |
+| `-Category` | `Api`, `Showcase` (full checkout) | `Api` |
+| `-Package`       | Any package in [headless examples](EXAMPLES.md) | Every selected API example |
 | `-Configuration` | `Development`, `Release`, `All`                 | `Development`             |
 | `-OdinExe`       | Absolute path to a matching Odin executable     | Toolchain selection rules |
 
-Outputs are written to `build/examples/<configuration>/` with the `.exe` suffix. A successful build prints `BUILD_EXAMPLES_OK` without running the scene
+API outputs are written to `build/examples/<configuration>/`. Full-checkout showcase outputs use `build/showcases/<configuration>/` with the `.exe` suffix. A successful build prints `BUILD_EXAMPLES_OK` without running the scene
 
 ## Run examples
 
 Build and run every example in both profiles:
 
 ```powershell
-& .\scripts\windows\examples\run_examples.ps1 -Configuration All
+& .\tools\examples\scripts\windows\run_examples.ps1 -Configuration All
 ```
 
-Use `-Package` to select one example. Add `-SkipBuild` only when its executable already matches the current source and requested profile. Otherwise the command builds before running
+Use `-Package` to select one example. Add `-SkipBuild` only when its executable already matches the current source and requested profile. Otherwise the command builds before running. Each example program has a 120-second execution limit. A timeout returns status 124 and suppresses `RUN_EXAMPLES_OK`
 
 ## Run tests
 
@@ -55,13 +56,13 @@ Tests require the [full repository checkout](https://github.com/Abyssal-Engine/E
 Public facade tests:
 
 ```powershell
-& .\scripts\windows\tests\test.ps1 -Scope public-api -Configuration Development
+& .\tools\testing\scripts\windows\test.ps1 -Scope public-api -Configuration Development
 ```
 
 Complete Development and Release test packages plus codegen checks:
 
 ```powershell
-& .\scripts\windows\tests\test_all.ps1 -Configuration All
+& .\tools\testing\scripts\windows\test_all.ps1 -Configuration All
 ```
 
 Use `-Tests` to select named tests and `-Threads` to set the Odin test thread count

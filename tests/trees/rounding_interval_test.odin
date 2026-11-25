@@ -1,12 +1,14 @@
 package trees_tests
 
-import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import math "entasis:math"
+import memory "entasis:memory"
 
-Rounding_Scalar :: physics.Tree_Scalar;
-Rounding_Bounds :: physics.Tree_Bounds;
-Rounding_Vector :: physics.Tree_Position;
+import "core:testing"
+import simulation "entasis:internal/simulation"
+
+Rounding_Scalar :: simulation.Tree_Scalar;
+Rounding_Bounds :: simulation.Tree_Bounds;
+Rounding_Vector :: simulation.Tree_Position;
 Rounding_Visits :: struct
 {
 	count: int,
@@ -14,7 +16,7 @@ Rounding_Visits :: struct
 
 rounding_visit :: proc "contextless" (
 	raw: rawptr, index: int, maximum_t: ^Rounding_Scalar,
-) -> physics.Physics_Status
+) -> simulation.Physics_Status
 {
 	visits := (^Rounding_Visits)(raw);
 	visits.count += 1;
@@ -22,52 +24,52 @@ rounding_visit :: proc "contextless" (
 }
 
 rounding_check_routes :: proc (
-	t: ^testing.T, bounds: Rounding_Bounds, ray: physics.Tree_Coordinate_Ray, expected: int,
+	t: ^testing.T, bounds: Rounding_Bounds, ray: simulation.Tree_Coordinate_Ray, expected: int,
 )
 {
-	pool: util.Buffer_Pool;
-	testing.expect_value(t, util.buffer_pool_initialize(&pool, 128), util.Memory_Status.Ok);
-	defer util.buffer_pool_dispose(&pool);
-	tree: physics.Tree;
-	testing.expect_value(t, physics.tree_initialize(&tree, 4, &pool), physics.Physics_Status.Ok);
-	defer physics.tree_dispose(&tree);
-	_, added := physics.tree_add(&tree, bounds);
-	testing.expect_value(t, added, physics.Physics_Status.Ok);
+	pool: memory.Buffer_Pool;
+	testing.expect_value(t, memory.buffer_pool_initialize(&pool, 128), memory.Memory_Status.Ok);
+	defer memory.buffer_pool_dispose(&pool);
+	tree: simulation.Tree;
+	testing.expect_value(t, simulation.tree_initialize(&tree, 4, &pool), simulation.Physics_Status.Ok);
+	defer simulation.tree_dispose(&tree);
+	_, added := simulation.tree_add(&tree, bounds);
+	testing.expect_value(t, added, simulation.Physics_Status.Ok);
 	for route in 0 ..< 4
 	{
 		visits: Rounding_Visits;
-		status: physics.Physics_Status;
+		status: simulation.Physics_Status;
 		switch route
 		{
 		case 0:
-			_, status = physics.tree_ray_traverse(&tree, ray, rounding_visit, &visits);
+			_, status = simulation.tree_ray_traverse(&tree, ray, rounding_visit, &visits);
 		case 1:
-			_, status = physics.tree_ray_traverse_closest(&tree, ray, rounding_visit, &visits);
+			_, status = simulation.tree_ray_traverse_closest(&tree, ray, rounding_visit, &visits);
 		case 2:
-			_, status = physics.tree_sweep_traverse(&tree,
+			_, status = simulation.tree_sweep_traverse(&tree,
 				Rounding_Bounds{min=ray.origin, max=ray.origin}, ray.direction, ray.maximum_t,
 				rounding_visit, &visits);
 		case 3:
-			_, status = physics.tree_sweep_traverse_closest(&tree,
+			_, status = simulation.tree_sweep_traverse_closest(&tree,
 				Rounding_Bounds{min=ray.origin, max=ray.origin}, ray.direction, ray.maximum_t,
 				rounding_visit, &visits);
 		}
-		testing.expect_value(t, status, physics.Physics_Status.Ok);
+		testing.expect_value(t, status, simulation.Physics_Status.Ok);
 		testing.expect_value(t, visits.count, expected);
 	}
 	ids: [2]i32 = {-1, -1};
-	output := util.Buffer(i32){memory=&ids[0], length=2, id=-1};
-	count, query_status := physics.tree_ray_query(&tree, ray, output);
-	testing.expect_value(t, query_status, physics.Physics_Status.Ok);
+	output := memory.Buffer(i32){memory=&ids[0], length=2, id=-1};
+	count, query_status := simulation.tree_ray_query(&tree, ray, output);
+	testing.expect_value(t, query_status, simulation.Physics_Status.Ok);
 	testing.expect_value(t, count, expected);
-	count, query_status = physics.tree_sweep_query(&tree,
+	count, query_status = simulation.tree_sweep_query(&tree,
 		Rounding_Bounds{min=ray.origin, max=ray.origin}, ray.direction, ray.maximum_t, output);
-	testing.expect_value(t, query_status, physics.Physics_Status.Ok);
+	testing.expect_value(t, query_status, simulation.Physics_Status.Ok);
 	testing.expect_value(t, count, expected);
-	_, scalar_hit := physics.tree_ray_intersection(bounds, ray);
-	_, prepared_hit := physics.tree_ray_intersection_prepared(bounds,
-		physics.tree_ray_traversal_data(ray), ray.maximum_t);
-	expected_state := physics.Reference_State.Missing;
+	_, scalar_hit := simulation.tree_ray_intersection(bounds, ray);
+	_, prepared_hit := simulation.tree_ray_intersection_prepared(bounds,
+		simulation.tree_ray_traversal_data(ray), ray.maximum_t);
+	expected_state := simulation.Reference_State.Missing;
 	if expected != 0
 	{
 		expected_state = .Present;
@@ -121,7 +123,7 @@ closed_corner_tangencies_survive_independent_reciprocal_rounding :: proc(t: ^tes
 @(test)
 finite_opposite_endpoints_do_not_overflow_before_ray_scaling :: proc(t: ^testing.T)
 {
-	when util.CHECKMATH == 0
+	when math.CHECKMATH == 0
 	{
 		// separation is twice scale, but the exact intersection parameter is 2.
 		// each input is finite. no infinitely large shape or interval is authored
@@ -155,7 +157,7 @@ finite_opposite_endpoints_do_not_overflow_before_ray_scaling :: proc(t: ^testing
 // fixture coordinates are exactly representable. it shares no float slab math
 rounding_integer_interval :: proc "contextless" (
 	lo, hi, origin, direction: [3]i64,
-) -> (i64, i64, physics.Reference_State)
+) -> (i64, i64, simulation.Reference_State)
 {
 	near_n: i64 = 0;
 	near_d: i64 = 1;
@@ -196,7 +198,7 @@ rounding_integer_interval :: proc "contextless" (
 
 rounding_entry_admission :: proc "contextless" (
 	value: Rounding_Scalar, numerator, denominator: i64,
-) -> physics.Reference_State
+) -> simulation.Reference_State
 {
 	if value <= 0
 	{
@@ -204,10 +206,10 @@ rounding_entry_admission :: proc "contextless" (
 	}
 	// decode the returned parameter and compare its exact binary rational to
 	// the integer oracle, without rounding a division or converting the oracle
-	bits: physics.Tree_Bits = transmute(physics.Tree_Bits)value;
-	fraction: physics.Tree_Bits = bits & ((physics.Tree_Bits(1) << ROUNDING_FRACTION_BITS) - 1);
+	bits: simulation.Tree_Bits = transmute(simulation.Tree_Bits)value;
+	fraction: simulation.Tree_Bits = bits & ((simulation.Tree_Bits(1) << ROUNDING_FRACTION_BITS) - 1);
 	exponent: int = int((bits >> ROUNDING_FRACTION_BITS) & ROUNDING_EXPONENT_MASK) - ROUNDING_EXPONENT_BIAS - ROUNDING_FRACTION_BITS;
-	mantissa: i128 = i128(fraction | (physics.Tree_Bits(1) << ROUNDING_FRACTION_BITS));
+	mantissa: i128 = i128(fraction | (simulation.Tree_Bits(1) << ROUNDING_FRACTION_BITS));
 	lhs := mantissa * i128(denominator);
 	rhs := i128(numerator);
 	if exponent >= 0
@@ -245,21 +247,21 @@ integer_slab_oracle_bounds_candidates_and_deferred_entry_parameters :: proc(t: ^
 			min={Rounding_Scalar(lo[0]), Rounding_Scalar(lo[1]), Rounding_Scalar(lo[2])},
 			max={Rounding_Scalar(hi[0]), Rounding_Scalar(hi[1]), Rounding_Scalar(hi[2])},
 		};
-		ray: physics.Tree_Coordinate_Ray = {
+		ray: simulation.Tree_Coordinate_Ray = {
 			origin={Rounding_Scalar(origin[0]), Rounding_Scalar(origin[1]), Rounding_Scalar(origin[2])},
 			direction={Rounding_Scalar(direction[0]), Rounding_Scalar(direction[1]), Rounding_Scalar(direction[2])},
 			maximum_t=8,
 		};
-		entry, state := physics.tree_ray_intersection(bounds, ray);
-		prepared_entry, prepared_state := physics.tree_ray_intersection_prepared(
-			bounds, physics.tree_ray_traversal_data(ray), ray.maximum_t);
+		entry, state := simulation.tree_ray_intersection(bounds, ray);
+		prepared_entry, prepared_state := simulation.tree_ray_intersection_prepared(
+			bounds, simulation.tree_ray_traversal_data(ray), ray.maximum_t);
 		testing.expect_value(t, state, expected);
 		testing.expect_value(t, prepared_state, expected);
 		if state == .Present && expected == .Present
 		{
 			hits += 1;
-			testing.expect_value(t, rounding_entry_admission(entry, n, d), physics.Reference_State.Present);
-			testing.expect_value(t, rounding_entry_admission(prepared_entry, n, d), physics.Reference_State.Present);
+			testing.expect_value(t, rounding_entry_admission(entry, n, d), simulation.Reference_State.Present);
+			testing.expect_value(t, rounding_entry_admission(prepared_entry, n, d), simulation.Reference_State.Present);
 		}
 	}
 	testing.expect(t, hits > 100);
@@ -268,33 +270,33 @@ integer_slab_oracle_bounds_candidates_and_deferred_entry_parameters :: proc(t: ^
 @(test)
 buffered_sweeps_preserve_subnormal_point_axes :: proc(t: ^testing.T)
 {
-	when util.CHECKMATH == 0
+	when math.CHECKMATH == 0
 	{
-		pool: util.Buffer_Pool;
-		testing.expect_value(t, util.buffer_pool_initialize(&pool, 128), util.Memory_Status.Ok);
-		defer util.buffer_pool_dispose(&pool);
-		tiny := transmute(physics.Tree_Scalar)physics.Tree_Bits(1);
+		pool: memory.Buffer_Pool;
+		testing.expect_value(t, memory.buffer_pool_initialize(&pool, 128), memory.Memory_Status.Ok);
+		defer memory.buffer_pool_dispose(&pool);
+		tiny := transmute(simulation.Tree_Scalar)simulation.Tree_Bits(1);
 		for extent in ([2]Rounding_Scalar{1, 3e38})
 		{
-			tree: physics.Tree;
-			testing.expect_value(t, physics.tree_initialize(&tree, 4, &pool), physics.Physics_Status.Ok);
+			tree: simulation.Tree;
+			testing.expect_value(t, simulation.tree_initialize(&tree, 4, &pool), simulation.Physics_Status.Ok);
 			target := Rounding_Bounds{min={extent, tiny, 0}, max={extent, tiny, 0}};
-			_, status := physics.tree_add(&tree, target);
-			testing.expect_value(t, status, physics.Physics_Status.Ok);
+			_, status := simulation.tree_add(&tree, target);
+			testing.expect_value(t, status, simulation.Physics_Status.Ok);
 			ids: [2]i32;
-			output := util.Buffer(i32){memory=&ids[0], length=2, id=-1};
+			output := memory.Buffer(i32){memory=&ids[0], length=2, id=-1};
 			count: int;
-			count, status = physics.tree_sweep_query(&tree,
+			count, status = simulation.tree_sweep_query(&tree,
 				Rounding_Bounds{min={-extent, tiny, 0}, max={-extent, tiny, 0}},
 				Rounding_Vector{extent, 0, 0}, 2, output);
-			testing.expect_value(t, status, physics.Physics_Status.Ok);
+			testing.expect_value(t, status, simulation.Physics_Status.Ok);
 			testing.expect_value(t, count, 1);
-			physics.tree_dispose(&tree);
+			simulation.tree_dispose(&tree);
 		}
 	}
 }
 
-when util.PRECISION_MODE == .Double_Coordinates
+when simulation.PRECISION_MODE == .Double_Coordinates
 {
 	ROUNDING_FRACTION_BITS :: 52;
 	ROUNDING_EXPONENT_MASK :: 2047;

@@ -2,7 +2,7 @@ package query_extensions
 
 import "core:math"
 import "core:testing"
-import e "entasis:entasis"
+import physics "entasis:physics"
 
 @(test)
 hull_ray_oracle_rejects_invalid_hit_values :: proc(t: ^testing.T)
@@ -21,9 +21,9 @@ hull_ray_oracle_rejects_invalid_hit_values :: proc(t: ^testing.T)
 			observations[0].normal = {error, 1+error, -error};
 			hits: u64;
 			checksum: f64;
-			status: e.Status;
+			status: physics.Status;
 			hits, checksum, status = hull_ray_validate(&fixture);
-			testing.expect_value(t, status, e.Status.Ok);
+			testing.expect_value(t, status, physics.Status.Ok);
 			testing.expect_value(t, hits, u64(HIERARCHY_PASSES));
 			testing.expect_value(t, checksum, f64(HIERARCHY_PASSES));
 		}
@@ -42,18 +42,18 @@ hull_ray_oracle_rejects_invalid_hit_values :: proc(t: ^testing.T)
 				}
 				hits: u64;
 				checksum: f64;
-				status: e.Status;
+				status: physics.Status;
 				hits, checksum, status = hull_ray_validate(&fixture);
-				testing.expect_value(t, status, e.Status.Invalid_Description);
+				testing.expect_value(t, status, physics.Status.Invalid_Description);
 				testing.expect_value(t, hits, u64(0));
 				testing.expect_value(t, checksum, f64(0));
 			}
 		}
 		observations[0] = valid;
 		observations[0].child = 1;
-		status: e.Status;
+		status: physics.Status;
 		_, _, status = hull_ray_validate(&fixture);
-		testing.expect_value(t, status, e.Status.Invalid_Description);
+		testing.expect_value(t, status, physics.Status.Invalid_Description);
 	}
 
 	observations: [2]Hierarchy_Observation = {
@@ -63,16 +63,16 @@ hull_ray_oracle_rejects_invalid_hit_values :: proc(t: ^testing.T)
 	fixture: Hierarchy_Case = {operation="ray-any", observations=observations[:]};
 	hits: u64;
 	checksum: f64;
-	status: e.Status;
+	status: physics.Status;
 	hits, checksum, status = hull_ray_validate(&fixture);
-	testing.expect_value(t, status, e.Status.Ok);
+	testing.expect_value(t, status, physics.Status.Ok);
 	testing.expect_value(t, hits, u64(HIERARCHY_PASSES));
 	testing.expect_value(t, checksum, f64(HIERARCHY_PASSES));
 	observations[1].status = .Not_Found;
 	_, _, status = hull_ray_validate(&fixture);
-	testing.expect_value(t, status, e.Status.Invalid_Description);
+	testing.expect_value(t, status, physics.Status.Invalid_Description);
 	observations[1].status = .Ok;
 	observations[0].count = 0;
 	_, _, status = hull_ray_validate(&fixture);
-	testing.expect_value(t, status, e.Status.Invalid_Description);
+	testing.expect_value(t, status, physics.Status.Invalid_Description);
 }

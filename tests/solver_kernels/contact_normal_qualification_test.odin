@@ -1,9 +1,10 @@
 package solver_kernel_tests
+
+import wide "entasis:internal/wide"
 import "core:math"
 import "core:simd"
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 contact_oracle_dot :: proc(a, b: [3]f64) -> f64
 {
 	return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -12,11 +13,11 @@ contact_oracle_cross :: proc(a, b: [3]f64) -> [3]f64
 {
 	return {a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]};
 }
-contact_oracle_read :: proc(v: util.Vector3_Wide, lane: int) -> [3]f64
+contact_oracle_read :: proc(v: wide.Vector3_Wide, lane: int) -> [3]f64
 {
 	return {f64(simd.extract(v.x, lane)), f64(simd.extract(v.y, lane)), f64(simd.extract(v.z, lane))};
 }
-contact_oracle_inertia :: proc(v: [3]f64, tensor: util.Symmetric3x3_Wide, lane: int) -> [3]f64
+contact_oracle_inertia :: proc(v: [3]f64, tensor: wide.Symmetric3x3_Wide, lane: int) -> [3]f64
 {
 	xx, yx, yy, zx, zy, zz: f64;
 	xx=f64(simd.extract(tensor.xx, lane));
@@ -28,7 +29,7 @@ contact_oracle_inertia :: proc(v: [3]f64, tensor: util.Symmetric3x3_Wide, lane: 
 	return {xx*v[0]+yx*v[1]+zx*v[2], yx*v[0]+yy*v[1]+zy*v[2], zx*v[0]+zy*v[1]+zz*v[2]};
 }
 // independent pivoted f64 elimination and active-set enumeration
-contact_oracle_lcp :: proc(a: [4][4]f64, rhs: [4]f64, count: int) -> ([4]f64, physics.Reference_State)
+contact_oracle_lcp :: proc(a: [4][4]f64, rhs: [4]f64, count: int) -> ([4]f64, simulation.Reference_State)
 {
 	for subset: int = 0; subset < (1 << uint(count)); subset += 1
 	{
@@ -51,7 +52,7 @@ contact_oracle_lcp :: proc(a: [4][4]f64, rhs: [4]f64, count: int) -> ([4]f64, ph
 			}
 			system[row][active_count]=-rhs[indices[row]];
 		}
-		validity: physics.Reference_State = .Present;
+		validity: simulation.Reference_State = .Present;
 		for col: int = 0; col < active_count; col += 1
 		{
 			pivot: int=col;
@@ -114,27 +115,27 @@ contact_oracle_lcp :: proc(a: [4][4]f64, rhs: [4]f64, count: int) -> ([4]f64, ph
 	}
 	return {}, .Missing;
 }
-contact_normal_double_case :: proc(t: ^testing.T, $body_count, $contact_count: int, $response: physics.Solver_Response_Mode)
+contact_normal_double_case :: proc(t: ^testing.T, $body_count, $contact_count: int, $response: simulation.Solver_Response_Mode)
 {
 	for ownership: int = 0; ownership < 256; ownership += 1
 	{
-		bodies: [2]physics.Constraint_Contact_Body_Wide;
-		before: [2]physics.Constraint_Contact_Body_Wide;
-		prestep: [40]util.F32x8;
-		impulses: [12]util.F32x8;
-		targets: [4]physics.Restitution_Target_Wide;
-		contacts: [^]physics.Convex_Contact_Wide=([^]physics.Convex_Contact_Wide)(&prestep[0]);
+		bodies: [2]simulation.Constraint_Contact_Body_Wide;
+		before: [2]simulation.Constraint_Contact_Body_Wide;
+		prestep: [40]wide.F32x8;
+		impulses: [12]wide.F32x8;
+		targets: [4]simulation.Restitution_Target_Wide;
+		contacts: [^]simulation.Convex_Contact_Wide=([^]simulation.Convex_Contact_Wide)(&prestep[0]);
 		normal_index: int=contact_count*4+(body_count-1)*3;
-		prestep[normal_index+1]=util.F32x8(1);
+		prestep[normal_index+1]=wide.F32x8(1);
 		when body_count == 2
 		{
-			prestep[contact_count*4+1]=util.F32x8(1);
+			prestep[contact_count*4+1]=wide.F32x8(1);
 		}
-		material: ^physics.Contact_Material_Wide=(^physics.Contact_Material_Wide)(&prestep[normal_index+3]);
-		material.spring_settings={angular_frequency=util.F32x8(30), twice_damping_ratio=util.F32x8(2)};
-		material.maximum_recovery_velocity=util.F32x8(2);
+		material: ^simulation.Contact_Material_Wide=(^simulation.Contact_Material_Wide)(&prestep[normal_index+3]);
+		material.spring_settings={angular_frequency=wide.F32x8(30), twice_damping_ratio=wide.F32x8(2)};
+		material.maximum_recovery_velocity=wide.F32x8(2);
 		positions: [4][2]f32={{-0.5, -0.5}, {0.5, -0.5}, {0.5, 0.5}, {-0.5, 0.5}};
-		active: util.I32x8;
+		active: wide.I32x8;
 		for lane: int = 0; lane < 8; lane += 1
 		{
 			if ownership & (1 << uint(lane)) != 0
@@ -143,7 +144,7 @@ contact_normal_double_case :: proc(t: ^testing.T, $body_count, $contact_count: i
 			}
 			for role: int = 0; role < body_count; role += 1
 			{
-				body: ^physics.Constraint_Contact_Body_Wide=&bodies[role];
+				body: ^simulation.Constraint_Contact_Body_Wide=&bodies[role];
 				mass: f32=0.5+f32((lane+role)%4)*0.25;
 				if role == 1 && lane == 6
 				{
@@ -183,8 +184,8 @@ contact_normal_double_case :: proc(t: ^testing.T, $body_count, $contact_count: i
 			}
 		}
 		before=bodies;
-		carried: [12]util.F32x8=impulses;
-		physics.constraint_contact_convex_kernel_response(&prestep[0], &bodies[0], 1.0/60, 60, &impulses[0], active, .Solve, body_count, contact_count, &targets[0], response, .Serial);
+		carried: [12]wide.F32x8=impulses;
+		simulation.constraint_contact_convex_kernel_response(&prestep[0], &bodies[0], 1.0/60, 60, &impulses[0], active, .Solve, body_count, contact_count, &targets[0], response, .Serial);
 		for lane: int = 0; lane < 8; lane += 1
 		{
 			if simd.extract(active, lane)==0
@@ -256,9 +257,9 @@ contact_normal_double_case :: proc(t: ^testing.T, $body_count, $contact_count: i
 						system[i][i]+=gamma[start+i];
 					}
 					result: [4]f64;
-					status: physics.Reference_State;
+					status: simulation.Reference_State;
 					result, status=contact_oracle_lcp(system, rhs, 2);
-					testing.expect_value(t, status, physics.Reference_State.Present);
+					testing.expect_value(t, status, simulation.Reference_State.Present);
 					for i: int = 0; i < contact_count; i+=1
 					{
 						csv[i]+=w[i][start]*(result[0]-lambda[start])+w[i][start+1]*(result[1]-lambda[start+1]);
@@ -335,26 +336,26 @@ convex_normal_solver_matches_independent_double_oracle :: proc(t: ^testing.T)
 	contact_normal_double_case(t, 2, 3, .Restitution);
 	contact_normal_double_case(t, 2, 4, .Restitution);
 }
-contact_normal_result_matches_body_wrench :: proc(t: ^testing.T, record: ^physics.Constraint_Type_Record, result: ^Kernel_Run_Result, lane: int)
+contact_normal_result_matches_body_wrench :: proc(t: ^testing.T, record: ^simulation.Constraint_Type_Record, result: ^Kernel_Run_Result, lane: int)
 {
-	count: int=int(record.impulse_bundle_size)/size_of(util.F32x8)-3;
-	contacts: [^]physics.Convex_Contact_Wide=([^]physics.Convex_Contact_Wide)(&result.prestep.bytes[0]);
-	cursor: uintptr=uintptr(&result.prestep.bytes[0])+uintptr(count*size_of(physics.Convex_Contact_Wide));
-	offset: util.Vector3_Wide;
+	count: int=int(record.impulse_bundle_size)/size_of(wide.F32x8)-3;
+	contacts: [^]simulation.Convex_Contact_Wide=([^]simulation.Convex_Contact_Wide)(&result.prestep.bytes[0]);
+	cursor: uintptr=uintptr(&result.prestep.bytes[0])+uintptr(count*size_of(simulation.Convex_Contact_Wide));
+	offset: wide.Vector3_Wide;
 	if record.body_count==2
 	{
-		offset=(^util.Vector3_Wide)(rawptr(cursor))^;
-		cursor+=uintptr(size_of(util.Vector3_Wide));
+		offset=(^wide.Vector3_Wide)(rawptr(cursor))^;
+		cursor+=uintptr(size_of(wide.Vector3_Wide));
 	}
-	normal_wide: util.Vector3_Wide=(^util.Vector3_Wide)(rawptr(cursor))^;
-	tangent_x, tangent_y: util.Vector3_Wide;
-	tangent_x, tangent_y=physics.constraint_kernel_build_orthonormal_basis(normal_wide);
+	normal_wide: wide.Vector3_Wide=(^wide.Vector3_Wide)(rawptr(cursor))^;
+	tangent_x, tangent_y: wide.Vector3_Wide;
+	tangent_x, tangent_y=simulation.constraint_kernel_build_orthonormal_basis(normal_wide);
 	normal: [3]f64=contact_oracle_read(normal_wide, lane);
 	tx: [3]f64=contact_oracle_read(tangent_x, lane);
 	ty: [3]f64=contact_oracle_read(tangent_y, lane);
 	offset_b: [3]f64=contact_oracle_read(offset, lane);
-	old: [^]util.F32x8=([^]util.F32x8)(&result.warmstarted_impulses.bytes[0]);
-	next: [^]util.F32x8=([^]util.F32x8)(&result.impulses.bytes[0]);
+	old: [^]wide.F32x8=([^]wide.F32x8)(&result.warmstarted_impulses.bytes[0]);
+	next: [^]wide.F32x8=([^]wide.F32x8)(&result.impulses.bytes[0]);
 	delta_x: f64=f64(simd.extract(next[0], lane))-f64(simd.extract(old[0], lane));
 	delta_y: f64=f64(simd.extract(next[1], lane))-f64(simd.extract(old[1], lane));
 	delta_twist: f64=f64(simd.extract(next[count+2], lane))-f64(simd.extract(old[count+2], lane));
@@ -390,8 +391,8 @@ contact_normal_result_matches_body_wrench :: proc(t: ^testing.T, record: ^physic
 	}
 	for role: int=0;role<int(record.body_count);role+=1
 	{
-		before: ^physics.Constraint_Kernel_Body_Wide=&result.warmstarted_bodies[role];
-		after: ^physics.Constraint_Kernel_Body_Wide=&result.bodies[role];
+		before: ^simulation.Constraint_Kernel_Body_Wide=&result.warmstarted_bodies[role];
+		after: ^simulation.Constraint_Kernel_Body_Wide=&result.bodies[role];
 		torque: [3]f64=angular_a;
 		sign: f64=1;
 		if role==1
@@ -415,18 +416,18 @@ contact_singular_manifold_case :: proc(t: ^testing.T, $body_count, $contact_coun
 {
 	for ownership: int=0;ownership<256;ownership+=1
 	{
-		prestep: [40]util.F32x8;
+		prestep: [40]wide.F32x8;
 		normal_index: int=contact_count*4+(body_count-1)*3;
-		prestep[normal_index+1]=util.F32x8(1);
-		material: ^physics.Contact_Material_Wide=(^physics.Contact_Material_Wide)(&prestep[normal_index+3]);
-		material.spring_settings={angular_frequency=util.F32x8(1e30)};
-		material.maximum_recovery_velocity=util.F32x8(2);
-		contacts: [^]physics.Convex_Contact_Wide=([^]physics.Convex_Contact_Wide)(&prestep[0]);
+		prestep[normal_index+1]=wide.F32x8(1);
+		material: ^simulation.Contact_Material_Wide=(^simulation.Contact_Material_Wide)(&prestep[normal_index+3]);
+		material.spring_settings={angular_frequency=wide.F32x8(1e30)};
+		material.maximum_recovery_velocity=wide.F32x8(2);
+		contacts: [^]simulation.Convex_Contact_Wide=([^]simulation.Convex_Contact_Wide)(&prestep[0]);
 		for point: int=0;point<contact_count;point+=1
 		{
-			contacts[point].depth=util.F32x8(0.01);
+			contacts[point].depth=wide.F32x8(0.01);
 		}
-		active: util.I32x8;
+		active: wide.I32x8;
 		for lane: int=0;lane<8;lane+=1
 		{
 			if ownership & (1 << uint(lane))!=0
@@ -434,21 +435,21 @@ contact_singular_manifold_case :: proc(t: ^testing.T, $body_count, $contact_coun
 				active=simd.replace(active, lane, -1);
 			}
 		}
-		actual, expected: [2]physics.Constraint_Contact_Body_Wide;
-		actual[0].inverse_mass=util.F32x8(1);
-		actual[0].linear_velocity.y=util.F32x8(-2);
+		actual, expected: [2]simulation.Constraint_Contact_Body_Wide;
+		actual[0].inverse_mass=wide.F32x8(1);
+		actual[0].linear_velocity.y=wide.F32x8(-2);
 		when body_count==2
 		{
-			actual[1].inverse_mass=util.F32x8(1);
+			actual[1].inverse_mass=wide.F32x8(1);
 		}
 		expected=actual;
-		impulses, reference: [12]util.F32x8;
-		normal: util.Vector3_Wide={y=util.F32x8(1)};
+		impulses, reference: [12]wide.F32x8;
+		normal: wide.Vector3_Wide={y=wide.F32x8(1)};
 		for point: int=0;point<contact_count;point+=1
 		{
-			physics.constraint_contact_penetration_solve(&expected[0], normal, {}, {}, util.F32x8(0.01), util.F32x8(60), util.F32x8(1), util.F32x8(2), util.F32x8(0), 1.0/60, 60, &reference[point+2], active, body_count);
+			simulation.constraint_contact_penetration_solve(&expected[0], normal, {}, {}, wide.F32x8(0.01), wide.F32x8(60), wide.F32x8(1), wide.F32x8(2), wide.F32x8(0), 1.0/60, 60, &reference[point+2], active, body_count);
 		}
-		physics.constraint_contact_convex_kernel(&prestep[0], &actual[0], 1.0/60, 60, &impulses[0], active, .Solve, body_count, contact_count);
+		simulation.constraint_contact_convex_kernel(&prestep[0], &actual[0], 1.0/60, 60, &impulses[0], active, .Solve, body_count, contact_count);
 		for role: int=0;role<body_count;role+=1
 		{
 			for lane: int=0;lane<8;lane+=1
@@ -487,22 +488,22 @@ convex_singular_manifold_preserves_parent_fallback_and_body_wrench :: proc(t: ^t
 	contact_singular_manifold_case(t, 2, 4);
 }
 
-normal_aggregate_range_case :: proc(t: ^testing.T, $body_count: int, $pair_mode: physics.Contact_Normal_Pair_Mode)
+normal_aggregate_range_case :: proc(t: ^testing.T, $body_count: int, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	CONTACTS :: 2;
 	// exact powers of two overflow the unscaled aggregate while each ordered row stays finite
 	mass: f32 = 5.421010862427522e-20; // 2^-64
 	lambda: f32 = 1.7014118346046923e38; // 2^127
 	initial_speed: f32 = 18446744073709551616.0; // 2^64
-	actual: [4]physics.Constraint_Kernel_Body_Wide;
-	contacts: [CONTACTS]physics.Convex_Contact_Wide;
-	impulses, reference_impulses: [CONTACTS]util.F32x8;
-	normal: util.Vector3_Wide = {y = util.F32x8(1)};
+	actual: [4]simulation.Constraint_Kernel_Body_Wide;
+	contacts: [CONTACTS]simulation.Convex_Contact_Wide;
+	impulses, reference_impulses: [CONTACTS]wide.F32x8;
+	normal: wide.Vector3_Wide = {y = wide.F32x8(1)};
 	for role: int = 0; role < body_count; role += 1
 	{
-		actual[role].inverse_mass = util.F32x8(mass / f32(body_count));
-		actual[role].inverse_inertia.zz = util.F32x8(mass / f32(body_count));
-		actual[role].linear_velocity.y = util.F32x8(initial_speed / f32(body_count));
+		actual[role].inverse_mass = wide.F32x8(mass / f32(body_count));
+		actual[role].inverse_inertia.zz = wide.F32x8(mass / f32(body_count));
+		actual[role].linear_velocity.y = wide.F32x8(initial_speed / f32(body_count));
 	}
 	when body_count == 2
 	{
@@ -510,20 +511,20 @@ normal_aggregate_range_case :: proc(t: ^testing.T, $body_count: int, $pair_mode:
 	}
 	for point: int = 0; point < CONTACTS; point += 1
 	{
-		impulses[point] = util.F32x8(lambda);
-		contacts[point].offset_a.x = util.F32x8(f32(1 - point*2));
+		impulses[point] = wide.F32x8(lambda);
+		contacts[point].offset_a.x = wide.F32x8(f32(1 - point*2));
 	}
-	reference: [4]physics.Constraint_Kernel_Body_Wide = actual;
+	reference: [4]simulation.Constraint_Kernel_Body_Wide = actual;
 	reference_impulses = impulses;
-	active: util.I32x8 = {-1, 0, -1, -1, 0, -1, 0, -1};
+	active: wide.I32x8 = {-1, 0, -1, -1, 0, -1, 0, -1};
 	for point: int = 0; point < CONTACTS; point += 1
 	{
-		physics.constraint_contact_penetration_solve(&reference[0], normal, contacts[point].offset_a, contacts[point].offset_a,
-			util.F32x8(0), util.F32x8(0), util.F32x8(1), util.F32x8(0), util.F32x8(0),
+		simulation.constraint_contact_penetration_solve(&reference[0], normal, contacts[point].offset_a, contacts[point].offset_a,
+			wide.F32x8(0), wide.F32x8(0), wide.F32x8(1), wide.F32x8(0), wide.F32x8(0),
 			0, 1, &reference_impulses[point], active, body_count);
 	}
-	physics.contact_normal_pair_solve_fast(&actual[0], normal, {}, contacts[0], contacts[1],
-		util.F32x8(0), util.F32x8(1), util.F32x8(0), util.F32x8(0), 1, &impulses[0], &impulses[1], active, body_count, pair_mode);
+	simulation.contact_normal_pair_solve_fast(&actual[0], normal, {}, contacts[0], contacts[1],
+		wide.F32x8(0), wide.F32x8(1), wide.F32x8(0), wide.F32x8(0), 1, &impulses[0], &impulses[1], active, body_count, pair_mode);
 	for role: int = 0; role < body_count; role += 1
 	{
 		for lane: int = 0; lane < 8; lane += 1

@@ -60,7 +60,7 @@ If the application launches its own query jobs on separate threads, it must wait
 
 An external `Dispatcher_Interface` must synchronously invoke the supplied work procedure once for each worker index in `[0, worker_count)` and return only after all workers complete
 
-`world_step_external` supplies a dispatcher for one step without changing world ownership. [`external_dispatcher`](../../../examples/headless/external_dispatcher/main.odin) shows the complete contract
+`world_step_external` supplies a dispatcher for one step without changing world ownership. [`external_dispatcher`](../../../examples/api/external_dispatcher/main.odin) shows the complete contract
 
 ## Direct stepping
 
@@ -97,7 +97,7 @@ Check `status` before using the result as a successful update. A failed `world_s
 
 For optional event streams, use the [combined fixed-step helpers](../INTEGRATION.md#fixed-update-flow), which distinguish completed physics from pending notification delivery
 
-Use [`fixed_step_loop`](../../../examples/headless/fixed_step_loop/main.odin) as the complete example
+Use [`fixed_step_loop`](../../../examples/api/fixed_step_loop/main.odin) as the complete example
 
 ## Substeps
 
@@ -151,7 +151,7 @@ Ordinary initialization uses `.Legacy`: `World_Description.allocator` owns the f
 | World borrowing a pool              | `world_init_with_pool_and_allocation_scope`                         |
 | Independently owned buffer pool     | `buffer_pool_init_with_allocator`                                   |
 | Independently owned thread pool     | `thread_pool_init_with_allocator`                                   |
-| Cooking context                     | `cooking_context_init_with_allocator` in `entasis_cooking`          |
+| Cooking context                     | `cooking_context_init_with_allocator` in `entasis:cooking`          |
 
 Full ownership includes pool metadata and blocks, included workers and thread records, private query scratch and contextual registrations. A borrowed pool or dispatcher keeps its own allocator and lifetime. A nil allocator procedure selects the runtime heap allocator
 

@@ -1,9 +1,11 @@
 package contact_churn_grid_4k
 
+import command_line "entasis_tools:command_line"
+
 import "core:fmt"
 import "core:os"
 import "core:time"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 CSV_HEADER :: "body_count,shape_count,invalid_transform_count,below_floor_count,out_of_bounds_count,case_status,metric_status,physics_elapsed_ms,worker_count,step_index,warmup_steps,precision,benchmark_parameters";
 
@@ -28,36 +30,9 @@ argument_value :: proc "contextless" (argument, prefix: string) -> (string, Argu
 	return argument[len(prefix):], .Ok;
 }
 
-parse_positive_integer :: proc "contextless" (value: string) -> (int, Argument_Status)
-{
-	if len(value) == 0
-	{
-		return 0, .Invalid;
-	}
-	result := 0;
-	for character in value
-	{
-		if character < '0' || character > '9'
-		{
-			return 0, .Invalid;
-		}
-		digit := int(character - '0');
-		if result > (max(int) - digit) / 10
-		{
-			return 0, .Invalid;
-		}
-		result = result * 10 + digit;
-	}
-	if result <= 0
-	{
-		return 0, .Invalid;
-	}
-	return result, .Ok;
-}
-
 worker_count_status :: proc "contextless" (worker_count: int) -> Argument_Status
 {
-	if worker_count > 0 && worker_count <= entasis.MAXIMUM_WORKER_COUNT
+	if worker_count > 0 && worker_count <= physics.MAXIMUM_WORKER_COUNT
 	{
 		return .Ok;
 	}
@@ -82,7 +57,11 @@ parse_arguments :: proc "contextless" (arguments: []string) -> (Arguments, Argum
 			{
 				return {}, .Invalid;
 			}
-			result.worker_count, status = parse_positive_integer(value);
+			parsed: int;
+			parsed_status: command_line.Admission;
+			parsed, parsed_status = command_line.parse_positive_integer(value);
+			result.worker_count = parsed;
+			status = Argument_Status(parsed_status);
 			if status != .Ok || worker_count_status(result.worker_count) != .Ok
 			{
 				return {}, .Invalid;
@@ -146,7 +125,7 @@ write_result :: proc(
 		file, "%d,%d,%d,%d,%d,ok,ok,%.9f,%d,%d,%d,%s,workload=contact_churn_grid_4k;region=world-step-loop;steps=%d;warmup=%d",
 		PROTOCOL_BODY_COUNT, PROTOCOL_SHAPE_COUNT,
 		counters.invalid_transform_count, counters.below_floor_count,
-		counters.out_of_bounds_count, elapsed_milliseconds, worker_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, entasis.PRECISION_NAME, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT,
+		counters.out_of_bounds_count, elapsed_milliseconds, worker_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, physics.PRECISION_NAME, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT,
 	) <= 0
 	{
 		_ = os.close(file);
@@ -161,14 +140,14 @@ write_result :: proc(
 
 run_benchmark :: proc(arguments: Arguments) -> Benchmark_Run_Result
 {
-	pool: entasis.Buffer_Pool;
-	if entasis.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
+	pool: physics.Buffer_Pool;
+	if physics.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
 	{
 		return {status=.Allocation_Failed};
 	}
 	defer
 	{
-		_ = entasis.buffer_pool_destroy(&pool);
+		_ = physics.buffer_pool_destroy(&pool);
 	}
 	status := Case_Status.Ok;
 

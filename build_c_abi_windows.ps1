@@ -9,31 +9,35 @@ param(
     [ValidateSet("Development", "Release")]
     [string]$Configuration = "Release",
     [ValidateSet("Float32", "Mixed64")]
-    [string]$Precision = "Float32"
+    [string]$Precision = "Float32",
+    [ValidateSet("Runtime", "Cooking", "All")]
+    [string]$Library = "All",
+    [ValidateSet("Shared", "Static", "All")]
+    [string]$Linkage = "All"
 )
-. (Join-Path $PSScriptRoot "scripts/windows/lib/c_abi_windows_common.ps1")
+. (Join-Path $PSScriptRoot "tools/abi/scripts/windows/c_abi_windows_common.ps1")
+. (Join-Path $PSScriptRoot "tools/build/scripts/windows/odin_build.ps1")
 
 $odin = Resolve-ToolchainOdin $OdinExe $VsDevCmd
-$llvmReadObj = Resolve-ToolchainExecutable "llvm" "bin/llvm-readobj.exe" $LlvmReadObjExe
-$generator = Join-Path $script:Root "tools\abi\generate_abi"
-$exportVerifier = Join-Path $script:Root "tools\abi\verify_exports"
+$generator = Join-Path $script:Root "tools/abi/generate_abi"
 if (-not (Test-Path -LiteralPath $generator -PathType Container))
 {
     throw "ABI generator package was not found: $generator"
-}
-if (-not (Test-Path -LiteralPath $exportVerifier -PathType Container))
-{
-    throw "Export verifier package was not found: $exportVerifier"
 }
 $exportDirectory = "generated/abi"
 if ($Precision -eq "Mixed64")
 {
     $exportDirectory += "/mixed64"
 }
-$runtimeDef = Resolve-RequiredFile (Join-Path $script:Root "$exportDirectory/entasis.def") "runtime DEF"
-$cookingDef = Resolve-RequiredFile (Join-Path $script:Root "$exportDirectory/entasis_cooking.def") "cooking DEF"
-
-
+if ($Linkage -ne "Static")
+{
+    $llvmReadObj = Resolve-ToolchainExecutable "llvm" "bin/llvm-readobj.exe" $LlvmReadObjExe
+    $exportVerifier = Join-Path $script:Root "tools/abi/verify_exports"
+    if (-not (Test-Path -LiteralPath $exportVerifier -PathType Container))
+    {
+        throw "Export verifier package was not found: $exportVerifier"
+    }
+}
 Push-Location $script:Root
 try
 {
@@ -43,25 +47,8 @@ finally
 {
     Pop-Location
 }
-
 $buildRoot = Get-CAbiBuildRoot $Configuration $Precision
-$runtimeDll = Join-Path $buildRoot "entasis.dll"
-$runtimeImport = Join-Path $buildRoot "entasis.lib"
-$runtimeStatic = Join-Path $buildRoot "entasis_static.lib"
-$runtimePdb = Join-Path $buildRoot "entasis.pdb"
-$cookingDll = Join-Path $buildRoot "entasis_cooking.dll"
-$cookingImport = Join-Path $buildRoot "entasis_cooking.lib"
-$cookingStatic = Join-Path $buildRoot "entasis_cooking_static.lib"
-$cookingPdb = Join-Path $buildRoot "entasis_cooking.pdb"
-
 New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
-$knownArtifacts = @(
-    $runtimeDll, $runtimeImport, $runtimeStatic, $runtimePdb,
-    $cookingDll, $cookingImport, $cookingStatic, $cookingPdb,
-    "$runtimeDll.obj", "$runtimeStatic.obj", "$cookingDll.obj", "$cookingStatic.obj"
-)
-Remove-Item -LiteralPath $knownArtifacts -Force -ErrorAction SilentlyContinue
-
 $commonArguments = @(
     "-define:ENTASIS_PRECISION=$($Precision.ToLowerInvariant())",
     "-collection:entasis=$(Join-Path $script:Root 'src')",
@@ -72,54 +59,55 @@ $commonArguments = @(
     "-vet",
     "-warnings-as-errors"
 )
-if ($Configuration -eq "Development")
+$profileArguments = @(Get-OdinProfileArguments $Configuration)
+Write-Host "C_ABI_BUILD_PROFILE configuration=$($Configuration.ToLowerInvariant()) precision=$($Precision.ToLowerInvariant()) library=$($Library.ToLowerInvariant()) linkage=$($Linkage.ToLowerInvariant()) root=$buildRoot"
+[string[]]$libraries = @("Runtime", "Cooking")
+if ($Library -ne "All")
 {
-    $profileArguments = @("-debug", "-o:none", "-source-code-locations:normal")
-    $symbolDisplay = "$runtimePdb,$cookingPdb"
+    $libraries = @($Library)
 }
-else
+foreach ($selected in $libraries)
 {
-    $profileArguments = @("-o:speed", "-no-bounds-check", "-disable-assert", "-source-code-locations:none")
-    $symbolDisplay = "none"
-}
-Write-Host "C_ABI_BUILD_PROFILE configuration=$($Configuration.ToLowerInvariant()) root=$buildRoot symbols=$symbolDisplay"
-
-function Build-CAbiLibrary(
-    [string]$Package,
-    [string]$Dll,
-    [string]$ImportLibrary,
-    [string]$StaticLibrary,
-    [string]$DefFile,
-    [string]$Pdb
-)
-{
-    $dllArguments = @("build", $Package, "-build-mode:dll", "-linker:lld", "-out:$Dll")
-    $dllArguments += $commonArguments
-    $dllArguments += $profileArguments
-    if ($Configuration -eq "Development")
+    [string]$name = "entasis"
+    [string]$package = Join-Path $script:Root "src/bindings/c"
+    if ($selected -eq "Cooking")
     {
-        $dllArguments += "-pdb-name:$Pdb"
+        $name = "entasis_cooking"
+        $package = Join-Path $script:Root "src/bindings/c/cooking"
     }
-    $dllArguments += ("-extra-linker-flags:/DEF:$DefFile /IMPLIB:$ImportLibrary /DEFAULTLIB:libvcruntime.lib /DEFAULTLIB:libucrt.lib")
-    Invoke-Checked $odin $dllArguments
-
-    $staticArguments = @("build", $Package, "-build-mode:lib", "-linker:msvc", "-out:$StaticLibrary")
-    $staticArguments += $commonArguments
-    $staticArguments += $profileArguments
-    Invoke-Checked $odin $staticArguments
+    [string]$dll = Join-Path $buildRoot "$name.dll"
+    [string]$importLibrary = Join-Path $buildRoot "$name.lib"
+    [string]$staticLibrary = Join-Path $buildRoot "${name}_static.lib"
+    [string]$pdb = Join-Path $buildRoot "$name.pdb"
+    if ($Linkage -ne "Static")
+    {
+        [string]$defFile = Resolve-RequiredFile (Join-Path $script:Root "$exportDirectory/$name.def") "$selected DEF"
+        Write-Host "C_ABI_BUILD_ARTIFACT library=$selected linkage=shared dll=$dll import=$importLibrary pdb=$pdb"
+        Remove-Item -LiteralPath $dll, $importLibrary, $pdb, "$dll.obj" -Force -ErrorAction SilentlyContinue
+        [string[]]$arguments = @("build", $package, "-build-mode:dll", "-linker:lld", "-out:$dll") + $commonArguments + $profileArguments
+        if ($Configuration -eq "Development")
+        {
+            $arguments += "-pdb-name:$pdb"
+        }
+        $arguments += "-extra-linker-flags:/DEF:$defFile /IMPLIB:$importLibrary /DEFAULTLIB:libvcruntime.lib /DEFAULTLIB:libucrt.lib"
+        Invoke-Checked $odin $arguments
+        Push-Location $script:Root
+        try
+        {
+            Invoke-Checked $odin @("run", $exportVerifier, "-vet", "-warnings-as-errors", "--", "--precision", $Precision.ToLowerInvariant(), "--format", "coff", "--tool", $llvmReadObj, $selected.ToLowerInvariant(), $dll)
+        }
+        finally
+        {
+            Pop-Location
+        }
+    }
+    if ($Linkage -ne "Shared")
+    {
+        Write-Host "C_ABI_BUILD_ARTIFACT library=$selected linkage=static path=$staticLibrary"
+        Remove-Item -LiteralPath $staticLibrary, "$staticLibrary.obj" -Force -ErrorAction SilentlyContinue
+        [string[]]$arguments = @("build", $package, "-build-mode:lib", "-linker:msvc", "-out:$staticLibrary") + $commonArguments + $profileArguments
+        Invoke-Checked $odin $arguments
+    }
 }
-
-Build-CAbiLibrary (Join-Path $script:Root "src\entasis_c") $runtimeDll $runtimeImport $runtimeStatic $runtimeDef $runtimePdb
-Build-CAbiLibrary (Join-Path $script:Root "src\entasis_cooking_c") $cookingDll $cookingImport $cookingStatic $cookingDef $cookingPdb
-Assert-CAbiBuildArtifacts $buildRoot $Configuration
-Push-Location $script:Root
-try
-{
-    Invoke-Checked $odin @("run", $exportVerifier, "-vet", "-warnings-as-errors", "--", "--precision", $Precision.ToLowerInvariant(), "--format", "coff", "--tool", $llvmReadObj, "runtime", $runtimeDll)
-    Invoke-Checked $odin @("run", $exportVerifier, "-vet", "-warnings-as-errors", "--", "--precision", $Precision.ToLowerInvariant(), "--format", "coff", "--tool", $llvmReadObj, "cooking", $cookingDll)
-}
-finally
-{
-    Pop-Location
-}
-Write-Host "C_ABI_BUILD_OK configuration=$($Configuration.ToLowerInvariant()) root=$buildRoot"
+Assert-CAbiBuildArtifacts $buildRoot $Configuration $Library $Linkage
+Write-Host "C_ABI_BUILD_OK configuration=$($Configuration.ToLowerInvariant()) precision=$($Precision.ToLowerInvariant()) library=$($Library.ToLowerInvariant()) linkage=$($Linkage.ToLowerInvariant()) root=$buildRoot"

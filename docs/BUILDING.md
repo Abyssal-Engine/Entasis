@@ -37,11 +37,11 @@ Scripts discover Visual Studio with `vswhere.exe` and load its x64 developer env
 
 ### Optional visual tools
 
-Build the optional [physics viewer](../tools/physics_viewer/README.md#build-and-open) from the full checkout. It uses Odin's bundled raylib/raygui and LZ4 bindings. The C SDK and Odin source archives do not include the viewer's sources, commands or binaries
+Build the optional [physics viewer](../tools/physics/viewer/README.md#build-and-open) from the full checkout. It uses Odin's bundled raylib/raygui and LZ4 bindings. The C SDK and Odin source archives do not include the viewer's sources, commands or binaries
 
 Native Linux requires linkable/runtime `liblz4`, X11/OpenGL development libraries and a working desktop context for the viewer. Headless capture requires LZ4 but no display. Benchmark producers built with recording On also require LZ4. Recording-Off benchmarks and ordinary engine/headless example builds need no graphics or compression dependencies. Visual commands do not install these prerequisites
 
-See [benchmark reproduction](#benchmark-reproduction) for command-line builds and measurements, or the viewer's [benchmark launch actions](../tools/physics_viewer/README.md#benchmark-launch-and-recordings)
+See [benchmark reproduction](#benchmark-reproduction) for command-line builds and measurements, or the viewer's [benchmark launch actions](../tools/physics/viewer/README.md#benchmark-launch-and-recordings)
 
 ## Toolchain selection
 
@@ -81,6 +81,33 @@ Selecting a path does not install a missing workload or SDK
 
 Supplied builds target `linux_amd64` or `windows_amd64` with `-microarch:x86-64-v3`. Example builds default to Development. C ABI builds default to Release
 
+## Source and development boundaries
+
+The `entasis` collection selects the engine's `src` tree. See [source packages](odin/INTEGRATION.md#source-packages) for native ownership and dependency direction. Ordinary engine/C builds use that collection. API examples and showcases additionally bind `entasis_examples` to the `examples` tree when importing another case
+
+The full checkout keeps development applications, shared libraries and native scripts under domain folders in `tools`. Tools and benchmarks bind `entasis_tools` to the current harness's `tools` tree and `entasis_examples` to that harness's `examples` tree, even when an operation selects another engine source root
+
+| Development owner | Responsibility |
+| --- | --- |
+| `tools/physics/scene` | Scene packets and transport |
+| `tools/physics/observation` | Engine observation and scene conversion |
+| `tools/physics/replay` | EPR reading, writing and codecs |
+| `tools/physics/scenarios` | Example lifecycle, settings and observation |
+| `tools/physics/extension_fixtures` | Reusable native callback fixtures |
+| `tools/benchmark/workload` | Benchmark argument, output and recording policy |
+| `tools/benchmark/geometry` | Benchmark shape registry and cache |
+| `tools/benchmark/quality` | Observation and physical qualification |
+| `tools/benchmark/solver_contacts` | Controlled solver input, replay and quality |
+| `tools/benchmark/results` | Result models, readers and analysis |
+| `tools/benchmark/fixtures/container` | Reusable Container scene construction |
+| `tools/benchmark/fixtures/contact_islands` | Reusable Contact Islands scene construction |
+| `tools/benchmark/fixtures/pyramid` | Reusable Pyramid scene construction |
+| `tools/command_line` | Shared lexical command-line parsing |
+
+Engine libraries do not import development content. Benchmark entry points own measurement and CSV/recording output. The report executable renders and publishes Markdown from the results library, and the viewer imports that library for saved-run analysis
+
+The native source archive includes `src/physics`, `src/cooking`, `src/destruction`, `src/memory`, `src/collections`, `src/math`, `src/threading`, `src/internal/simulation` and `src/internal/wide`, plus the 38 API examples under `examples/api` and their exact build dependencies. It excludes showcases, shared development libraries, C binding implementations, Test support, benchmark catalogs and visual executables. Source examples compile without a checkout-only collection
+
 ## Output layout
 
 | Output         | Location                               |
@@ -102,7 +129,9 @@ Creating packages requires a full Git checkout. Building an extracted Odin packa
 
 Run from the repository root in PowerShell 7 on an otherwise idle machine. Explicit Build uses the declared compiler selection described in [Toolchain selection](#toolchain-selection). Select the measured compiler and source to reproduce a dated baseline. Run uses the prepared producer and reporter without discovering a compiler
 
-The following commands measure five processes per worker for each solver profile, with explicit sleeping, recording, warmup and measured-step conditions
+To control CPU placement for Container, Contact Islands or Pyramid, pass one worker count with `-Workers`, a positive decimal mask with `-ProcessorAffinity` and an explicit `-TimeoutSeconds`. Choose the mask from the logical processors available to the PowerShell process on this host, with at least one selected processor per worker. Use the same worker count and mask for the baseline and candidate runs. For each producer PID, check that its `PROCESS_AFFINITY` record shows the selected worker count and that both `requested` and `effective` equal the mask
+
+The following inherited-affinity recipe measures five processes per worker for each solver profile, with explicit sleeping, recording, warmup and measured-step conditions
 
 ```powershell
 $settings = @{
@@ -119,9 +148,9 @@ $profiles = @(
     @{ Name = '2x2'; Iterations = 2; Substeps = 2 },
     @{ Name = '1x4'; Iterations = 1; Substeps = 4 }
 )
-.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Package container -Record Off
-.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Package contact_islands -Components Common -Record Off
-.\scripts\windows\benchmarks\build_benchmarks.ps1 -Configuration Release -Package pyramid -Record Off
+.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Package container -Record Off
+.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Package contact_islands -Components Common -Record Off
+.\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Configuration Release -Package pyramid -Record Off
 foreach ($profile in $profiles)
 {
     $solver = @{
@@ -130,9 +159,9 @@ foreach ($profile in $profiles)
         VelocityIterations = $profile.Iterations
         Substeps = $profile.Substeps
     }
-    .\scripts\windows\benchmarks\run_benchmark.ps1 @settings @solver -Package container -Steps 300 -WarmupSteps 30
-    .\scripts\windows\benchmarks\run_benchmark.ps1 @settings @solver -Package contact_islands -Components Common -Steps 300 -WarmupSteps 30
-    .\scripts\windows\benchmarks\run_benchmark.ps1 @settings @solver -Package pyramid -Steps 600 -WarmupSteps 0
+    .\tools\benchmark\scripts\windows\run_benchmark.ps1 @settings @solver -Package container -Steps 300 -WarmupSteps 30
+    .\tools\benchmark\scripts\windows\run_benchmark.ps1 @settings @solver -Package contact_islands -Components Common -Steps 300 -WarmupSteps 30
+    .\tools\benchmark\scripts\windows\run_benchmark.ps1 @settings @solver -Package pyramid -Steps 600 -WarmupSteps 0
 }
 ```
 
@@ -145,8 +174,8 @@ Ragdoll and query workloads retain separate dated results. Their native Build/Ru
 Linux Build uses the declared compiler selection by default, with an optional build-only `--odin <absolute-native-executable>` override. Linux Run requires prepared executables and no compiler
 
 ```sh
-./scripts/linux/benchmarks/build_benchmarks.sh --package container --configuration release --record off
-./scripts/linux/benchmarks/run_benchmark.sh \
+./tools/benchmark/scripts/linux/build_benchmarks.sh --package container --configuration release --record off
+./tools/benchmark/scripts/linux/run_benchmark.sh \
     --package container --shape box --variant box-default \
     --runs 5 \
     --workers 1,2,3,4 \
@@ -156,7 +185,7 @@ Linux Build uses the declared compiler selection by default, with an optional bu
 Successful runs publish raw worker CSVs and `README.md` in a new `build/benchmark-results/linux_amd64/<package>/<variant>/<configuration>/<attempt>/`. Failed work remains in its unique `<attempt>.pending/` directory. Promote an accepted Release result explicitly:
 
 ```sh
-./scripts/linux/benchmarks/promote_benchmark.sh --package container --variant box-default --name accepted-result-name \
+./tools/benchmark/scripts/linux/promote_benchmark.sh --package container --variant box-default --name accepted-result-name \
     --run-directory build/benchmark-results/linux_amd64/container/box-default/release/COMPLETED-ATTEMPT
 ```
 
@@ -170,7 +199,7 @@ Promotion copies `README.md`, `workers-*.csv` and their declared finalized recor
 
 Compare builds on the same machine with the same compiler, flags, affinity, workload, warmup and timed region
 
-Windows Run accepts `-ProcessorAffinity MASK`. MASK is a positive decimal UInt64 bitmask of logical processors, such as 4 for logical CPU 2. Supply `-TimeoutSeconds` with this option. The mask must be within the command process's current eligible processors, with at least one selected processor per requested worker. Systems above 64 logical processors are unsupported for this selector and reject before result creation. The producer inherits the selected mask at process creation; the command immediately restores its own mask and checks the child's effective mask. Requested/effective masks appear in normal process and invocation logs, and the report's reproduction command preserves the option. Reporters retain the command's original affinity. Omission preserves existing inheritance. This controls eligible logical CPUs without reserving them or changing power, priority or frequency policy
+Windows Run accepts `-ProcessorAffinity MASK`. MASK is a positive decimal UInt64 bitmask of logical processors, such as 4 for logical CPU 2. Supply `-TimeoutSeconds` with this option. The mask must be within the command process's current eligible processors, with at least one selected processor per requested worker. Systems above 64 logical processors are unsupported for this selector and reject before result creation. The producer inherits the selected mask at process creation. The command immediately restores its own mask and checks the child's effective mask. Requested/effective masks appear in normal process and invocation logs, and the report's reproduction command preserves the option. Reporters retain the command's original affinity. Omission preserves existing inheritance. This controls eligible logical CPUs without reserving them or changing power, priority or frequency policy
 
 ## Tests
 
@@ -184,23 +213,23 @@ The Odin tool in `tools/abi/generate_abi` reads `tools/abi/abi_manifest.json` an
 
 | Action                           | Linux                                              | Windows PowerShell 7                                   |
 | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
-| Check generated files            | `./scripts/linux/abi/generate_abi.sh --mode check` | `& .\scripts\windows\abi\generate_abi.ps1 -Mode Check` |
-| Regenerate after a manifest edit | `./scripts/linux/abi/generate_abi.sh --mode write` | `& .\scripts\windows\abi\generate_abi.ps1 -Mode Write` |
+| Check generated files            | `./tools/abi/scripts/linux/generate_abi.sh --mode check` | `& .\tools\abi\scripts\windows\generate_abi.ps1 -Mode Check` |
+| Regenerate after a manifest edit | `./tools/abi/scripts/linux/generate_abi.sh --mode write` | `& .\tools\abi\scripts\windows\generate_abi.ps1 -Mode Write` |
 
 C ABI builds check these files automatically. Edit the manifest or renderer when changing generated content
 
-The Odin guides and [declaration index](odin/reference/API-INDEX.md) are maintained with their source declarations and examples. `./scripts/format_docs.sh` formats Markdown tables from Bash across root pages, plans, guides and result reports. It has no single-file option
+The Odin guides and [declaration index](odin/reference/API-INDEX.md) are maintained with their source declarations and examples. `./tools/documentation/scripts/format_docs.sh` formats Markdown tables from Bash across root pages, plans, guides and result reports. It has no single-file option
 
 ## Update locked tool versions
 
 Check available releases:
 
 ```bash
-./scripts/linux/toolchains/update_toolchains.sh --tool all --mode check
+./tools/toolchains/scripts/linux/update_toolchains.sh --tool all --mode check
 ```
 
 ```powershell
-& .\scripts\windows\toolchains\update_toolchains.ps1 -Tool All -Mode Check
+& .\tools\toolchains\scripts\windows\update_toolchains.ps1 -Tool All -Mode Check
 ```
 
 Use `update` instead of `check` to change the declarations. An intentional compiler update requires rebuilding and revalidating the affected source and consumer paths
@@ -219,4 +248,4 @@ Selection applies to all linked Entasis packages at compile time. Other values f
 
 Mixed64 examples, tests and C ABI libraries use a `mixed64/` child of the corresponding configuration output directory. Build runtime and cooking with the same profile. A prebuilt C SDK has a fixed profile, documented in its installed build guide, and its consumer runner does not switch profiles
 
-For commands, see the [large-world example](../examples/headless/large_world_precision/README.md) and [benchmark reproduction](#benchmark-reproduction)
+For commands, see the [large-world example](../examples/api/large_world_precision/README.md) and [benchmark reproduction](#benchmark-reproduction)

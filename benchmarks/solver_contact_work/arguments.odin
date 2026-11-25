@@ -1,8 +1,10 @@
 package solver_contact_work
 
+import workload "entasis_tools:benchmark/workload"
+import command_line "entasis_tools:command_line"
+
 import "core:strconv"
 import "core:strings"
-import support "../benchmark_support"
 
 Options :: struct
 {
@@ -11,7 +13,7 @@ Options :: struct
 	affinity: u64,
 }
 
-parse_options :: proc(arguments: []string) -> (Options, support.Admission)
+parse_options :: proc(arguments: []string) -> (Options, workload.Admission)
 {
 	o: Options;
 	seen: u32;
@@ -22,8 +24,8 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 			return {}, .Invalid;
 		}
 		key, value: string;
-		status: support.Admission;
-		key, value, status = support.split_once(argument[2:], '=');
+		status: command_line.Admission;
+		key, value, status = command_line.split_once(argument[2:], '=');
 		if status != .Ok || value == "" || strings.contains_any(value, "\"\r\n")
 		{
 			return {}, .Invalid;
@@ -39,7 +41,7 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 			o.output = value;
 		case "worker-count":
 			bit = 4;
-			o.workers, status = support.parse_integer(value);
+			o.workers, status = command_line.parse_integer(value);
 			if status != .Ok || o.workers < 1 || o.workers > 64
 			{
 				return {}, .Invalid;

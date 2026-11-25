@@ -1,42 +1,43 @@
 package custom_extensions
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:os"
 import "core:time"
-import e "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 run_mode :: proc(workers, mode: int) -> Result
 {
 	// a separate disposable scene warms code, not the measured world's state
 	warmup: Owner;
-	support.extension_require(owner_init(&warmup, workers, mode), "custom warmup create");
+	workload.extension_require(owner_init(&warmup, workers, mode), "custom warmup create");
 	for _ in 0..<WARMUP_STEPS
 	{
-		support.extension_require(e.world_step(&warmup.world, DT), "custom warmup step");
+		workload.extension_require(physics.world_step(&warmup.world, DT), "custom warmup step");
 	}
 	_, warmup_status := validate_owner(&warmup, mode);
-	support.extension_require(warmup_status, "custom warmup validation");
-	support.extension_require(e.world_destroy(&warmup.world), "custom warmup destroy");
+	workload.extension_require(warmup_status, "custom warmup validation");
+	workload.extension_require(physics.world_destroy(&warmup.world), "custom warmup destroy");
 	owner: Owner;
-	support.extension_require(owner_init(&owner, workers, mode), "custom measured create");
-	statuses: [MEASURED_STEPS]e.Status;
+	workload.extension_require(owner_init(&owner, workers, mode), "custom measured create");
+	statuses: [MEASURED_STEPS]physics.Status;
 	start: time.Tick = time.tick_now();
 	for &status in statuses
 	{
-		status = e.world_step(&owner.world, DT);
+		status = physics.world_step(&owner.world, DT);
 	}
 	elapsed: f64 = f64(time.tick_diff(start, time.tick_now())) / 1e6;
 	for status in statuses
 	{
-		support.extension_require(status, "custom measured step");
+		workload.extension_require(status, "custom measured step");
 	}
 	result: Result;
-	validation_status: e.Status;
+	validation_status: physics.Status;
 	result, validation_status = validate_owner(&owner, mode);
-	support.extension_require(validation_status, "custom measured validation");
+	workload.extension_require(validation_status, "custom measured validation");
 	result.elapsed = elapsed;
-	support.extension_require(e.world_destroy(&owner.world), "custom measured destroy");
+	workload.extension_require(physics.world_destroy(&owner.world), "custom measured destroy");
 	if elapsed <= 0
 	{
 		panic("invalid custom timing");
@@ -46,9 +47,9 @@ run_mode :: proc(workers, mode: int) -> Result
 
 main :: proc()
 {
-	args: support.Extension_Arguments;
-	admission: support.Admission;
-	args, admission = support.extension_arguments(os.args);
+	args: workload.Extension_Arguments;
+	admission: workload.Admission;
+	args, admission = workload.extension_arguments(os.args);
 	if admission != .Ok
 	{
 		fmt.eprintln("usage: custom_extensions --worker-count=<n> --output=<path>");
@@ -61,7 +62,7 @@ main :: proc()
 		result = run_mode(args.workers, mode);
 		total += result.elapsed;
 	}
-	when support.BENCHMARK_COMPONENTS == "all"
+	when workload.BENCHMARK_COMPONENTS == "all"
 	{
 		body_control_results: [5]Body_Control_Result = measure_body_control_components(args.workers);
 		joint_break_results: [5]Joint_Break_Component = measure_joint_break_components(args.workers);
@@ -69,8 +70,8 @@ main :: proc()
 		c_gravity_results: [C_GRAVITY_COUNT]Gravity_Result = measure_c_gravity_components(args.workers);
 	}
 	file: ^os.File;
-	csv_state: support.Extension_CSV_State;
-	file, csv_state = support.extension_csv_open(args.output);
+	csv_state: workload.Extension_CSV_State;
+	file, csv_state = workload.extension_csv_open(args.output);
 	if csv_state == .Empty
 	{
 		if fmt.fprint(file, "worker_count,body_count,measured_steps,case_status,metric_status,physics_elapsed_ms,benchmark_components,precision,velocity_iterations,substeps") <= 0
@@ -84,7 +85,7 @@ main :: proc()
 				panic("CSV header");
 			}
 		}
-		when support.BENCHMARK_COMPONENTS == "all"
+		when workload.BENCHMARK_COMPONENTS == "all"
 		{
 			if fmt.fprint(file, ",bc01_state,bc01_bodies,bc01_measured_steps") <= 0
 			{
@@ -134,7 +135,7 @@ main :: proc()
 			panic("CSV header");
 		}
 	}
-	if fmt.fprintf(file, "%d,%d,%d,ok,ok,%.9f,%s,%s,1,4", args.workers, BODY_COUNT, MEASURED_STEPS, total, support.BENCHMARK_COMPONENTS, e.PRECISION_NAME) <= 0
+	if fmt.fprintf(file, "%d,%d,%d,ok,ok,%.9f,%s,%s,1,4", args.workers, BODY_COUNT, MEASURED_STEPS, total, workload.BENCHMARK_COMPONENTS, physics.PRECISION_NAME) <= 0
 	{
 		panic("CSV row");
 	}
@@ -145,7 +146,7 @@ main :: proc()
 			panic("CSV row");
 		}
 	}
-	when support.BENCHMARK_COMPONENTS == "all"
+	when workload.BENCHMARK_COMPONENTS == "all"
 	{
 		if fmt.fprintf(file, ",Available,%d,%d", BODY_COUNT, MEASURED_STEPS) <= 0
 		{
@@ -195,5 +196,5 @@ main :: proc()
 	{
 		panic("CSV row");
 	}
-	support.extension_csv_close(file);
+	workload.extension_csv_close(file);
 }

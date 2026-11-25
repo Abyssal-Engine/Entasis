@@ -1,9 +1,10 @@
 package large_world_precision
 
+import engine_memory "entasis:memory"
+
 import "core:fmt"
 import "core:mem"
-import entasis "entasis:entasis"
-import util "entasis:entasis_utilities"
+import physics "entasis:physics"
 
 Memory_Frame :: struct
 {
@@ -30,49 +31,49 @@ precision_memory_initialize :: proc(memory: ^Precision_Memory)
 	memory.allocator = mem.tracking_allocator(&memory.tracker);
 }
 
-precision_pool_initialize :: proc(pool: ^entasis.Buffer_Pool, memory: ^Precision_Memory) -> entasis.Status
+precision_pool_initialize :: proc(pool: ^physics.Buffer_Pool, memory: ^Precision_Memory) -> physics.Status
 {
 	if memory != nil
 	{
-		return entasis.buffer_pool_init_with_allocator(pool, memory.allocator, POOL_MINIMUM_BLOCK_SIZE);
+		return physics.buffer_pool_init_with_allocator(pool, memory.allocator, POOL_MINIMUM_BLOCK_SIZE);
 	}
-	return entasis.buffer_pool_init(pool, POOL_MINIMUM_BLOCK_SIZE);
+	return physics.buffer_pool_init(pool, POOL_MINIMUM_BLOCK_SIZE);
 }
 
-precision_workers_initialize :: proc(pool: ^entasis.Thread_Pool, workers: int, memory: ^Precision_Memory) -> entasis.Dispatcher_Status
+precision_workers_initialize :: proc(pool: ^physics.Thread_Pool, workers: int, memory: ^Precision_Memory) -> physics.Dispatcher_Status
 {
 	if memory != nil
 	{
-		return entasis.thread_pool_init_with_allocator(pool, workers, memory.allocator, POOL_MINIMUM_BLOCK_SIZE);
+		return physics.thread_pool_init_with_allocator(pool, workers, memory.allocator, POOL_MINIMUM_BLOCK_SIZE);
 	}
-	return entasis.thread_pool_init(pool, workers, POOL_MINIMUM_BLOCK_SIZE);
+	return physics.thread_pool_init(pool, workers, POOL_MINIMUM_BLOCK_SIZE);
 }
 
 precision_world_initialize :: proc(
-	world: ^entasis.World, description: entasis.World_Description,
-	pool: ^entasis.Buffer_Pool, memory: ^Precision_Memory,
-) -> entasis.Status
+	world: ^physics.World, description: physics.World_Description,
+	pool: ^physics.Buffer_Pool, memory: ^Precision_Memory,
+) -> physics.Status
 {
 	if memory != nil
 	{
 		tracked_description := description;
 		tracked_description.allocator = memory.allocator;
-		return entasis.world_init_with_pool_and_allocation_scope(world, tracked_description, pool, .All_Owned);
+		return physics.world_init_with_pool_and_allocation_scope(world, tracked_description, pool, .All_Owned);
 	}
-	return entasis.world_init_with_pool(world, description, pool);
+	return physics.world_init_with_pool(world, description, pool);
 }
 
 // all readers run after world_step has joined its workers. pool bytes measure
 // native blocks, not rss. allocation counters include metadata and worker owners
-precision_memory_world :: proc(world: ^entasis.World, frame: ^Memory_Frame) -> entasis.Status
+precision_memory_world :: proc(world: ^physics.World, frame: ^Memory_Frame) -> physics.Status
 {
-	pool, status := entasis.world_borrow_pool(world);
+	pool, status := physics.world_borrow_pool(world);
 	if status != .Ok
 	{
 		return status;
 	}
-	frame.pool_bytes = util.buffer_pool_total_allocated_byte_count(pool);
-	dispatcher, dispatcher_status := entasis.world_borrow_dispatcher(world);
+	frame.pool_bytes = engine_memory.buffer_pool_total_allocated_byte_count(pool);
+	dispatcher, dispatcher_status := physics.world_borrow_dispatcher(world);
 	if dispatcher_status != .Ok
 	{
 		return dispatcher_status;
@@ -86,10 +87,10 @@ precision_memory_world :: proc(world: ^entasis.World, frame: ^Memory_Frame) -> e
 			{
 				return .Invalid_Argument;
 			}
-			frame.worker_pool_bytes += util.buffer_pool_total_allocated_byte_count(worker);
+			frame.worker_pool_bytes += engine_memory.buffer_pool_total_allocated_byte_count(worker);
 		}
 	}
-	stats, stats_status := entasis.world_stats(world);
+	stats, stats_status := physics.world_stats(world);
 	frame.active_pairs = i32(stats.active_pairs);
 	return stats_status;
 }

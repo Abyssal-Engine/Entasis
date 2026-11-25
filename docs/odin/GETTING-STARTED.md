@@ -12,15 +12,15 @@ From the root of an extracted `odin-source` package or full checkout, run:
 
 ```sh
 # Linux
-./scripts/linux/examples/run_examples.sh --package falling_box --configuration development
+./tools/examples/scripts/linux/run_examples.sh --package falling_box --configuration development
 ```
 
 ```powershell
 # Windows PowerShell 7
-& .\scripts\windows\examples\run_examples.ps1 -Package falling_box -Configuration Development
+& .\tools\examples\scripts\windows\run_examples.ps1 -Package falling_box -Configuration Development
 ```
 
-The runner builds [falling_box](../../examples/headless/falling_box/main.odin) into `build/examples/development/` and runs it. Success prints a settled height near `0.5` and `RUN_EXAMPLES_OK`
+The runner builds [falling_box](../../examples/api/falling_box/main.odin) into `build/examples/development/` and runs it. Success prints a settled height near `0.5` and `RUN_EXAMPLES_OK`
 
 ## Import Entasis
 
@@ -33,7 +33,7 @@ Install the matching Odin distribution described in [toolchain selection](../BUI
 Then import the public facade:
 
 ```odin
-import entasis "entasis:entasis"
+import entasis "entasis:physics"
 ```
 
 Use the target and optimization settings in [build profiles](../BUILDING.md#build-profiles). For example, from your own application directory containing `main.odin`, a Linux Development build is:
@@ -46,14 +46,16 @@ Replace the collection path with your extracted source location. On Windows use 
 
 ## Smallest complete world
 
-This program creates an empty world, advances it by one fixed timestep and releases its storage. It prints `minimal world stepped` on success. The supplied [minimal_world](../../examples/headless/minimal_world/main.odin) program demonstrates the same lifecycle
+This program creates an empty world, advances it by one fixed timestep and releases its storage. It prints `minimal world stepped` on success. The supplied [minimal_world](../../examples/api/minimal_world/main.odin) program demonstrates the same lifecycle
+
+The default solver runs four substeps per tick and one velocity iteration per substep
 
 ```odin
 package main
 
 import "core:fmt"
 import "core:os"
-import entasis "entasis:entasis"
+import entasis "entasis:physics"
 
 main :: proc()
 {
@@ -83,13 +85,18 @@ main :: proc()
 
 | Package                     | Purpose                                                                       |
 | --------------------------- | ----------------------------------------------------------------------------- |
-| `entasis:entasis`           | Stable world, shape, body, constraint, query, callback, and inspection facade |
-| `entasis:entasis_cooking`   | Hull, mesh, and compound preparation outside a live world                     |
-| `entasis:entasis_physics`   | Advanced low-level simulation access                                          |
-| `entasis:entasis_utilities` | Low-level memory, collection, and threading utilities                         |
+| `entasis:physics` | World, shape, body, constraint, query, callback and inspection API |
+| `entasis:cooking` | Hull, mesh and compound preparation outside a live World |
+| `entasis:destruction` | Immutable assets, damage, connectivity and explicit physical replacement |
+| `entasis:memory` | Physical buffers, pools and reusable IDs |
+| `entasis:collections` | Pooled containers and logical range allocation |
+| `entasis:math` | Scalar geometry math |
+| `entasis:threading` | Thread dispatch and task continuations |
+| `entasis:internal/simulation` | Unsupported low-level simulation implementation access |
+| `entasis:internal/wide` | Unsupported wide math and CPU dispatch implementation access |
 
-Start with `entasis:entasis`. Use the lower-level packages only when the facade does not expose the required integration point
+Start with `entasis:physics`. Use the lower-level packages only when the facade does not expose the required integration point
 
 ## Next steps
 
-Add a [falling body and floor](../../examples/headless/falling_box/main.odin), then follow [engine integration](INTEGRATION.md) for an application loop. The [documentation map](../README.md) links every domain reference and the example catalog
+Add a [falling body and floor](../../examples/api/falling_box/main.odin), then follow [engine integration](INTEGRATION.md) for an application loop. The [documentation map](../README.md) links every domain reference and the example catalog

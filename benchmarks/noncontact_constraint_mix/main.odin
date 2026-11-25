@@ -1,13 +1,16 @@
 package noncontact_constraint_mix
 
+import command_line "entasis_tools:command_line"
+
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
-import support "../benchmark_support"
 import "core:os"
 import "core:time"
-import observation "../../tools/physics_observation"
-import replay "../../tools/physics_replay"
-import scene "../../tools/physics_scene"
-import entasis "entasis:entasis"
+import observation "entasis_tools:physics/observation"
+import replay "entasis_tools:physics/replay"
+import scene "entasis_tools:physics/scene"
+import physics "entasis:physics"
 
 CSV_HEADER :: "body_count,constraint_count,invalid_state_count,case_status,metric_status,physics_elapsed_ms,worker_count,step_index,warmup_steps,precision,benchmark_parameters";
 
@@ -17,7 +20,7 @@ Argument_Status :: enum u8
 }
 Arguments :: struct
 {
-	recording: support.Recording_Options,
+	recording: workload.Recording_Options,
 	worker_count: int, output_path: string,
 }
 
@@ -30,36 +33,9 @@ argument_value :: proc "contextless" (argument, prefix: string) -> (string, Argu
 	return argument[len(prefix):], .Ok;
 }
 
-parse_positive_integer :: proc "contextless" (value: string) -> (int, Argument_Status)
-{
-	if len(value) == 0
-	{
-		return 0, .Invalid;
-	}
-	result := 0;
-	for character in value
-	{
-		if character < '0' || character > '9'
-		{
-			return 0, .Invalid;
-		}
-		digit := int(character - '0');
-		if result > (max(int) - digit) / 10
-		{
-			return 0, .Invalid;
-		}
-		result = result * 10 + digit;
-	}
-	if result <= 0
-	{
-		return 0, .Invalid;
-	}
-	return result, .Ok;
-}
-
 worker_count_status :: proc "contextless" (worker_count: int) -> Argument_Status
 {
-	if worker_count > 0 && worker_count <= entasis.MAXIMUM_WORKER_COUNT
+	if worker_count > 0 && worker_count <= physics.MAXIMUM_WORKER_COUNT
 	{
 		return .Ok;
 	}
@@ -68,10 +44,10 @@ worker_count_status :: proc "contextless" (worker_count: int) -> Argument_Status
 
 parse_arguments :: proc(arguments: []string) -> (Arguments, Argument_Status)
 {
-	recording: support.Recording_Options;
+	recording: workload.Recording_Options;
 	remaining: []string;
-	admission: support.Admission;
-	recording, remaining, admission = support.recording_arguments("noncontact_constraint_mix", arguments);
+	admission: workload.Admission;
+	recording, remaining, admission = workload.recording_arguments("noncontact_constraint_mix", arguments);
 	if admission != .Ok
 	{
 		return {}, .Invalid;
@@ -93,7 +69,11 @@ parse_arguments :: proc(arguments: []string) -> (Arguments, Argument_Status)
 			{
 				return {}, .Invalid;
 			}
-			result.worker_count, status = parse_positive_integer(value);
+			parsed: int;
+			parsed_status: command_line.Admission;
+			parsed, parsed_status = command_line.parse_positive_integer(value);
+			result.worker_count = parsed;
+			status = Argument_Status(parsed_status);
 			if status != .Ok || worker_count_status(result.worker_count) != .Ok
 			{
 				return {}, .Invalid;
@@ -134,7 +114,7 @@ f64_finite_state :: proc "contextless" (value: f64) -> Argument_Status
 	return .Invalid;
 }
 
-write_result :: proc(path: string, counters: Stability_Counters, elapsed_milliseconds: f64, recording: support.Recording_Options, worker_count: int) -> Case_Status
+write_result :: proc(path: string, counters: Stability_Counters, elapsed_milliseconds: f64, recording: workload.Recording_Options, worker_count: int) -> Case_Status
 {
 	_, stat_error := os.stat(path, context.temp_allocator);
 	header_state := Argument_Status.Invalid;
@@ -147,7 +127,7 @@ write_result :: proc(path: string, counters: Stability_Counters, elapsed_millise
 	{
 		return .Validation_Failed;
 	}
-	if header_state == .Ok && fmt.fprintfln(file, CSV_HEADER+support.RECORDING_HEADER) <= 0
+	if header_state == .Ok && fmt.fprintfln(file, CSV_HEADER+workload.RECORDING_HEADER) <= 0
 	{
 		_ = os.close(file);
 		return .Validation_Failed;
@@ -155,7 +135,7 @@ write_result :: proc(path: string, counters: Stability_Counters, elapsed_millise
 	if fmt.fprintfln(
 		file, "%d,%d,%d,ok,ok,%.9f,%d,%d,%d,%s,workload=noncontact_constraint_mix;region=world-step-loop;steps=%d;warmup=%d%s",
 		counters.dynamic_body_count, counters.constraint_count,
-		counters.invalid_state_count, elapsed_milliseconds, worker_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, entasis.PRECISION_NAME, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, support.recording_columns(recording, "whole_loop"),
+		counters.invalid_state_count, elapsed_milliseconds, worker_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, physics.PRECISION_NAME, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, workload.recording_columns(recording, "whole_loop"),
 	) <= 0
 	{
 		_ = os.close(file);
@@ -170,14 +150,14 @@ write_result :: proc(path: string, counters: Stability_Counters, elapsed_millise
 
 run_benchmark :: proc(arguments: Arguments) -> Benchmark_Run_Result
 {
-	pool: entasis.Buffer_Pool;
-	if entasis.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
+	pool: physics.Buffer_Pool;
+	if physics.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
 	{
 		return {status=.Allocation_Failed};
 	}
 	defer
 	{
-		_ = entasis.buffer_pool_destroy(&pool);
+		_ = physics.buffer_pool_destroy(&pool);
 	}
 	status := Case_Status.Ok;
 
@@ -205,7 +185,7 @@ run_benchmark :: proc(arguments: Arguments) -> Benchmark_Run_Result
 		return {status=status};
 	}
 	elapsed_nanoseconds: i64;
-	when support.RECORDING_ENABLED
+	when workload.RECORDING_ENABLED
 	{
 		step_result, elapsed_nanoseconds = measure_recorded_world(&measured, arguments.recording, arguments.worker_count);
 	}
@@ -271,9 +251,9 @@ Measured_Observation :: observation.Observation;
 Measured_Writer :: replay.Writer;
 Recording_Status :: scene.Status;
 
-when support.RECORDING_ENABLED
+when workload.RECORDING_ENABLED
 {
-measure_recorded_world :: proc(owner: ^Benchmark_Simulation_Owner, recording: support.Recording_Options, workers: int) -> (Benchmark_Run_Result, i64)
+measure_recorded_world :: proc(owner: ^Benchmark_Simulation_Owner, recording: workload.Recording_Options, workers: int) -> (Benchmark_Run_Result, i64)
 {
 	settings: string = fmt.tprintf("fixture=benchmark/noncontact_constraint_mix;workers=%d;steps=%d;timestep=%.9g;warmup=%d", workers, MEASURED_STEP_COUNT, TIMESTEP_DURATION, WARMUP_STEP_COUNT);
 	o: Measured_Observation = {budget=recording.budget};
@@ -290,8 +270,8 @@ measure_recorded_world :: proc(owner: ^Benchmark_Simulation_Owner, recording: su
 	{
 		return {status=.Validation_Failed}, 0;
 	}
-	metadata: scene.Metadata = {scenario="benchmark/noncontact_constraint_mix", source="measured benchmark", revision=support.SOURCE_REVISION,
-		compiler=ODIN_VERSION, host=fmt.tprintf("%v", ODIN_OS), configuration=support.BUILD_CONFIGURATION, components=support.BENCHMARK_COMPONENTS,
+	metadata: scene.Metadata = {scenario="benchmark/noncontact_constraint_mix", source="measured benchmark", revision=workload.SOURCE_REVISION,
+		compiler=ODIN_VERSION, host=fmt.tprintf("%v", ODIN_OS), configuration=workload.BUILD_CONFIGURATION, components=workload.BENCHMARK_COMPONENTS,
 		settings=settings, settings_state=.Available, axis=.Physics, timestep=TIMESTEP_DURATION};
 	status = replay.writer_open(&w, recording.output, metadata, replay.Compression(recording.compression), recording.budget-observation.observation_bytes(&o));
 	if status != .Ok || replay.writer_frame(&w, &o.packet) != .Ok
@@ -302,8 +282,8 @@ measure_recorded_world :: proc(owner: ^Benchmark_Simulation_Owner, recording: su
 	for step_index in 0 ..< MEASURED_STEP_COUNT
 	{
 		start: time.Tick = time.tick_now();
-		physics_status: entasis.Status;
-		physics_status = entasis.world_step(&owner.world, TIMESTEP_DURATION);
+		physics_status: physics.Status;
+		physics_status = physics.world_step(&owner.world, TIMESTEP_DURATION);
 		end: time.Tick = time.tick_now();
 		if physics_status != .Ok
 		{

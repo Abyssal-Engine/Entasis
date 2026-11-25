@@ -186,11 +186,11 @@ iterative sweep convergence settings
 
 Size `12`, alignment `4`
 
-| Field                     | C type    | Meaning                                                     |
-| ------------------------- | --------- | ----------------------------------------------------------- |
-| `minimum_progression`     | `float`   | minimum sweep time progression accepted per refinement step |
-| `convergence_threshold`   | `float`   | distance threshold used to stop sweep refinement            |
-| `maximum_iteration_count` | `int32_t` | maximum sweep refinement iterations                         |
+| Field                     | C type    | Meaning                                                                                                                     |
+| ------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `minimum_progression`     | `float`   | minimum sweep time progression accepted per refinement step                                                                 |
+| `convergence_threshold`   | `float`   | maximum sweep-time interval width used to stop refinement, compatible with velocity units (seconds for velocity per second) |
+| `maximum_iteration_count` | `int32_t` | maximum sweep refinement iterations                                                                                         |
 
 ### `entasis_query_filter_t`
 
@@ -927,23 +927,23 @@ returns ENTASIS_STATUS_OK or a handle resolution failure
 
 reports whether a shape sweep hits any accepted collidable
 
-allocation: none
+the hit collector uses stack storage. traversal may request or grow pooled scratch, and caller callbacks may allocate
 
 ```c
 ENTASIS_API entasis_status_t ENTASIS_CALL entasis_sweep_any(entasis_world_t * world, entasis_shape_handle_t shape, entasis_rigid_pose_t pose, entasis_body_velocity_t velocity, float maximum_t, const entasis_query_filter_t * filter, const entasis_sweep_settings_t * settings, entasis_bool_t * out_hit, entasis_diagnostic_t * diagnostic);
 ```
 
-| Parameter    | C type                             | Meaning                                                                      |
-| ------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
-| `world`      | `entasis_world_t *`                | target world                                                                 |
-| `shape`      | `entasis_shape_handle_t`           | registered shape handle                                                      |
-| `pose`       | `entasis_rigid_pose_t`             | rigid pose                                                                   |
-| `velocity`   | `entasis_body_velocity_t`          | linear and angular velocity                                                  |
-| `maximum_t`  | `float`                            | maximum ray parameter                                                        |
-| `filter`     | `const entasis_query_filter_t *`   | query filter applied to candidates                                           |
-| `settings`   | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                     |
-| `out_hit`    | `entasis_bool_t *`                 | receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE   |
-| `diagnostic` | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed |
+| Parameter    | C type                             | Meaning                                                                                          |
+| ------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `world`      | `entasis_world_t *`                | target world                                                                                     |
+| `shape`      | `entasis_shape_handle_t`           | registered shape handle                                                                          |
+| `pose`       | `entasis_rigid_pose_t`             | rigid pose                                                                                       |
+| `velocity`   | `entasis_body_velocity_t`          | linear and angular velocity                                                                      |
+| `maximum_t`  | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second) |
+| `filter`     | `const entasis_query_filter_t *`   | query filter applied to candidates                                                               |
+| `settings`   | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                         |
+| `out_hit`    | `entasis_bool_t *`                 | receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE                       |
+| `diagnostic` | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed                     |
 
 #### `entasis_sweep_closest`
 
@@ -955,17 +955,17 @@ ENTASIS_STATUS_NOT_FOUND reports no impact
 ENTASIS_API entasis_status_t ENTASIS_CALL entasis_sweep_closest(entasis_world_t * world, entasis_shape_handle_t shape, entasis_rigid_pose_t pose, entasis_body_velocity_t velocity, float maximum_t, const entasis_query_filter_t * filter, const entasis_sweep_settings_t * settings, entasis_sweep_hit_t * out_hit, entasis_diagnostic_t * diagnostic);
 ```
 
-| Parameter    | C type                             | Meaning                                                                      |
-| ------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
-| `world`      | `entasis_world_t *`                | target world                                                                 |
-| `shape`      | `entasis_shape_handle_t`           | registered shape handle                                                      |
-| `pose`       | `entasis_rigid_pose_t`             | rigid pose                                                                   |
-| `velocity`   | `entasis_body_velocity_t`          | linear and angular velocity                                                  |
-| `maximum_t`  | `float`                            | maximum ray parameter                                                        |
-| `filter`     | `const entasis_query_filter_t *`   | query filter applied to candidates                                           |
-| `settings`   | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                     |
-| `out_hit`    | `entasis_sweep_hit_t *`            | receives the sweep hit                                                       |
-| `diagnostic` | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed |
+| Parameter    | C type                             | Meaning                                                                                          |
+| ------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `world`      | `entasis_world_t *`                | target world                                                                                     |
+| `shape`      | `entasis_shape_handle_t`           | registered shape handle                                                                          |
+| `pose`       | `entasis_rigid_pose_t`             | rigid pose                                                                                       |
+| `velocity`   | `entasis_body_velocity_t`          | linear and angular velocity                                                                      |
+| `maximum_t`  | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second) |
+| `filter`     | `const entasis_query_filter_t *`   | query filter applied to candidates                                                               |
+| `settings`   | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                         |
+| `out_hit`    | `entasis_sweep_hit_t *`            | receives the sweep hit                                                                           |
+| `diagnostic` | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed                     |
 
 #### `entasis_sweep_all`
 
@@ -983,7 +983,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_sweep_all(entasis_world_t * wo
 | `shape`        | `entasis_shape_handle_t`           | registered shape handle                                                                                 |
 | `pose`         | `entasis_rigid_pose_t`             | rigid pose                                                                                              |
 | `velocity`     | `entasis_body_velocity_t`          | linear and angular velocity                                                                             |
-| `maximum_t`    | `float`                            | maximum ray parameter                                                                                   |
+| `maximum_t`    | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)        |
 | `filter`       | `const entasis_query_filter_t *`   | query filter applied to candidates                                                                      |
 | `settings`     | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                                |
 | `hits`         | `entasis_sweep_hit_t *`            | caller-owned sweep hit output array                                                                     |
@@ -1002,17 +1002,17 @@ requires an idle world or read phase, one exclusive context and disjoint outputs
 ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_sweep_any(entasis_query_context_t * query_context, entasis_shape_handle_t shape, entasis_rigid_pose_t pose, entasis_body_velocity_t velocity, float maximum_t, const entasis_query_filter_t * filter, const entasis_sweep_settings_t * settings, entasis_bool_t * out_hit, entasis_diagnostic_t * diagnostic);
 ```
 
-| Parameter       | C type                             | Meaning                                                                      |
-| --------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
-| `query_context` | `entasis_query_context_t *`        | caller-exclusive context handle                                              |
-| `shape`         | `entasis_shape_handle_t`           | registered shape handle                                                      |
-| `pose`          | `entasis_rigid_pose_t`             | rigid pose                                                                   |
-| `velocity`      | `entasis_body_velocity_t`          | linear and angular velocity                                                  |
-| `maximum_t`     | `float`                            | maximum ray parameter                                                        |
-| `filter`        | `const entasis_query_filter_t *`   | query filter applied to candidates                                           |
-| `settings`      | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                     |
-| `out_hit`       | `entasis_bool_t *`                 | receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE   |
-| `diagnostic`    | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed |
+| Parameter       | C type                             | Meaning                                                                                          |
+| --------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `query_context` | `entasis_query_context_t *`        | caller-exclusive context handle                                                                  |
+| `shape`         | `entasis_shape_handle_t`           | registered shape handle                                                                          |
+| `pose`          | `entasis_rigid_pose_t`             | rigid pose                                                                                       |
+| `velocity`      | `entasis_body_velocity_t`          | linear and angular velocity                                                                      |
+| `maximum_t`     | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second) |
+| `filter`        | `const entasis_query_filter_t *`   | query filter applied to candidates                                                               |
+| `settings`      | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                         |
+| `out_hit`       | `entasis_bool_t *`                 | receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE                       |
+| `diagnostic`    | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed                     |
 
 #### `entasis_query_context_sweep_global_any`
 
@@ -1052,17 +1052,17 @@ requires an idle world or read phase, one exclusive context and disjoint outputs
 ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_sweep_closest(entasis_query_context_t * query_context, entasis_shape_handle_t shape, entasis_rigid_pose_t pose, entasis_body_velocity_t velocity, float maximum_t, const entasis_query_filter_t * filter, const entasis_sweep_settings_t * settings, entasis_sweep_hit_t * out_hit, entasis_diagnostic_t * diagnostic);
 ```
 
-| Parameter       | C type                             | Meaning                                                                      |
-| --------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
-| `query_context` | `entasis_query_context_t *`        | caller-exclusive context handle                                              |
-| `shape`         | `entasis_shape_handle_t`           | registered shape handle                                                      |
-| `pose`          | `entasis_rigid_pose_t`             | rigid pose                                                                   |
-| `velocity`      | `entasis_body_velocity_t`          | linear and angular velocity                                                  |
-| `maximum_t`     | `float`                            | maximum ray parameter                                                        |
-| `filter`        | `const entasis_query_filter_t *`   | query filter applied to candidates                                           |
-| `settings`      | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                     |
-| `out_hit`       | `entasis_sweep_hit_t *`            | receives the sweep hit                                                       |
-| `diagnostic`    | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed |
+| Parameter       | C type                             | Meaning                                                                                          |
+| --------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `query_context` | `entasis_query_context_t *`        | caller-exclusive context handle                                                                  |
+| `shape`         | `entasis_shape_handle_t`           | registered shape handle                                                                          |
+| `pose`          | `entasis_rigid_pose_t`             | rigid pose                                                                                       |
+| `velocity`      | `entasis_body_velocity_t`          | linear and angular velocity                                                                      |
+| `maximum_t`     | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second) |
+| `filter`        | `const entasis_query_filter_t *`   | query filter applied to candidates                                                               |
+| `settings`      | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                         |
+| `out_hit`       | `entasis_sweep_hit_t *`            | receives the sweep hit                                                                           |
+| `diagnostic`    | `entasis_diagnostic_t *`           | optional diagnostic output, or NULL when detailed failure data is not needed                     |
 
 #### `entasis_query_context_sweep_global_closest`
 
@@ -1108,7 +1108,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_sweep_all(entasi
 | `shape`         | `entasis_shape_handle_t`           | registered shape handle                                                                                 |
 | `pose`          | `entasis_rigid_pose_t`             | rigid pose                                                                                              |
 | `velocity`      | `entasis_body_velocity_t`          | linear and angular velocity                                                                             |
-| `maximum_t`     | `float`                            | maximum ray parameter                                                                                   |
+| `maximum_t`     | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)        |
 | `filter`        | `const entasis_query_filter_t *`   | query filter applied to candidates                                                                      |
 | `settings`      | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                                |
 | `hits`          | `entasis_sweep_hit_t *`            | caller-owned sweep hit output array                                                                     |
@@ -1487,14 +1487,14 @@ constructs a batched closest-sweep query
 ENTASIS_API entasis_query_t ENTASIS_CALL entasis_query_sweep_closest(entasis_shape_handle_t shape, entasis_rigid_pose_t pose, entasis_body_velocity_t velocity, float maximum_t, const entasis_query_filter_t * filter, const entasis_sweep_settings_t * settings);
 ```
 
-| Parameter   | C type                             | Meaning                                  |
-| ----------- | ---------------------------------- | ---------------------------------------- |
-| `shape`     | `entasis_shape_handle_t`           | registered shape handle                  |
-| `pose`      | `entasis_rigid_pose_t`             | rigid pose                               |
-| `velocity`  | `entasis_body_velocity_t`          | linear and angular velocity              |
-| `maximum_t` | `float`                            | maximum ray parameter                    |
-| `filter`    | `const entasis_query_filter_t *`   | query filter applied to candidates       |
-| `settings`  | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings |
+| Parameter   | C type                             | Meaning                                                                                          |
+| ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `shape`     | `entasis_shape_handle_t`           | registered shape handle                                                                          |
+| `pose`      | `entasis_rigid_pose_t`             | rigid pose                                                                                       |
+| `velocity`  | `entasis_body_velocity_t`          | linear and angular velocity                                                                      |
+| `maximum_t` | `float`                            | maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second) |
+| `filter`    | `const entasis_query_filter_t *`   | query filter applied to candidates                                                               |
+| `settings`  | `const entasis_sweep_settings_t *` | sweep convergence and iteration settings                                                         |
 
 returns the query
 

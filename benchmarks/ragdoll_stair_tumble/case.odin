@@ -2,7 +2,7 @@ package ragdoll_stair_tumble
 
 import "base:runtime"
 import "core:math"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 // reference: Benchmark-Polygon config/cases.json (ragdoll fixture revision 4)
 // and BepuRagdollStairTumbleCase.cs. linked-body collisions remain enabled
@@ -46,8 +46,8 @@ Part_Shape :: enum u8
 Ragdoll_Part :: struct
 {
 	shape: Part_Shape,
-	center: entasis.Vector3,
-	half_extents: entasis.Vector3,
+	center: physics.Vector3,
+	half_extents: physics.Vector3,
 	radius: f32,
 }
 
@@ -55,13 +55,13 @@ Ragdoll_Link :: struct
 {
 	parent: int,
 	child: int,
-	anchor: entasis.Vector3,
+	anchor: physics.Vector3,
 }
 
 Static_Box :: struct
 {
-	center: entasis.Vector3,
-	half_extents: entasis.Vector3,
+	center: physics.Vector3,
+	half_extents: physics.Vector3,
 }
 
 PARTS :: [PART_COUNT]Ragdoll_Part{
@@ -128,10 +128,10 @@ Step_Phase :: enum u8
 Benchmark_Result :: struct
 {
 	status: Case_Status,
-	physics_status: entasis.Status,
+	physics_status: physics.Status,
 	phase: Step_Phase,
 	failed_step: int,
-	release_status: entasis.Status,
+	release_status: physics.Status,
 }
 
 Owner_State :: enum u8
@@ -142,23 +142,23 @@ Owner_State :: enum u8
 
 Benchmark_Owner :: struct
 {
-	world: entasis.World,
-	narrow_policy: entasis.Default_Narrow_Policy,
-	bodies: []entasis.Body_Handle,
-	joints: []entasis.Constraint_Handle,
+	world: physics.World,
+	narrow_policy: physics.Default_Narrow_Policy,
+	bodies: []physics.Body_Handle,
+	joints: []physics.Constraint_Handle,
 	state: Owner_State,
 }
 
 Benchmark_Sample :: struct
 {
-	stats: entasis.World_Stats,
+	stats: physics.World_Stats,
 	invalid_transform_count: int,
 	elapsed_ms: f64,
 }
 
-benchmark_world_description :: proc(owner: ^Benchmark_Owner, worker_count: int) -> entasis.World_Description
+benchmark_world_description :: proc(owner: ^Benchmark_Owner, worker_count: int) -> physics.World_Description
 {
-	description := entasis.world_description_default();
+	description := physics.world_description_default();
 	description.gravity = {0, -10, 0};
 	description.damping = {};
 	description.capacity = {
@@ -177,11 +177,11 @@ benchmark_world_description :: proc(owner: ^Benchmark_Owner, worker_count: int) 
 	};
 	description.solve = {velocity_iterations=VELOCITY_ITERATION_COUNT, substeps=SUBSTEP_COUNT, fallback_batch_threshold=64};
 	description.threading = {worker_count=i32(worker_count), worker_pool_block_size=65_536};
-	description.narrow_callbacks = entasis.narrow_policy_default(&owner.narrow_policy);
+	description.narrow_callbacks = physics.narrow_policy_default(&owner.narrow_policy);
 	return description;
 }
 
-ragdoll_rotation :: proc "contextless" (index: int) -> entasis.Quaternion
+ragdoll_rotation :: proc "contextless" (index: int) -> physics.Quaternion
 {
 	yaw_pattern := YAW_PATTERN;
 	yaw := yaw_pattern[index % len(yaw_pattern)] * f32(math.PI) / 180;
@@ -191,14 +191,14 @@ ragdoll_rotation :: proc "contextless" (index: int) -> entasis.Quaternion
 	sp := math.sin(pitch * 0.5);
 	cp := math.cos(pitch * 0.5);
 	// Hamilton product: yaw around Y multiplied by pitch around X
-	q := entasis.Quaternion{x=cy * sp, y=sy * cp, z=-sy * sp, w=cy * cp};
+	q := physics.Quaternion{x=cy * sp, y=sy * cp, z=-sy * sp, w=cy * cp};
 	inverse_length := 1 / math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
 	return {x=q.x * inverse_length, y=q.y * inverse_length, z=q.z * inverse_length, w=q.w * inverse_length};
 }
 
-rotate_part_center :: proc "contextless" (q: entasis.Quaternion, v: entasis.Vector3) -> entasis.Vector3
+rotate_part_center :: proc "contextless" (q: physics.Quaternion, v: physics.Vector3) -> physics.Vector3
 {
-	t := entasis.Vector3{2 * (q.y * v.z - q.z * v.y), 2 * (q.z * v.x - q.x * v.z), 2 * (q.x * v.y - q.y * v.x)};
+	t := physics.Vector3{2 * (q.y * v.z - q.z * v.y), 2 * (q.z * v.x - q.x * v.z), 2 * (q.x * v.y - q.y * v.x)};
 	return {
 		v.x + q.w * t.x + q.y * t.z - q.z * t.y,
 		v.y + q.w * t.y + q.z * t.x - q.x * t.z,
@@ -206,21 +206,21 @@ rotate_part_center :: proc "contextless" (q: entasis.Quaternion, v: entasis.Vect
 	};
 }
 
-benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
+benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> physics.Status
 {
 	parts := PARTS;
-	step_shape, status := entasis.shape_add(&owner.world, entasis.box_half_extents(64, 0.75, 0.375));
+	step_shape, status := physics.shape_add(&owner.world, physics.box_half_extents(64, 0.75, 0.375));
 	if status != .Ok
 	{
 		return status;
 	}
 	for row in 0 ..< STAIR_COUNT
 	{
-		position := entasis.Vector3{
+		position := physics.Vector3{
 			0, f32(STAIR_COUNT - 1 - row) * STAIR_RISE - 0.75,
 			(f32(row) - 0.5 * f32(STAIR_COUNT - 1)) * STAIR_DEPTH,
 		};
-		_, status = entasis.static_add(&owner.world, entasis.static_body(step_shape, entasis.pose(position)));
+		_, status = physics.static_add(&owner.world, physics.static_body(step_shape, physics.pose(position)));
 		if status != .Ok
 		{
 			return status;
@@ -228,33 +228,33 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 	}
 	for box in EXTRA_STATICS
 	{
-		shape, shape_status := entasis.shape_add(&owner.world, entasis.box_half_extents(box.half_extents.x, box.half_extents.y, box.half_extents.z));
+		shape, shape_status := physics.shape_add(&owner.world, physics.box_half_extents(box.half_extents.x, box.half_extents.y, box.half_extents.z));
 		if shape_status != .Ok
 		{
 			return shape_status;
 		}
-		_, status = entasis.static_add(&owner.world, entasis.static_body(shape, entasis.pose(box.center)));
+		_, status = physics.static_add(&owner.world, physics.static_body(shape, physics.pose(box.center)));
 		if status != .Ok
 		{
 			return status;
 		}
 	}
-	part_shapes: [PART_COUNT]entasis.Shape_Handle;
-	part_inertias: [PART_COUNT]entasis.Body_Inertia;
+	part_shapes: [PART_COUNT]physics.Shape_Handle;
+	part_inertias: [PART_COUNT]physics.Body_Inertia;
 	for part, index in PARTS
 	{
 		switch part.shape
 		{
 			case .Sphere:
-				part_shapes[index], status = entasis.shape_add(&owner.world, entasis.sphere(part.radius));
+				part_shapes[index], status = physics.shape_add(&owner.world, physics.sphere(part.radius));
 			case .Box:
-				part_shapes[index], status = entasis.shape_add(&owner.world, entasis.box_half_extents(part.half_extents.x, part.half_extents.y, part.half_extents.z));
+				part_shapes[index], status = physics.shape_add(&owner.world, physics.box_half_extents(part.half_extents.x, part.half_extents.y, part.half_extents.z));
 		}
 		if status != .Ok
 		{
 			return status;
 		}
-		part_inertias[index], status = entasis.shape_registered_inertia(&owner.world, part_shapes[index], 1);
+		part_inertias[index], status = physics.shape_registered_inertia(&owner.world, part_shapes[index], 1);
 		if status != .Ok
 		{
 			return status;
@@ -266,7 +266,7 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 		{
 			ragdoll_index := row * RAGDOLL_GRID[1] + column;
 			rotation := ragdoll_rotation(ragdoll_index);
-			translation := entasis.Vector3{
+			translation := physics.Vector3{
 				(f32(column) - 0.5 * f32(RAGDOLL_GRID[1] - 1)) * COLUMN_SPACING,
 				f32(STAIR_COUNT - 1 - row) * STAIR_RISE + 0.20,
 				(f32(row) - 0.5 * f32(STAIR_COUNT - 1)) * ROW_SPACING,
@@ -274,13 +274,13 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 			for part, part_index in PARTS
 			{
 				center := rotate_part_center(rotation, part.center);
-				pose := entasis.Rigid_Pose{
+				pose := physics.Rigid_Pose{
 					position={translation.x + center.x, translation.y + center.y, translation.z + center.z},
 					orientation=rotation,
 				};
-				velocity := entasis.velocity({0, 0, row == 0 ? 8 : 2});
-				owner.bodies[ragdoll_index * PART_COUNT + part_index], status = entasis.body_add(&owner.world,
-					entasis.body_dynamic(part_shapes[part_index], part_inertias[part_index], pose, velocity, entasis.body_activity(-1, 32)),
+				velocity := physics.velocity({0, 0, row == 0 ? 8 : 2});
+				owner.bodies[ragdoll_index * PART_COUNT + part_index], status = physics.body_add(&owner.world,
+					physics.body_dynamic(part_shapes[part_index], part_inertias[part_index], pose, velocity, physics.body_activity(-1, 32)),
 				);
 				if status != .Ok
 				{
@@ -295,12 +295,12 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 		{
 			parent := parts[link.parent].center;
 			child := parts[link.child].center;
-			joint := entasis.Ball_Socket{
+			joint := physics.Ball_Socket{
 				local_offset_a={link.anchor.x - parent.x, link.anchor.y - parent.y, link.anchor.z - parent.z},
 				local_offset_b={link.anchor.x - child.x, link.anchor.y - child.y, link.anchor.z - child.z},
-				spring_settings=entasis.spring_settings(30, 1),
+				spring_settings=physics.spring_settings(30, 1),
 			};
-			owner.joints[ragdoll_index * LINK_COUNT + link_index], status = entasis.constraint_add_2(&owner.world,
+			owner.joints[ragdoll_index * LINK_COUNT + link_index], status = physics.constraint_add_2(&owner.world,
 				owner.bodies[ragdoll_index * PART_COUNT + link.parent], owner.bodies[ragdoll_index * PART_COUNT + link.child], joint,
 			);
 			if status != .Ok
@@ -313,22 +313,22 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 }
 
 benchmark_owner_create :: proc(
-	owner: ^Benchmark_Owner, pool: ^entasis.Buffer_Pool, worker_count: int,
+	owner: ^Benchmark_Owner, pool: ^physics.Buffer_Pool, worker_count: int,
 ) -> Benchmark_Result
 {
 	allocation_error: runtime.Allocator_Error;
-	owner.bodies, allocation_error = make([]entasis.Body_Handle, DYNAMIC_BODY_COUNT);
+	owner.bodies, allocation_error = make([]physics.Body_Handle, DYNAMIC_BODY_COUNT);
 	if allocation_error != nil
 	{
 		return {status=.Allocation_Failed};
 	}
-	owner.joints, allocation_error = make([]entasis.Constraint_Handle, AUTHORED_CONSTRAINT_COUNT);
+	owner.joints, allocation_error = make([]physics.Constraint_Handle, AUTHORED_CONSTRAINT_COUNT);
 	if allocation_error != nil
 	{
 		return {status=.Allocation_Failed};
 	}
-	owner.narrow_policy = {material=entasis.contact_material(0.5, 2, entasis.spring_settings(30, 1))};
-	status := entasis.world_init_with_pool(&owner.world, benchmark_world_description(owner, worker_count), pool);
+	owner.narrow_policy = {material=physics.contact_material(0.5, 2, physics.spring_settings(30, 1))};
+	status := physics.world_init_with_pool(&owner.world, benchmark_world_description(owner, worker_count), pool);
 	if status != .Ok
 	{
 		return {status=.Creation_Failed, physics_status=status};
@@ -339,7 +339,7 @@ benchmark_owner_create :: proc(
 	{
 		return {status=.Fixture_Failed, physics_status=status};
 	}
-	stats, stats_status := entasis.world_stats(&owner.world);
+	stats, stats_status := physics.world_stats(&owner.world);
 	if stats_status != .Ok
 	{
 		return {status=.Fixture_Failed, physics_status=stats_status};
@@ -353,12 +353,12 @@ benchmark_owner_create :: proc(
 	return {status=.Ok};
 }
 
-benchmark_owner_destroy :: proc(owner: ^Benchmark_Owner) -> entasis.Status
+benchmark_owner_destroy :: proc(owner: ^Benchmark_Owner) -> physics.Status
 {
-	status := entasis.Status.Ok;
+	status := physics.Status.Ok;
 	if owner.state == .Ready
 	{
-		status = entasis.world_destroy(&owner.world);
+		status = physics.world_destroy(&owner.world);
 	}
 	delete(owner.joints);
 	delete(owner.bodies);
@@ -368,7 +368,7 @@ benchmark_owner_destroy :: proc(owner: ^Benchmark_Owner) -> entasis.Status
 
 benchmark_validate :: proc(owner: ^Benchmark_Owner, sample: ^Benchmark_Sample) -> Benchmark_Result
 {
-	stats, status := entasis.world_stats(&owner.world);
+	stats, status := physics.world_stats(&owner.world);
 	if status != .Ok
 	{
 		return {status=.Validation_Failed, physics_status=status};
@@ -381,7 +381,7 @@ benchmark_validate :: proc(owner: ^Benchmark_Owner, sample: ^Benchmark_Sample) -
 	}
 	for handle in owner.bodies
 	{
-		body, body_status := entasis.body_get(&owner.world, handle);
+		body, body_status := physics.body_get(&owner.world, handle);
 		if body_status != .Ok
 		{
 			return {status=.Validation_Failed, physics_status=body_status};
@@ -401,8 +401,8 @@ benchmark_validate :: proc(owner: ^Benchmark_Owner, sample: ^Benchmark_Sample) -
 	}
 	for handle in owner.joints
 	{
-		joint: entasis.Ball_Socket;
-		joint_status := entasis.constraint_get(&owner.world, handle, &joint);
+		joint: physics.Ball_Socket;
+		joint_status := physics.constraint_get(&owner.world, handle, &joint);
 		if joint_status != .Ok
 		{
 			return {status=.Validation_Failed, physics_status=joint_status};

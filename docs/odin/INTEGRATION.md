@@ -2,6 +2,26 @@
 
 On the simulation thread, apply gameplay changes, step the world, then read bodies and run queries. Copy the completed physics state into presentation or ECS storage before the next mutation. If the application launches its own query jobs, wait for them before modifying the world again
 
+## Source packages
+
+Bind `entasis` to the engine's `src` directory. The native API is `entasis:physics`, cooking is `entasis:cooking` and destruction is `entasis:destruction`. Each package owns its existing lifecycle and state. Cooking imports physics, destruction imports cooking and physics, and physics imports the internal simulation implementation
+
+The five foundation libraries have separate contracts:
+
+| Package | Responsibility | Engine dependencies |
+| --- | --- | --- |
+| `entasis:memory` | Physical buffers, pools and reusable IDs | None |
+| `entasis:collections` | Pooled containers and logical range allocation | Memory |
+| `entasis:math` | Scalar geometry math | Memory |
+| `entasis:threading` | Thread dispatch and task continuations | Collections and memory |
+| `entasis:internal/wide` | Wide math and CPU dispatch | Scalar math and memory |
+
+`entasis:internal/simulation` retains the shared body, solver, collision, tree, query and precision state. Its implementation uses the foundation libraries. The `internal` directory documents unsupported implementation access, Odin does not enforce directory privacy. Advanced callbacks and tests may import it directly. The scalar library declares `package entasis_math` because Odin's `-vet` rejects a duplicate `math` package identity alongside `core:math`. Its path remains `entasis:math`. Import it as `import math "entasis:math"`, and import `core:math` as `core_math` when both are needed
+
+World and query-context lifetime remain in `physics`. Shared query declarations, ray execution, sweeps, spatial queries and batch execution use responsibility files in that package. There is no umbrella re-export package or separate service owner for World operations
+
+The C runtime, cooking and shared marshaling packages live under `src/bindings/c`. Their source locations do not change C headers, exported symbols or library names. Native Odin source packages ship the nine native library roots and exclude the C binding implementation
+
 ## Keep one explicit physics owner
 
 Store the world and its integration state in one subsystem owned by the simulation thread:
@@ -40,7 +60,7 @@ Use a fixed physics duration even when render frame time varies:
 6. Reacquire direct views and copy or consume the current physics state
 7. Interpolate presentation state with the fixed-step alpha
 
-[`fixed_step_loop`](../../examples/headless/fixed_step_loop/main.odin) contains the accumulator example. Submit [continuous forces and targets](reference/BODIES-STATICS.md#optional-body-controls) for each physics step that should consume them. When gameplay needs to submit new inputs between catch-up steps, drive explicit `world_step` calls
+[`fixed_step_loop`](../../examples/api/fixed_step_loop/main.odin) contains the accumulator example. Submit [continuous forces and targets](reference/BODIES-STATICS.md#optional-body-controls) for each physics step that should consume them. When gameplay needs to submit new inputs between catch-up steps, drive explicit `world_step` calls
 
 Choose a fixed-step operation that delivers the event streams you use: [`trigger_stepper_update`](reference/COLLISION.md#fixed-step-updates-and-custom-timesteps), the [mixed part/contact operations](reference/COLLISION.md#mixed-event-delivery), or [`joint_break_stepper_update`](reference/CONSTRAINTS.md#combined-fixed-step-delivery). If event storage fills, consume only the entries reported as delivered, grow storage and retry with zero elapsed time as those guides describe. Do not advance physics again for a step that already completed
 
@@ -60,7 +80,7 @@ After stepping, use `active_body_view` to iterate active bodies or `body_get` to
 
 The included thread pool is the simplest multithreaded path. Set `description.threading.worker_count` before `world_init`
 
-Use `Dispatcher_Interface` when the application supplies worker threads. It must block until all worker callbacks complete and provide worker-exclusive pools. Follow the [dispatcher contract](reference/WORLD.md#threading-selection) and validate it with `dispatcher_interface_validate` before installing it. [`external_dispatcher`](../../examples/headless/external_dispatcher/main.odin) shows both a custom interface and the included thread pool adapter
+Use `Dispatcher_Interface` when the application supplies worker threads. It must block until all worker callbacks complete and provide worker-exclusive pools. Follow the [dispatcher contract](reference/WORLD.md#threading-selection) and validate it with `dispatcher_interface_validate` before installing it. [`external_dispatcher`](../../examples/api/external_dispatcher/main.odin) shows both a custom interface and the included thread pool adapter
 
 ## Callback ownership
 

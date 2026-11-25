@@ -74,5 +74,13 @@ int main(void)
     if (!entasis_shape_handle_is_valid((entasis_shape_handle_t){UINT32_C(0x80000000)}))
         return 17;
 
+    const entasis_solve_description_t solve = entasis_solve_description_default();
+    if (solve.velocity_iterations != INT32_C(1) || solve.substeps != INT32_C(4))
+        return 18;
+
+    const entasis_world_description_t world = entasis_world_description_default();
+    if (world.solve.velocity_iterations != solve.velocity_iterations || world.solve.substeps != solve.substeps)
+        return 19;
+
     return 0;
 }

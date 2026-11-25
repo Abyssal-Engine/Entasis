@@ -3,8 +3,8 @@ package spatial_query_batch
 import "core:fmt"
 import "core:os"
 import "core:time"
-import entasis "entasis:entasis"
-import trace "../spatial_query_trace"
+import physics "entasis:physics"
+import trace "entasis_tools:benchmark/fixtures/spatial_queries"
 
 main :: proc()
 {
@@ -16,14 +16,14 @@ main :: proc()
 		fmt.eprintfln("invalid ray benchmark arguments: %v", os.args);
 		os.exit(2);
 	}
-	pool: entasis.Buffer_Pool;
-	pool_status := entasis.buffer_pool_init(&pool, trace.POOL_MINIMUM_BLOCK_SIZE);
+	pool: physics.Buffer_Pool;
+	pool_status := physics.buffer_pool_init(&pool, trace.POOL_MINIMUM_BLOCK_SIZE);
 	if pool_status != .Ok
 	{
 		fmt.eprintfln("ray benchmark pool initialization failed: %v", pool_status);
 		os.exit(2);
 	}
-	defer entasis.buffer_pool_destroy(&pool);
+	defer physics.buffer_pool_destroy(&pool);
 	owner: trace.Benchmark_Owner;
 	owner_status := trace.benchmark_owner_create(&owner, &pool, args.worker_count, args.ray_pattern);
 	if owner_status != .Ok
@@ -32,13 +32,13 @@ main :: proc()
 		os.exit(2);
 	}
 	defer trace.benchmark_owner_destroy(&owner);
-	queries: []entasis.Query = make([]entasis.Query, trace.RAY_QUERY_COUNT);
+	queries: []physics.Query = make([]physics.Query, trace.RAY_QUERY_COUNT);
 	defer delete(queries);
-	results: []entasis.Query_Result = make([]entasis.Query_Result, len(queries));
+	results: []physics.Query_Result = make([]physics.Query_Result, len(queries));
 	defer delete(results);
 	for &query, index in queries
 	{
-		query = entasis.query_ray_closest(owner.ray_inputs[index].ray);
+		query = physics.query_ray_closest(owner.ray_inputs[index].ray);
 	}
 	job: Job = {owner=&owner, queries=queries, results=results, mode=.Validate};
 	hits, checksum, validation_status := execute(&job);
@@ -89,5 +89,5 @@ main :: proc()
 		fmt.fprintln(file, "worker_count,batch_size,ray_query_count,warmup_batches,measured_batches,ray_hit_count,ray_checksum,ray_elapsed_ms,case_status,precision,ray_pattern,query_execution,benchmark_parameters");
 	}
 	fmt.fprintfln(file, "%d,%d,%d,%d,%d,%d,%d,%.9f,ok,%s,%s,%s,workload=spatial_query_batch;region=prepared-post-join;execution=%s;ray-pattern=%s;warmup=%d;measured=%d", args.worker_count, BATCH_SIZE,
-		trace.RAY_QUERY_COUNT, args.warmup_batches, args.measured_batches, hits, checksum, f64(elapsed) / 1e6, entasis.PRECISION_NAME, trace.ray_pattern_name(args.ray_pattern), QUERY_EXECUTION, QUERY_EXECUTION, trace.ray_pattern_name(args.ray_pattern), args.warmup_batches, args.measured_batches);
+		trace.RAY_QUERY_COUNT, args.warmup_batches, args.measured_batches, hits, checksum, f64(elapsed) / 1e6, physics.PRECISION_NAME, trace.ray_pattern_name(args.ray_pattern), QUERY_EXECUTION, QUERY_EXECUTION, trace.ray_pattern_name(args.ray_pattern), args.warmup_batches, args.measured_batches);
 }

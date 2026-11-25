@@ -2,7 +2,7 @@ package awakening_duplicate_sets
 
 import "core:math"
 import "base:runtime"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 SET_COUNT :: 4;
 BODIES_PER_SET :: 256;
@@ -10,7 +10,7 @@ SLEEPING_BODY_COUNT :: SET_COUNT * BODIES_PER_SET;
 ACTIVE_BODY_COUNT :: SLEEPING_BODY_COUNT;
 TOTAL_BODY_COUNT :: SLEEPING_BODY_COUNT + ACTIVE_BODY_COUNT;
 EXPECTED_PAIR_COUNT :: SLEEPING_BODY_COUNT;
-MAXIMUM_WORKER_COUNT :: entasis.MAXIMUM_WORKER_COUNT;
+MAXIMUM_WORKER_COUNT :: physics.MAXIMUM_WORKER_COUNT;
 WORKER_POOL_BLOCK_SIZE :: 65536;
 PINNED_FALLBACK_BATCH_INDEX :: 64;
 TIMESTEP_DURATION :: f32(1.0 / 60.0);
@@ -36,15 +36,15 @@ Owner_State :: enum u8
 
 Owner :: struct
 {
-	world: entasis.World,
+	world: physics.World,
 	state: Owner_State,
-	bodies: []entasis.Body_Handle,
+	bodies: []physics.Body_Handle,
 }
 
 Run_Result :: struct
 {
 	status:                  Case_Status,
-	physics_status:          entasis.Status,
+	physics_status:          physics.Status,
 	active_body_count:       int,
 	inactive_set_count:      int,
 	pair_count:              int,
@@ -52,9 +52,9 @@ Run_Result :: struct
 	elapsed_ms:              f64,
 }
 
-world_description :: proc(worker_count: int) -> entasis.World_Description
+world_description :: proc(worker_count: int) -> physics.World_Description
 {
-	description := entasis.world_description_default();
+	description := physics.world_description_default();
 	description.gravity = {};
 	description.damping = {};
 	description.capacity = {
@@ -83,7 +83,7 @@ world_description :: proc(worker_count: int) -> entasis.World_Description
 	return description;
 }
 
-body_position :: proc "contextless" (set_index, body_index: int) -> entasis.Vector3
+body_position :: proc "contextless" (set_index, body_index: int) -> physics.Vector3
 {
 	return {
 		f32(set_index) * 80 + f32(body_index % 16) * 2,
@@ -98,23 +98,23 @@ build_fixture :: proc(owner: ^Owner) -> Case_Status
 	{
 		return .Invalid_Argument;
 	}
-	box := entasis.box_half_extents(0.45, 0.45, 0.45);
-	shape, shape_status := entasis.shape_add(&owner.world, box);
+	box := physics.box_half_extents(0.45, 0.45, 0.45);
+	shape, shape_status := physics.shape_add(&owner.world, box);
 	if shape_status != .Ok
 	{
 		return .Fixture_Failed;
 	}
-	inertia, inertia_status := entasis.shape_inertia(box, 1);
+	inertia, inertia_status := physics.shape_inertia(box, 1);
 	if inertia_status != .Ok
 	{
 		return .Fixture_Failed;
 	}
-	description := entasis.body_dynamic(
+	description := physics.body_dynamic(
 		shape,
 		inertia,
-		entasis.pose(),
+		physics.pose(),
 		{},
-		entasis.body_activity(-1, 255),
+		physics.body_activity(-1, 255),
 	);
 	description.collidable.maximum_speculative_margin = f32(math.F32_MAX);
 
@@ -123,7 +123,7 @@ build_fixture :: proc(owner: ^Owner) -> Case_Status
 		for body_index in 0 ..< BODIES_PER_SET
 		{
 			description.pose.position = body_position(set_index, body_index);
-			handle, status := entasis.body_add(&owner.world, description);
+			handle, status := physics.body_add(&owner.world, description);
 			if status != .Ok
 			{
 				return .Fixture_Failed;
@@ -136,7 +136,7 @@ build_fixture :: proc(owner: ^Owner) -> Case_Status
 		for body_index in 0 ..< BODIES_PER_SET
 		{
 			description.pose.position = body_position(set_index, body_index);
-			handle, status := entasis.body_add(&owner.world, description);
+			handle, status := physics.body_add(&owner.world, description);
 			if status != .Ok
 			{
 				return .Fixture_Failed;
@@ -148,13 +148,13 @@ build_fixture :: proc(owner: ^Owner) -> Case_Status
 	{
 		first := set_index * BODIES_PER_SET;
 		last := first + BODIES_PER_SET;
-		status := entasis.bodies_sleep_group(&owner.world, owner.bodies[first:last]);
+		status := physics.bodies_sleep_group(&owner.world, owner.bodies[first:last]);
 		if status != .Ok
 		{
 			return .Fixture_Failed;
 		}
 	}
-	stats, stats_status := entasis.world_stats(&owner.world);
+	stats, stats_status := physics.world_stats(&owner.world);
 	if stats_status != .Ok || stats.active_bodies != ACTIVE_BODY_COUNT ||
 		stats.sleeping_bodies != SLEEPING_BODY_COUNT || stats.sleeping_islands != SET_COUNT
 	{
@@ -165,16 +165,16 @@ build_fixture :: proc(owner: ^Owner) -> Case_Status
 
 owner_create :: proc(
 	owner: ^Owner,
-	pool: ^entasis.Buffer_Pool,
+	pool: ^physics.Buffer_Pool,
 	worker_count: int,
-) -> (Case_Status, entasis.Status)
+) -> (Case_Status, physics.Status)
 {
 	if owner == nil || pool == nil || owner.state != .Empty || worker_count <= 0 ||
 		worker_count > MAXIMUM_WORKER_COUNT
 	{
 		return .Invalid_Argument, .Invalid_Argument;
 	}
-	status := entasis.world_init_with_pool(
+	status := physics.world_init_with_pool(
 		&owner.world,
 		world_description(worker_count),
 		pool,
@@ -185,7 +185,7 @@ owner_create :: proc(
 	}
 	owner.state = .Ready;
 	allocation_error: runtime.Allocator_Error;
-	owner.bodies, allocation_error = make([]entasis.Body_Handle, TOTAL_BODY_COUNT);
+	owner.bodies, allocation_error = make([]physics.Body_Handle, TOTAL_BODY_COUNT);
 	if allocation_error != nil
 	{
 		owner_destroy(owner);
@@ -205,13 +205,13 @@ finite_f32_status :: proc "contextless" (value: f32) -> Case_Status
 	return .Ok if transmute(u32)value & 0x7f80_0000 != 0x7f80_0000 else .Validation_Failed;
 }
 
-owner_step :: #force_inline proc(owner: ^Owner) -> entasis.Status
+owner_step :: #force_inline proc(owner: ^Owner) -> physics.Status
 {
 	if owner == nil || owner.state != .Ready
 	{
 		return .Invalid_Argument;
 	}
-	return entasis.world_step(&owner.world, TIMESTEP_DURATION);
+	return physics.world_step(&owner.world, TIMESTEP_DURATION);
 }
 
 owner_validate :: proc(owner: ^Owner) -> Run_Result
@@ -220,12 +220,12 @@ owner_validate :: proc(owner: ^Owner) -> Run_Result
 	{
 		return {status=.Invalid_Argument, physics_status=.Invalid_Argument};
 	}
-	stats, stats_status := entasis.world_stats(&owner.world);
+	stats, stats_status := physics.world_stats(&owner.world);
 	if stats_status != .Ok
 	{
 		return {status=.Validation_Failed, physics_status=stats_status};
 	}
-	view, view_status := entasis.active_body_view(&owner.world);
+	view, view_status := physics.active_body_view(&owner.world);
 	if view_status != .Ok
 	{
 		return {status=.Validation_Failed, physics_status=view_status};
@@ -264,7 +264,7 @@ owner_destroy :: proc(owner: ^Owner) -> Case_Status
 	{
 		return .Invalid_Argument;
 	}
-	status := entasis.world_destroy(&owner.world);
+	status := physics.world_destroy(&owner.world);
 	delete(owner.bodies);
 	owner^ = {state=.Released};
 	if status != .Ok

@@ -1,11 +1,13 @@
 package custom_extensions
 
+import wide "entasis:internal/wide"
+
+import extension_fixtures "entasis_tools:physics/extension_fixtures"
+
 import "core:fmt"
 import "core:simd"
-import e "entasis:entasis"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
+import physics "entasis:physics"
+import simulation "entasis:internal/simulation"
 
 BODY_COUNT :: 1024;
 WARMUP_STEPS :: 30;
@@ -19,7 +21,7 @@ Description :: struct
 
 Prestep :: struct
 {
-	target: e.F32x8,
+	target: physics.F32x8,
 }
 
 Result :: struct
@@ -30,18 +32,18 @@ Result :: struct
 
 Owner :: struct
 {
-	world: e.World,
-	description: e.World_Description,
-	shape: e.Shape_Handle,
-	shape_value: support.Custom_Sphere,
-	bodies: [BODY_COUNT]e.Body_Handle,
-	constraints: [BODY_COUNT * 3]e.Constraint_Handle,
+	world: physics.World,
+	description: physics.World_Description,
+	shape: physics.Shape_Handle,
+	shape_value: extension_fixtures.Custom_Sphere,
+	bodies: [BODY_COUNT]physics.Body_Handle,
+	constraints: [BODY_COUNT * 3]physics.Constraint_Handle,
 	constraint_count: int,
-	pose: e.Uniform_Gravity_Policy,
-	material: e.Default_Narrow_Policy,
+	pose: physics.Uniform_Gravity_Policy,
+	material: physics.Default_Narrow_Policy,
 }
 
-validate_description :: proc "contextless" (_: i32, raw: rawptr) -> e.Status
+validate_description :: proc "contextless" (_: i32, raw: rawptr) -> physics.Status
 {
 	if raw == nil
 	{
@@ -58,123 +60,123 @@ validate_description :: proc "contextless" (_: i32, raw: rawptr) -> e.Status
 // distinct native procedure addresses deliberately select the existing custom
 // pose/material path, not the engine's recognized built-in specializations
 custom_integrate :: proc "contextless" (
-	ctx: rawptr, indices: util.I32x8, position: util.Vector3_Wide,
-	orientation: util.Quaternion_Wide, inertia: physics.Body_Inertia_Wide,
-	mask: util.I32x8, worker: int, dt: util.F32x8, velocity: ^physics.Body_Velocity_Wide,
+	ctx: rawptr, indices: wide.I32x8, position: wide.Vector3_Wide,
+	orientation: wide.Quaternion_Wide, inertia: simulation.Body_Inertia_Wide,
+	mask: wide.I32x8, worker: int, dt: wide.F32x8, velocity: ^simulation.Body_Velocity_Wide,
 )
 {
-	physics.pose_integrator_default_velocity(ctx, indices, position, orientation, inertia, mask, worker, dt, velocity);
+	simulation.pose_integrator_default_velocity(ctx, indices, position, orientation, inertia, mask, worker, dt, velocity);
 }
 
 custom_material :: proc "contextless" (
-	ctx: rawptr, _: int, a, b: e.Collidable_Reference,
-	manifold: ^e.Manifold_Result, material: ^e.Contact_Material,
-) -> e.Collision_Testing_State
+	ctx: rawptr, _: int, a, b: physics.Collidable_Reference,
+	manifold: ^physics.Manifold_Result, material: ^physics.Contact_Material,
+) -> physics.Collision_Testing_State
 {
 	_, _, _ = a, b, manifold;
-	material^ = (^e.Default_Narrow_Policy)(ctx).material;
+	material^ = (^physics.Default_Narrow_Policy)(ctx).material;
 	return .Allow;
 }
 
 Impulses2 :: struct
 {
-	values: [2]e.F32x8,
+	values: [2]physics.F32x8,
 }
 
 kernel2 :: proc "contextless" (
-	prestep_raw: rawptr, bodies: ^[4]e.Constraint_Kernel_Body_Wide,
-	_: f32, _: f32, impulses_raw: rawptr, mask: e.I32x8, phase: e.Constraint_Kernel_Phase,
+	prestep_raw: rawptr, bodies: ^[4]physics.Constraint_Kernel_Body_Wide,
+	_: f32, _: f32, impulses_raw: rawptr, mask: physics.I32x8, phase: physics.Constraint_Kernel_Phase,
 )
 {
 	prestep: ^Prestep = (^Prestep)(prestep_raw);
 	impulses: ^Impulses2 = (^Impulses2)(impulses_raw);
 	for index in 0..<2
 	{
-		body: ^e.Constraint_Kernel_Body_Wide = &bodies[index];
+		body: ^physics.Constraint_Kernel_Body_Wide = &bodies[index];
 		if phase == .Warmstart
 		{
-			v: e.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
-			body.linear_velocity.x = util.wide_select_f32(mask, v, body.linear_velocity.x);
+			v: physics.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
+			body.linear_velocity.x = wide.wide_select_f32(mask, v, body.linear_velocity.x);
 		}
 		else if phase == .Solve
 		{
-			dv: e.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
+			dv: physics.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
 			// inactive lanes must not produce 0/0, even though their outputs are masked
-			inverse_mass: e.F32x8 = util.wide_select_f32(mask, body.inverse_mass, e.F32x8(1));
-			di: e.F32x8 = simd.div(dv, inverse_mass);
-			body.linear_velocity.x = util.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
-			impulses.values[index] = util.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
+			inverse_mass: physics.F32x8 = wide.wide_select_f32(mask, body.inverse_mass, physics.F32x8(1));
+			di: physics.F32x8 = simd.div(dv, inverse_mass);
+			body.linear_velocity.x = wide.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
+			impulses.values[index] = wide.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
 		}
 	}
 }
 
 Impulses3 :: struct
 {
-	values: [3]e.F32x8,
+	values: [3]physics.F32x8,
 }
 
 kernel3 :: proc "contextless" (
-	prestep_raw: rawptr, bodies: ^[4]e.Constraint_Kernel_Body_Wide,
-	_: f32, _: f32, impulses_raw: rawptr, mask: e.I32x8, phase: e.Constraint_Kernel_Phase,
+	prestep_raw: rawptr, bodies: ^[4]physics.Constraint_Kernel_Body_Wide,
+	_: f32, _: f32, impulses_raw: rawptr, mask: physics.I32x8, phase: physics.Constraint_Kernel_Phase,
 )
 {
 	prestep: ^Prestep = (^Prestep)(prestep_raw);
 	impulses: ^Impulses3 = (^Impulses3)(impulses_raw);
 	for index in 0..<3
 	{
-		body: ^e.Constraint_Kernel_Body_Wide = &bodies[index];
+		body: ^physics.Constraint_Kernel_Body_Wide = &bodies[index];
 		if phase == .Warmstart
 		{
-			v: e.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
-			body.linear_velocity.x = util.wide_select_f32(mask, v, body.linear_velocity.x);
+			v: physics.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
+			body.linear_velocity.x = wide.wide_select_f32(mask, v, body.linear_velocity.x);
 		}
 		else if phase == .Solve
 		{
-			dv: e.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
+			dv: physics.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
 			// inactive lanes must not produce 0/0, even though their outputs are masked
-			inverse_mass: e.F32x8 = util.wide_select_f32(mask, body.inverse_mass, e.F32x8(1));
-			di: e.F32x8 = simd.div(dv, inverse_mass);
-			body.linear_velocity.x = util.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
-			impulses.values[index] = util.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
+			inverse_mass: physics.F32x8 = wide.wide_select_f32(mask, body.inverse_mass, physics.F32x8(1));
+			di: physics.F32x8 = simd.div(dv, inverse_mass);
+			body.linear_velocity.x = wide.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
+			impulses.values[index] = wide.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
 		}
 	}
 }
 
 Impulses4 :: struct
 {
-	values: [4]e.F32x8,
+	values: [4]physics.F32x8,
 }
 
 kernel4 :: proc "contextless" (
-	prestep_raw: rawptr, bodies: ^[4]e.Constraint_Kernel_Body_Wide,
-	_: f32, _: f32, impulses_raw: rawptr, mask: e.I32x8, phase: e.Constraint_Kernel_Phase,
+	prestep_raw: rawptr, bodies: ^[4]physics.Constraint_Kernel_Body_Wide,
+	_: f32, _: f32, impulses_raw: rawptr, mask: physics.I32x8, phase: physics.Constraint_Kernel_Phase,
 )
 {
 	prestep: ^Prestep = (^Prestep)(prestep_raw);
 	impulses: ^Impulses4 = (^Impulses4)(impulses_raw);
 	for index in 0..<4
 	{
-		body: ^e.Constraint_Kernel_Body_Wide = &bodies[index];
+		body: ^physics.Constraint_Kernel_Body_Wide = &bodies[index];
 		if phase == .Warmstart
 		{
-			v: e.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
-			body.linear_velocity.x = util.wide_select_f32(mask, v, body.linear_velocity.x);
+			v: physics.F32x8 = simd.add(body.linear_velocity.x, simd.mul(impulses.values[index], body.inverse_mass));
+			body.linear_velocity.x = wide.wide_select_f32(mask, v, body.linear_velocity.x);
 		}
 		else if phase == .Solve
 		{
-			dv: e.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
+			dv: physics.F32x8 = simd.sub(prestep.target, body.linear_velocity.x);
 			// inactive lanes must not produce 0/0, even though their outputs are masked
-			inverse_mass: e.F32x8 = util.wide_select_f32(mask, body.inverse_mass, e.F32x8(1));
-			di: e.F32x8 = simd.div(dv, inverse_mass);
-			body.linear_velocity.x = util.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
-			impulses.values[index] = util.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
+			inverse_mass: physics.F32x8 = wide.wide_select_f32(mask, body.inverse_mass, physics.F32x8(1));
+			di: physics.F32x8 = simd.div(dv, inverse_mass);
+			body.linear_velocity.x = wide.wide_select_f32(mask, simd.add(body.linear_velocity.x, simd.mul(di, inverse_mass)), body.linear_velocity.x);
+			impulses.values[index] = wide.wide_select_f32(mask, simd.add(impulses.values[index], di), impulses.values[index]);
 		}
 	}
 }
 
-owner_init :: proc(owner: ^Owner, workers, mode: int) -> e.Status
+owner_init :: proc(owner: ^Owner, workers, mode: int) -> physics.Status
 {
-	desc: e.World_Description = e.world_description_default();
+	desc: physics.World_Description = physics.world_description_default();
 	desc.threading.worker_count = i32(workers);
 	desc.capacity.bodies = BODY_COUNT;
 	desc.capacity.constraints = BODY_COUNT * 4;
@@ -185,67 +187,67 @@ owner_init :: proc(owner: ^Owner, workers, mode: int) -> e.Status
 	{
 		desc.solve.fallback_batch_threshold = 1;
 	}
-	owner.pose = e.Uniform_Gravity_Policy{gravity={0, -2, 0}, linear_damping=0, angular_damping=0};
-	desc.pose_callbacks = e.pose_policy_uniform(&owner.pose);
+	owner.pose = physics.Uniform_Gravity_Policy{gravity={0, -2, 0}, linear_damping=0, angular_damping=0};
+	desc.pose_callbacks = physics.pose_policy_uniform(&owner.pose);
 	desc.pose_callbacks.integrate_velocity = custom_integrate;
-	owner.material.material = e.contact_material(0, 2, e.spring_settings(30, 1));
-	desc.narrow_callbacks = e.narrow_policy_default(&owner.material);
+	owner.material.material = physics.contact_material(0, 2, physics.spring_settings(30, 1));
+	desc.narrow_callbacks = physics.narrow_policy_default(&owner.material);
 	desc.narrow_callbacks.configure = custom_material;
 	owner.description = desc;
-	if failure: e.Status = e.world_init(&owner.world, desc); failure != .Ok
+	if failure: physics.Status = physics.world_init(&owner.world, desc); failure != .Ok
 	{
 		return failure;
 	}
-	shape_id: e.Shape_Type_ID;
-	registration_status: e.Status;
-	shape_id, registration_status = support.extension_register_sphere(&owner.world);
+	shape_id: physics.Shape_Type_ID;
+	registration_status: physics.Status;
+	shape_id, registration_status = extension_fixtures.extension_register_sphere(&owner.world);
 	if registration_status != .Ok
 	{
 		return registration_status;
 	}
-	value: support.Custom_Sphere = support.Custom_Sphere{radius=0.5};
-	shape: e.Shape_Handle;
-	status: e.Status;
-	shape, status = e.custom_shape_add(&owner.world, shape_id, &value);
+	value: extension_fixtures.Custom_Sphere = extension_fixtures.Custom_Sphere{radius=0.5};
+	shape: physics.Shape_Handle;
+	status: physics.Status;
+	shape, status = physics.custom_shape_add(&owner.world, shape_id, &value);
 	if status != .Ok
 	{
 		return status;
 	}
 	owner.shape, owner.shape_value = shape, value;
-	floor: e.Shape_Handle;
-	floor_status: e.Status;
-	floor, floor_status = e.shape_add(&owner.world, e.box(128, 2, 128));
+	floor: physics.Shape_Handle;
+	floor_status: physics.Status;
+	floor, floor_status = physics.shape_add(&owner.world, physics.box(128, 2, 128));
 	if floor_status != .Ok
 	{
 		return floor_status;
 	}
-	_, status = e.static_add(&owner.world, e.static_body(floor, e.pose({0, -1, 0})), .None);
+	_, status = physics.static_add(&owner.world, physics.static_body(floor, physics.pose({0, -1, 0})), .None);
 	if status != .Ok
 	{
 		return status;
 	}
-	inertia: e.Body_Inertia;
-	inertia_status: e.Status;
-	inertia, inertia_status = e.shape_inertia(e.sphere(0.5), 1);
+	inertia: physics.Body_Inertia;
+	inertia_status: physics.Status;
+	inertia, inertia_status = physics.shape_inertia(physics.sphere(0.5), 1);
 	if inertia_status != .Ok
 	{
 		return inertia_status;
 	}
 	for index in 0..<BODY_COUNT
 	{
-		body: e.Body_Handle;
-		add_status: e.Status;
-		body, add_status = e.body_add(&owner.world, e.body_dynamic(shape, inertia,
-				e.pose({f32(index % 32) * 2 - 32, 0.5, f32(index / 32) * 2 - 32}), {}, e.body_activity(-1, 255)));
+		body: physics.Body_Handle;
+		add_status: physics.Status;
+		body, add_status = physics.body_add(&owner.world, physics.body_dynamic(shape, inertia,
+				physics.pose({f32(index % 32) * 2 - 32, 0.5, f32(index / 32) * 2 - 32}), {}, physics.body_activity(-1, 255)));
 		if add_status != .Ok
 		{
 			return add_status;
 		}
 		owner.bodies[index] = body;
 	}
-	type_id: e.Constraint_Type_ID;
-	next_status: e.Status;
-	type_id, next_status = e.custom_constraint_next_type_id(&owner.world);
+	type_id: physics.Constraint_Type_ID;
+	next_status: physics.Status;
+	type_id, next_status = physics.custom_constraint_next_type_id(&owner.world);
 	if next_status != .Ok
 	{
 		return next_status;
@@ -255,20 +257,20 @@ owner_init :: proc(owner: ^Owner, workers, mode: int) -> e.Status
 	{
 		arity = 1;
 	}
-	access: [4]e.Body_Access_Mask;
+	access: [4]physics.Body_Access_Mask;
 	for i in 0..<arity
 	{
-		access[i] = e.BODY_ACCESS_NO_POSE;
+		access[i] = physics.BODY_ACCESS_NO_POSE;
 	}
-	registration: e.Custom_Constraint_Registration;
+	registration: physics.Custom_Constraint_Registration;
 	switch arity
 	{
-		case 1: registration = e.custom_constraint_registration(Description, support.Velocity_Target_Prestep, support.Velocity_Target_Impulses, type_id, 1, access, access, validate_description, support.velocity_target_kernel);
-		case 2: registration = e.custom_constraint_registration(Description, Prestep, Impulses2, type_id, 2, access, access, validate_description, kernel2);
-		case 3: registration = e.custom_constraint_registration(Description, Prestep, Impulses3, type_id, 3, access, access, validate_description, kernel3);
-		case 4: registration = e.custom_constraint_registration(Description, Prestep, Impulses4, type_id, 4, access, access, validate_description, kernel4);
+		case 1: registration = physics.custom_constraint_registration(Description, extension_fixtures.Velocity_Target_Prestep, extension_fixtures.Velocity_Target_Impulses, type_id, 1, access, access, validate_description, extension_fixtures.velocity_target_kernel);
+		case 2: registration = physics.custom_constraint_registration(Description, Prestep, Impulses2, type_id, 2, access, access, validate_description, kernel2);
+		case 3: registration = physics.custom_constraint_registration(Description, Prestep, Impulses3, type_id, 3, access, access, validate_description, kernel3);
+		case 4: registration = physics.custom_constraint_registration(Description, Prestep, Impulses4, type_id, 4, access, access, validate_description, kernel4);
 	}
-	if failure: e.Status = e.custom_constraint_register(&owner.world, registration); failure != .Ok
+	if failure: physics.Status = physics.custom_constraint_register(&owner.world, registration); failure != .Ok
 	{
 		return failure;
 	}
@@ -283,9 +285,9 @@ owner_init :: proc(owner: ^Owner, workers, mode: int) -> e.Status
 		{
 			target: Description = Description{target=1};
 			first: int = min(group * arity, BODY_COUNT - arity);
-			handle: e.Constraint_Handle;
-			add_status: e.Status;
-			handle, add_status = e.custom_constraint_add_typed(&owner.world, owner.bodies[first:first+arity], type_id, &target);
+			handle: physics.Constraint_Handle;
+			add_status: physics.Status;
+			handle, add_status = physics.custom_constraint_add_typed(&owner.world, owner.bodies[first:first+arity], type_id, &target);
 			if add_status != .Ok
 			{
 				return add_status;
@@ -297,11 +299,11 @@ owner_init :: proc(owner: ^Owner, workers, mode: int) -> e.Status
 	return .Ok;
 }
 
-validate_owner :: proc(owner: ^Owner, mode: int) -> (Result, e.Status)
+validate_owner :: proc(owner: ^Owner, mode: int) -> (Result, physics.Status)
 {
-	stats: e.World_Stats;
-	status: e.Status;
-	stats, status = e.world_stats(&owner.world);
+	stats: physics.World_Stats;
+	status: physics.Status;
+	stats, status = physics.world_stats(&owner.world);
 	if status != .Ok
 	{
 		return {}, status;
@@ -318,9 +320,9 @@ validate_owner :: proc(owner: ^Owner, mode: int) -> (Result, e.Status)
 	}
 	for handle, index in owner.bodies
 	{
-		state: e.Body_State;
-		get_status: e.Status;
-		state, get_status = e.body_get(&owner.world, handle);
+		state: physics.Body_State;
+		get_status: physics.Status;
+		state, get_status = physics.body_get(&owner.world, handle);
 		if get_status != .Ok
 		{
 			return {}, get_status;
@@ -335,18 +337,18 @@ validate_owner :: proc(owner: ^Owner, mode: int) -> (Result, e.Status)
 		}
 	}
 	fallback: int = 0;
-	simulation: ^physics.Simulation;
-	borrow_status: e.Status;
-	simulation, borrow_status = e.world_borrow_simulation(&owner.world);
+	simulation_value: ^simulation.Simulation;
+	borrow_status: physics.Status;
+	simulation_value, borrow_status = physics.world_borrow_simulation(&owner.world);
 	if borrow_status != .Ok
 	{
 		return {}, borrow_status;
 	}
 	for handle in owner.constraints[:owner.constraint_count]
 	{
-		info: e.Constraint_Info;
-		inspect_status: e.Status;
-		info, inspect_status = e.constraint_inspect(&owner.world, handle);
+		info: physics.Constraint_Info;
+		inspect_status: physics.Status;
+		info, inspect_status = physics.constraint_inspect(&owner.world, handle);
 		if inspect_status != .Ok
 		{
 			return {}, inspect_status;
@@ -355,7 +357,7 @@ validate_owner :: proc(owner: ^Owner, mode: int) -> (Result, e.Status)
 		{
 			return {}, .Invalid_Argument;
 		}
-		location: physics.Constraint_Location = simulation.solver.handle_to_constraint.memory[handle.value];
+		location: simulation.Constraint_Location = simulation_value.solver.handle_to_constraint.memory[handle.value];
 		if mode == 4 && location.batch_index == 1
 		{
 			fallback += 1;

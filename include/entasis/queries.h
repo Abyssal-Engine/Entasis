@@ -34,7 +34,7 @@ typedef entasis_bool_t (ENTASIS_CALL *entasis_query_child_filter_proc_t)(void * 
 struct entasis_sweep_settings_t {
     /* minimum sweep time progression accepted per refinement step */
     float minimum_progression;
-    /* distance threshold used to stop sweep refinement */
+    /* maximum sweep-time interval width used to stop refinement, compatible with velocity units (seconds for velocity per second) */
     float convergence_threshold;
     /* maximum sweep refinement iterations */
     int32_t maximum_iteration_count;
@@ -673,13 +673,13 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_ray_cast_all(entasis_world_t *
 /**
  * reports whether a shape sweep hits any accepted collidable
  *
- * allocation: none
+ * the hit collector uses stack storage. traversal may request or grow pooled scratch, and caller callbacks may allocate
  *
  * @param world target world
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param out_hit receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE
@@ -698,7 +698,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_sweep_any(entasis_world_t * wo
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param out_hit receives the sweep hit
@@ -717,7 +717,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_sweep_closest(entasis_world_t 
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param hits caller-owned sweep hit output array
@@ -814,7 +814,7 @@ ENTASIS_API entasis_query_t ENTASIS_CALL entasis_query_ray_all(entasis_ray_t ray
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  *
@@ -1010,7 +1010,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_ray_cast_all(ent
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param out_hit receives ENTASIS_TRUE when an accepted hit exists, otherwise ENTASIS_FALSE
@@ -1029,7 +1029,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_sweep_any(entasi
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param out_hit receives the sweep hit
@@ -1048,7 +1048,7 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_query_context_sweep_closest(en
  * @param shape registered shape handle
  * @param pose rigid pose
  * @param velocity linear and angular velocity
- * @param maximum_t maximum ray parameter
+ * @param maximum_t maximum sweep time parameter t, compatible with velocity units (seconds for velocity per second)
  * @param filter query filter applied to candidates
  * @param settings sweep convergence and iteration settings
  * @param hits caller-owned sweep hit output array

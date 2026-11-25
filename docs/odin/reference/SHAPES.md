@@ -73,7 +73,7 @@ A normal compound scans its children directly. A big compound stores a bounds tr
 
 Building a registered compound retains its child shapes. Remove the compound before removing a referenced child, or use `shape_remove_recursive` when recursive removal matches application ownership
 
-[`compounds`](../../../examples/headless/compounds/main.odin) shows both compound forms
+[`compounds`](../../../examples/api/compounds/main.odin) shows both compound forms
 
 ### Compound hierarchies
 
@@ -89,7 +89,9 @@ Assign sensor behavior to a body or static instance through [mixed solid and tri
 
 Runtime hull paths accept point clouds and build immutable topology before registration
 
-For asset pipelines, follow the [cook/import flow](../COOKING.md#convex-hull-flow). [`convex_hulls`](../../../examples/headless/convex_hulls/main.odin) applies it to a dynamic body
+`convex_hull_get_face_plane(hull, face)` reads the outward normal and signed plane offset in the hull's local coordinates. Pass a face index in `0..<hull.face_start_indices.length`
+
+For asset pipelines, follow the [cook/import flow](../COOKING.md#convex-hull-flow). [`convex_hulls`](../../../examples/api/convex_hulls/main.odin) applies it to a dynamic body
 
 ## Meshes
 
@@ -99,6 +101,8 @@ Collision, queries and sensors use those triangle surfaces, including for closed
 
 Use the cooking package for prepared import. `shape_import_mesh` is the runtime import boundary for compatible prepared data
 
+`MESH_CLOSED_MINIMUM_VOLUME` gives the closed-mesh volume floor in cubic local units. Compare the absolute volume against it before cooking a closed proxy
+
 Mass helpers distinguish closed-solid and open triangle-soup assumptions:
 
 - `mesh_closed_center_of_mass`
@@ -106,7 +110,7 @@ Mass helpers distinguish closed-solid and open triangle-soup assumptions:
 - `mesh_closed_inertia`
 - `mesh_open_inertia`
 
-[`meshes`](../../../examples/headless/meshes/main.odin) shows cooking, import, static registration, ray queries, and dynamic interaction
+[`meshes`](../../../examples/api/meshes/main.odin) shows cooking, import, static registration, ray queries, and dynamic interaction
 
 ## Cooked imports
 
@@ -136,7 +140,7 @@ Register every required collision pair and sweep route before creating live cont
 
 Custom callbacks define bounds, inertia, ray, support mapping, and disposal behavior. The world owns a successfully registered custom shape instance until removal or world destruction
 
-[`custom_shape`](../../../examples/headless/custom_shape/main.odin) implements one custom convex shape and its collision route
+[`custom_shape`](../../../examples/api/custom_shape/main.odin) implements one custom convex shape and its collision route
 
 ## Contextual shape callbacks
 

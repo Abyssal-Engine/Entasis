@@ -1,10 +1,13 @@
 package large_world_precision
 
+@(require)
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:strings"
 import "core:testing"
-@(require) import support "../benchmark_support"
-@(require) import entasis "entasis:entasis"
+@(require)
+import physics "entasis:physics"
 
 @(test)
 sampling_arguments_require_known_unique_mode :: proc(t: ^testing.T)
@@ -74,7 +77,7 @@ sampling_csv_does_not_invent_frame_or_maintenance_latencies :: proc(t: ^testing.
 @(test)
 precision_parameters_report_actual_distributed_solver_options :: proc(t: ^testing.T)
 {
-	options: support.Options = distributed_options(1, "unused.csv", .Distributed);
+	options: workload.Options = distributed_options(1, "unused.csv", .Distributed);
 	buffer: [4096]byte;
 	parameters: string;
 	admission: Precision_Admission;
@@ -95,18 +98,18 @@ when PRECISION_CANDIDATE == "origin" || PRECISION_NATIVE_GLOBAL
 	{
 		for precision_case in ([2]Precision_Case{.Holdout_Small, .Holdout_Mixed})
 		{
-			pool: entasis.Buffer_Pool;
-			testing.expect_value(t, entasis.buffer_pool_init(&pool), entasis.Status.Ok);
+			pool: physics.Buffer_Pool;
+			testing.expect_value(t, physics.buffer_pool_init(&pool), physics.Status.Ok);
 			owner: Benchmark_Owner;
 			options := precision_options(1, "unused.csv", precision_case);
 			result := benchmark_owner_create(&owner, &pool, options, precision_case);
-			testing.expect_value(t, result.status, support.Case_Status.Ok);
+			testing.expect_value(t, result.status, workload.Case_Status.Ok);
 			testing.expect_value(t, len(owner.bodies), 1_000);
 			testing.expect_value(t, owner.frame.origin.x, f64(1_000_000));
 			testing.expect_value(t, owner.options.grid, [3]int{10, 10, 10});
 			testing.expect_value(t, owner.registered_shapes, 8 if precision_case == .Holdout_Mixed else 4);
-			testing.expect_value(t, benchmark_owner_destroy(&owner), entasis.Status.Ok);
-			testing.expect_value(t, entasis.buffer_pool_destroy(&pool), entasis.Status.Ok);
+			testing.expect_value(t, benchmark_owner_destroy(&owner), physics.Status.Ok);
+			testing.expect_value(t, physics.buffer_pool_destroy(&pool), physics.Status.Ok);
 		}
 	}
 

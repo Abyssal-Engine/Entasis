@@ -1,15 +1,16 @@
 package phase6_simulation_codegen
 
+import memory "entasis:memory"
+
 import "base:intrinsics"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 @(export, enable_target_feature="avx")
 phase6_integration_flag_merge_256_kernel :: proc "c" (target, source: [^]u8)
 {
-	target_buffer := util.Buffer(u8){memory=target, length=64, id=-1};
-	source_buffer := util.Buffer(u8){memory=source, length=64, id=-1};
-	if physics.solver_merge_integration_flags_256(&target_buffer, &source_buffer, 64) != .Ok
+	target_buffer := memory.Buffer(u8){memory=target, length=64, id=-1};
+	source_buffer := memory.Buffer(u8){memory=source, length=64, id=-1};
+	if simulation.solver_merge_integration_flags_256(&target_buffer, &source_buffer, 64) != .Ok
 	{
 		intrinsics.trap();
 	}
@@ -18,9 +19,9 @@ phase6_integration_flag_merge_256_kernel :: proc "c" (target, source: [^]u8)
 @(export, enable_target_feature="avx512f")
 phase6_integration_flag_merge_512_kernel :: proc "c" (target, source: [^]u8)
 {
-	target_buffer := util.Buffer(u8){memory=target, length=64, id=-1};
-	source_buffer := util.Buffer(u8){memory=source, length=64, id=-1};
-	if physics.solver_merge_integration_flags_512_kernel(&target_buffer, &source_buffer, 64) != .Ok
+	target_buffer := memory.Buffer(u8){memory=target, length=64, id=-1};
+	source_buffer := memory.Buffer(u8){memory=source, length=64, id=-1};
+	if simulation.solver_merge_integration_flags_512_kernel(&target_buffer, &source_buffer, 64) != .Ok
 	{
 		intrinsics.trap();
 	}

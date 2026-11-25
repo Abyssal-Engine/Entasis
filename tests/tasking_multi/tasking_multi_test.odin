@@ -1,15 +1,17 @@
 package tasking_multi_tests
 
+import memory "entasis:memory"
+import threading "entasis:threading"
+
 import "core:sync"
 import "core:testing"
-import entasis "entasis:entasis_utilities"
 
 TASK_COUNT :: 128;
 WORKER_COUNT :: 4;
 
 Multi_Context :: struct
 {
-	stack:            ^entasis.Task_Stack,
+	stack:            ^threading.Task_Stack,
 	counts:           [TASK_COUNT]i32,
 	values:           [TASK_COUNT]u64,
 	worker_hits:      [WORKER_COUNT]i32,
@@ -20,7 +22,7 @@ Multi_Context :: struct
 
 multi_task :: proc "contextless" (
 	task_id: i64, task_context: rawptr, range_start, range_end: i64,
-	worker_index: int, dispatcher: ^entasis.Thread_Dispatcher_Boundary,
+	worker_index: int, dispatcher: ^threading.Thread_Dispatcher_Boundary,
 )
 {
 	_ = dispatcher;
@@ -47,7 +49,7 @@ multi_task :: proc "contextless" (
 
 multi_completion_and_stop :: proc "contextless" (
 	task_id: i64, task_context: rawptr, range_start, range_end: i64,
-	worker_index: int, dispatcher: ^entasis.Thread_Dispatcher_Boundary,
+	worker_index: int, dispatcher: ^threading.Thread_Dispatcher_Boundary,
 )
 {
 	_ = task_id;
@@ -57,17 +59,17 @@ multi_completion_and_stop :: proc "contextless" (
 	_ = dispatcher;
 	state := (^Multi_Context)(task_context);
 	_ = sync.atomic_add_explicit(&state.completion_count, i32(1), .Seq_Cst);
-	entasis.task_stack_request_stop(state.stack);
+	threading.task_stack_request_stop(state.stack);
 }
 
-prepare_task_pool :: proc(t: ^testing.T, pool: ^entasis.Buffer_Pool)
+prepare_task_pool :: proc(t: ^testing.T, pool: ^memory.Buffer_Pool)
 {
-	testing.expect_value(t, entasis.buffer_pool_initialize(pool, 128), entasis.Memory_Status.Ok);
+	testing.expect_value(t, memory.buffer_pool_initialize(pool, 128), memory.Memory_Status.Ok);
 	for power in 0 ..= 16
 	{
 		testing.expect_value(
-			t, entasis.buffer_pool_ensure_capacity_for_power(pool, 65536, power),
-			entasis.Memory_Status.Ok,
+			t, memory.buffer_pool_ensure_capacity_for_power(pool, 65536, power),
+			memory.Memory_Status.Ok,
 		);
 	}
 }
@@ -84,14 +86,14 @@ result_hash :: proc "contextless" (state: ^Multi_Context) -> u64
 }
 
 worker_pool_outstanding_slot_count :: proc "contextless" (
-	dispatcher: ^entasis.Thread_Dispatcher,
+	dispatcher: ^threading.Thread_Dispatcher,
 ) -> int
 {
 	count := 0;
 	for worker_index in 0 ..< dispatcher.worker_pools.worker_count
 	{
 		pool := &dispatcher.worker_pools.pools[worker_index];
-		for power in 0 ..< entasis.BUFFER_POOL_POWER_COUNT
+		for power in 0 ..< memory.BUFFER_POOL_POWER_COUNT
 		{
 			power_pool := &pool.pools[power];
 			count += power_pool.next_slot - power_pool.free_count;
@@ -101,14 +103,14 @@ worker_pool_outstanding_slot_count :: proc "contextless" (
 }
 
 worker_pool_block_count :: proc "contextless" (
-	dispatcher: ^entasis.Thread_Dispatcher,
+	dispatcher: ^threading.Thread_Dispatcher,
 ) -> int
 {
 	count := 0;
 	for worker_index in 0 ..< dispatcher.worker_pools.worker_count
 	{
 		pool := &dispatcher.worker_pools.pools[worker_index];
-		for power in 0 ..< entasis.BUFFER_POOL_POWER_COUNT
+		for power in 0 ..< memory.BUFFER_POOL_POWER_COUNT
 		{
 			count += pool.pools[power].block_count;
 		}
@@ -121,28 +123,28 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 	t: ^testing.T,
 )
 {
-	pool: entasis.Buffer_Pool;
+	pool: memory.Buffer_Pool;
 	prepare_task_pool(t, &pool);
-	defer entasis.buffer_pool_dispose(&pool);
-	procedures := [2]entasis.Task_Procedure{multi_task, multi_completion_and_stop};
-	procedure_buffer := entasis.Buffer(entasis.Task_Procedure){
+	defer memory.buffer_pool_dispose(&pool);
+	procedures := [2]threading.Task_Procedure{multi_task, multi_completion_and_stop};
+	procedure_buffer := memory.Buffer(threading.Task_Procedure){
 		memory=&procedures[0],
 		length=2,
 		id=-1,
 	};
-	stack: entasis.Task_Stack;
+	stack: threading.Task_Stack;
 	testing.expect_value(
-		t, entasis.task_stack_initialize(&stack, WORKER_COUNT, procedure_buffer, &pool),
-		entasis.Task_Scheduling_Status.Ok,
+		t, threading.task_stack_initialize(&stack, WORKER_COUNT, procedure_buffer, &pool),
+		threading.Task_Scheduling_Status.Ok,
 	);
-	defer entasis.task_stack_dispose(&stack, &pool);
+	defer threading.task_stack_dispose(&stack, &pool);
 
-	dispatcher: entasis.Thread_Dispatcher;
+	dispatcher: threading.Thread_Dispatcher;
 	testing.expect_value(
-		t, entasis.thread_dispatcher_initialize(&dispatcher, WORKER_COUNT),
-		entasis.Threading_Status.Ok,
+		t, threading.thread_dispatcher_initialize(&dispatcher, WORKER_COUNT),
+		threading.Threading_Status.Ok,
 	);
-	boundary := entasis.thread_dispatcher_boundary(&dispatcher);
+	boundary := threading.thread_dispatcher_boundary(&dispatcher);
 	allocations_after_startup := dispatcher.general_allocator_call_count;
 	initial_outstanding := worker_pool_outstanding_slot_count(&dispatcher);
 	expected_hash: u64;
@@ -151,19 +153,19 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 	for iteration in 0 ..< 64
 	{
 		testing.expect_value(
-			t, entasis.task_stack_begin_epoch(&stack, boundary),
-			entasis.Task_Scheduling_Status.Ok,
+			t, threading.task_stack_begin_epoch(&stack, boundary),
+			threading.Task_Scheduling_Status.Ok,
 		);
 		state := Multi_Context{stack=&stack};
-		completion := entasis.Task_Record{
+		completion := threading.Task_Record{
 			task_context=&state,
 			procedure_index=1,
 			procedure_state=.Present,
 		};
-		reservation, reserve_status := entasis.task_stack_reserve_batch(
+		reservation, reserve_status := threading.task_stack_reserve_batch(
 			&stack, boundary, 0, TASK_COUNT, u64(iteration), .Present, completion,
 		);
-		testing.expect_value(t, reserve_status, entasis.Task_Scheduling_Status.Ok);
+		testing.expect_value(t, reserve_status, threading.Task_Scheduling_Status.Ok);
 		for index in 0 ..< TASK_COUNT
 		{
 			reservation.tasks[index] = {
@@ -175,19 +177,19 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 			};
 		}
 		testing.expect_value(
-			t, entasis.task_stack_commit_batch(&stack, boundary, &reservation),
-			entasis.Task_Scheduling_Status.Ok,
+			t, threading.task_stack_commit_batch(&stack, boundary, &reservation),
+			threading.Task_Scheduling_Status.Ok,
 		);
-		testing.expect_value(t, reservation.state, entasis.Task_Batch_State.Published);
-		job := (^entasis.Task_Job)(stack.workers.memory[0].job_head);
+		testing.expect_value(t, reservation.state, threading.Task_Batch_State.Published);
+		job := (^threading.Task_Job)(stack.workers.memory[0].job_head);
 		testing.expect(t, job != nil);
 		testing.expect_value(t, job.ownership_previous, uintptr(0));
 		continuation := reservation.continuation_handle;
 		testing.expect_value(
 			t, boundary.dispatch(
-			boundary, entasis.task_stack_dispatch_worker, WORKER_COUNT, &stack,
+			boundary, threading.task_stack_dispatch_worker, WORKER_COUNT, &stack,
 		),
-			entasis.Threading_Status.Ok,
+			threading.Threading_Status.Ok,
 		);
 		for index in 0 ..< TASK_COUNT
 		{
@@ -200,8 +202,8 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 		}
 		testing.expect_value(t, state.completion_count, i32(1));
 		testing.expect_value(
-			t, entasis.task_stack_continuation_state(&stack, continuation),
-			entasis.Continuation_State.Completed,
+			t, threading.task_stack_continuation_state(&stack, continuation),
+			threading.Continuation_State.Completed,
 		);
 		hash := result_hash(&state);
 		if iteration == 0
@@ -210,8 +212,8 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 		}
 		testing.expect_value(t, hash, expected_hash);
 		testing.expect_value(
-			t, entasis.task_stack_end_epoch(&stack, boundary),
-			entasis.Task_Scheduling_Status.Ok,
+			t, threading.task_stack_end_epoch(&stack, boundary),
+			threading.Task_Scheduling_Status.Ok,
 		);
 		testing.expect_value(
 			t, worker_pool_outstanding_slot_count(&dispatcher), initial_outstanding,
@@ -219,7 +221,7 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 		if iteration == 0
 		{
 			warmed_block_count = worker_pool_block_count(&dispatcher);
-			warmed_allocated_bytes = entasis.worker_buffer_pools_total_allocated_byte_count(
+			warmed_allocated_bytes = memory.worker_buffer_pools_total_allocated_byte_count(
 				&dispatcher.worker_pools,
 			);
 		}
@@ -229,7 +231,7 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 				t, worker_pool_block_count(&dispatcher), warmed_block_count,
 			);
 			testing.expect_value(
-				t, entasis.worker_buffer_pools_total_allocated_byte_count(
+				t, memory.worker_buffer_pools_total_allocated_byte_count(
 				&dispatcher.worker_pools,
 			),
 				warmed_allocated_bytes,
@@ -240,11 +242,11 @@ persistent_workers_execute_each_task_once_publish_completion_and_shutdown_cleanl
 		);
 	}
 	testing.expect_value(
-		t, entasis.thread_dispatcher_shutdown(&dispatcher),
-		entasis.Threading_Status.Ok,
+		t, threading.thread_dispatcher_shutdown(&dispatcher),
+		threading.Threading_Status.Ok,
 	);
 	testing.expect_value(
-		t, entasis.thread_dispatcher_shutdown(&dispatcher),
-		entasis.Threading_Status.Disposed,
+		t, threading.thread_dispatcher_shutdown(&dispatcher),
+		threading.Threading_Status.Disposed,
 	);
 }

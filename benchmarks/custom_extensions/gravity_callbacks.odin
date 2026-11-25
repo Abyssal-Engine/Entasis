@@ -1,18 +1,23 @@
 package custom_extensions
 
 @(require)
+import memory "entasis:memory"
+@(require)
+import threading "entasis:threading"
+
+import workload "entasis_tools:benchmark/workload"
+@(require)
+import extension_fixtures "entasis_tools:physics/extension_fixtures"
+
+@(require)
 import "core:fmt"
 @(require)
 import "core:math"
 @(require)
 import "core:time"
 @(require)
-import e "entasis:entasis"
-@(require)
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
-
-when support.BENCHMARK_COMPONENTS == "all"
+import physics "entasis:physics"
+when workload.BENCHMARK_COMPONENTS == "all"
 {
 	GRAVITY_BODY_COUNT :: 2051;
 	// reserve the rounded handle span consumed by sleeper scratch preparation
@@ -30,9 +35,9 @@ when support.BENCHMARK_COMPONENTS == "all"
 		Global_Near,
 		Global_Far,
 	}
-	when e.PRECISION_MODE == .Double_Coordinates
+	when physics.PRECISION_MODE == .Double_Coordinates
 	{
-		Gravity_Global_Policy :: e.Global_Planetary_Gravity_Policy;
+		Gravity_Global_Policy :: physics.Global_Planetary_Gravity_Policy;
 		GRAVITY_NATIVE_COUNT :: 8;
 		GRAVITY_NAMES: [8]string = {"planetary", "planetary_control", "per_body", "per_body_control", "uniform_control", "counted_uniform", "global_near", "global_far"};
 	}
@@ -53,13 +58,13 @@ when support.BENCHMARK_COMPONENTS == "all"
 	}
 	Gravity_Owner :: struct
 	{
-		world: e.World,
-		bodies: [GRAVITY_BODY_COUNT]e.Body_Handle,
-		gravities: e.Body_Property_Table(e.Vector3),
-		planetary: e.Planetary_Gravity_Policy,
-		per_body: e.Per_Body_Gravity_Policy,
-		uniform: e.Uniform_Gravity_Policy,
-		counted: support.Counted_Gravity,
+		world: physics.World,
+		bodies: [GRAVITY_BODY_COUNT]physics.Body_Handle,
+		gravities: physics.Body_Property_Table(physics.Vector3),
+		planetary: physics.Planetary_Gravity_Policy,
+		per_body: physics.Per_Body_Gravity_Policy,
+		uniform: physics.Uniform_Gravity_Policy,
+		counted: extension_fixtures.Counted_Gravity,
 		global_planetary: Gravity_Global_Policy,
 	}
 
@@ -68,16 +73,16 @@ when support.BENCHMARK_COMPONENTS == "all"
 		return -f32(index%7+1)/16;
 	}
 
-	gravity_control_damping :: proc "contextless" () -> e.Body_Damping
+	gravity_control_damping :: proc "contextless" () -> physics.Body_Damping
 	{
 		return {mode=.Override,
 			linear=f32(-math.ln(f64(f32(1)-f32(0.02)))),
 			angular=f32(-math.ln(f64(f32(1)-f32(0.01))))};
 	}
 
-	gravity_description :: proc (workers: int) -> e.World_Description
+	gravity_description :: proc (workers: int) -> physics.World_Description
 	{
-		description: e.World_Description = e.world_description_default();
+		description: physics.World_Description = physics.world_description_default();
 		description.gravity = {};
 		description.damping = {};
 		description.capacity.bodies = GRAVITY_BODY_CAPACITY;
@@ -88,103 +93,103 @@ when support.BENCHMARK_COMPONENTS == "all"
 		return description;
 	}
 
-	gravity_pool_bytes :: proc(world: ^e.World) -> (u64, u64)
+	gravity_pool_bytes :: proc(world: ^physics.World) -> (u64, u64)
 	{
-		pool: ^e.Buffer_Pool;
-		status: e.Status;
-		pool, status = e.world_borrow_pool(world);
-		support.extension_require(status, "gravity pool");
-		world_bytes: u64 = util.buffer_pool_total_allocated_byte_count(pool);
+		pool: ^physics.Buffer_Pool;
+		status: physics.Status;
+		pool, status = physics.world_borrow_pool(world);
+		workload.extension_require(status, "gravity pool");
+		world_bytes: u64 = memory.buffer_pool_total_allocated_byte_count(pool);
 		worker_bytes: u64;
-		dispatcher: ^e.Dispatcher;
-		dispatcher, status = e.world_borrow_dispatcher(world);
-		support.extension_require(status, "gravity dispatcher");
+		dispatcher: ^physics.Dispatcher;
+		dispatcher, status = physics.world_borrow_dispatcher(world);
+		workload.extension_require(status, "gravity dispatcher");
 		if dispatcher != nil
 		{
 			for index in 0..<dispatcher.worker_count
 			{
-				worker: ^util.Buffer_Pool;
-				worker_status: util.Threading_Status;
+				worker: ^memory.Buffer_Pool;
+				worker_status: threading.Threading_Status;
 				worker, worker_status = dispatcher.worker_pool(dispatcher, index);
 				if worker_status != .Ok
 				{
 					panic("gravity worker pool");
 				}
-				worker_bytes += util.buffer_pool_total_allocated_byte_count(worker);
+				worker_bytes += memory.buffer_pool_total_allocated_byte_count(worker);
 			}
 		}
 		return world_bytes, worker_bytes;
 	}
 
-	gravity_owner_init :: proc(owner: ^Gravity_Owner, workers: int, mode: Gravity_Case) -> e.Status
+	gravity_owner_init :: proc(owner: ^Gravity_Owner, workers: int, mode: Gravity_Case) -> physics.Status
 	{
-		description: e.World_Description = gravity_description(workers);
+		description: physics.World_Description = gravity_description(workers);
 		if mode == .Per_Body || mode == .Per_Body_Control
 		{
-			if status: e.Status = e.body_property_init(&owner.gravities, GRAVITY_BODY_COUNT); status != .Ok
+			if status: physics.Status = physics.body_property_init(&owner.gravities, GRAVITY_BODY_COUNT); status != .Ok
 			{
 				return status;
 			}
-			owner.per_body = e.per_body_gravity_policy(&owner.gravities, 0.02, 0.01);
-			description.pose_callbacks = e.pose_policy_per_body(&owner.per_body);
+			owner.per_body = physics.per_body_gravity_policy(&owner.gravities, 0.02, 0.01);
+			description.pose_callbacks = physics.pose_policy_per_body(&owner.per_body);
 		}
 		else if mode == .Counted_Uniform
 		{
 			owner.counted.gravity = gravity_acceleration(0);
 			owner.counted.retention = .Half;
 			description.pose_callbacks = {
-				initialize=support.counted_gravity_initialize,
-				prepare_for_integration=support.counted_gravity_prepare,
-				integrate_velocity=support.counted_gravity_velocity,
-				dispose=support.counted_gravity_dispose, user_context=&owner.counted,
+				initialize=extension_fixtures.counted_gravity_initialize,
+				prepare_for_integration=extension_fixtures.counted_gravity_prepare,
+				integrate_velocity=extension_fixtures.counted_gravity_velocity,
+				dispose=extension_fixtures.counted_gravity_dispose, user_context=&owner.counted,
 			};
 		}
 		else if mode == .Uniform_Control
 		{
-			owner.uniform = e.uniform_gravity_policy({gravity_acceleration(0), 0, 0}, 0.02, 0.01);
-			description.pose_callbacks = e.pose_policy_uniform(&owner.uniform);
+			owner.uniform = physics.uniform_gravity_policy({gravity_acceleration(0), 0, 0}, 0.02, 0.01);
+			description.pose_callbacks = physics.pose_policy_uniform(&owner.uniform);
 		}
 		else
 		{
-			owner.planetary = e.planetary_gravity_policy({0.125, 0.25, -0.125}, 1, 0.02, 0.01);
-			description.pose_callbacks = e.pose_policy_planetary(&owner.planetary);
+			owner.planetary = physics.planetary_gravity_policy({0.125, 0.25, -0.125}, 1, 0.02, 0.01);
+			description.pose_callbacks = physics.pose_policy_planetary(&owner.planetary);
 		}
-		when e.PRECISION_MODE == .Double_Coordinates
+		when physics.PRECISION_MODE == .Double_Coordinates
 		{
 			if mode == .Global_Near || mode == .Global_Far
 			{
 				offset: f64 = 1e9 if mode == .Global_Far else 0;
-				owner.global_planetary = e.planetary_gravity_policy_global({offset+0.125, -offset+0.25, offset-0.125}, 1, 0.02, 0.01);
-				description.pose_callbacks = e.pose_policy_planetary_global(&owner.global_planetary);
+				owner.global_planetary = physics.planetary_gravity_policy_global({offset+0.125, -offset+0.25, offset-0.125}, 1, 0.02, 0.01);
+				description.pose_callbacks = physics.pose_policy_planetary_global(&owner.global_planetary);
 			}
 		}
 		description.pose_callbacks.allow_substeps_for_unconstrained = .Enabled;
-		if status: e.Status = e.world_init(&owner.world, description); status != .Ok
+		if status: physics.Status = physics.world_init(&owner.world, description); status != .Ok
 		{
 			return status;
 		}
 		if mode == .Planetary_Control || mode == .Per_Body_Control || mode == .Uniform_Control
 		{
-			if status: e.Status = e.world_enable_body_control(&owner.world, {1, 1}); status != .Ok
+			if status: physics.Status = physics.world_enable_body_control(&owner.world, {1, 1}); status != .Ok
 			{
 				return status;
 			}
 		}
 		for &body, index in owner.bodies
 		{
-			position: e.Vector3 = {f32(2.126953125+f64(index)/8), 0.25, -0.125};
-			body_description: e.Body_Description = e.body_shapeless(
+			position: physics.Vector3 = {f32(2.126953125+f64(index)/8), 0.25, -0.125};
+			body_description: physics.Body_Description = physics.body_shapeless(
 				{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}},
-				e.pose(position), e.velocity({}, {0.25, 0, 0}), e.body_activity(-1, 255));
-			status: e.Status;
-			when e.PRECISION_MODE == .Double_Coordinates
+				physics.pose(position), physics.velocity({}, {0.25, 0, 0}), physics.body_activity(-1, 255));
+			status: physics.Status;
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
 				offset: f64 = 1e9 if mode == .Global_Far else 0;
-				body, status = e.body_add_global(&owner.world, body_description, {offset+f64(position.x), -offset+f64(position.y), offset+f64(position.z)});
+				body, status = physics.body_add_global(&owner.world, body_description, {offset+f64(position.x), -offset+f64(position.y), offset+f64(position.z)});
 			}
 			else
 			{
-				body, status = e.body_add(&owner.world, body_description);
+				body, status = physics.body_add(&owner.world, body_description);
 			}
 			if status != .Ok
 			{
@@ -192,14 +197,14 @@ when support.BENCHMARK_COMPONENTS == "all"
 			}
 			if mode == .Per_Body || mode == .Per_Body_Control
 			{
-				if status = e.body_property_set(&owner.gravities, body, e.Vector3{gravity_acceleration(index), 0, 0}); status != .Ok
+				if status = physics.body_property_set(&owner.gravities, body, physics.Vector3{gravity_acceleration(index), 0, 0}); status != .Ok
 				{
 					return status;
 				}
 			}
 			if index == 0 && (mode == .Planetary_Control || mode == .Per_Body_Control || mode == .Uniform_Control)
 			{
-				if status = e.body_set_damping(&owner.world, body, gravity_control_damping()); status != .Ok
+				if status = physics.body_set_damping(&owner.world, body, gravity_control_damping()); status != .Ok
 				{
 					return status;
 				}
@@ -219,7 +224,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 		angular_factor: f32 = f32(math.pow(f64(f32(1)-f32(0.01)), f64(h)));
 		if index == 0 && (mode == .Planetary_Control || mode == .Per_Body_Control || mode == .Uniform_Control)
 		{
-			damping: e.Body_Damping = gravity_control_damping();
+			damping: physics.Body_Damping = gravity_control_damping();
 			linear_factor = f32(math.exp(-f64(damping.linear)*f64(h)));
 			angular_factor = f32(math.exp(-f64(damping.angular)*f64(h)));
 		}
@@ -249,7 +254,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 			velocity = (velocity+delta)*linear_factor;
 			angular *= angular_factor;
 			displacement: f32 = velocity*h;
-			when e.PRECISION_MODE == .Double_Coordinates
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
 				position += f64(displacement);
 			}
@@ -263,10 +268,10 @@ when support.BENCHMARK_COMPONENTS == "all"
 
 	gravity_validate :: proc(owner: ^Gravity_Owner, mode: Gravity_Case, steps: int) -> Gravity_Result
 	{
-		stats: e.World_Stats;
-		status: e.Status;
-		stats, status = e.world_stats(&owner.world);
-		support.extension_require(status, "gravity stats");
+		stats: physics.World_Stats;
+		status: physics.Status;
+		stats, status = physics.world_stats(&owner.world);
+		workload.extension_require(status, "gravity stats");
 		if stats.active_bodies != GRAVITY_BODY_COUNT || stats.sleeping_bodies != 0 || stats.active_pairs != 0 || stats.active_constraints != 0 || stats.step_index != u64(steps)
 		{
 			panic("gravity population");
@@ -274,25 +279,25 @@ when support.BENCHMARK_COMPONENTS == "all"
 		result: Gravity_Result = {active_bodies=stats.active_bodies, steps=steps};
 		for body, index in owner.bodies
 		{
-			state: e.Body_State;
-			state, status = e.body_get(&owner.world, body);
-			support.extension_require(status, "gravity body");
+			state: physics.Body_State;
+			state, status = physics.body_get(&owner.world, body);
+			workload.extension_require(status, "gravity body");
 			offset: f64 = 1e9 if mode == .Global_Far else 0;
 			position: f64 = f64(state.pose.position.x);
 			position_y: f64 = f64(state.pose.position.y);
 			position_z: f64 = f64(state.pose.position.z);
-			when e.PRECISION_MODE == .Double_Coordinates
+			when physics.PRECISION_MODE == .Double_Coordinates
 			{
-				pose: e.Global_Pose;
-				pose, status = e.body_get_global_pose(&owner.world, body);
-				support.extension_require(status, "gravity global body");
+				pose: physics.Global_Pose;
+				pose, status = physics.body_get_global_pose(&owner.world, body);
+				workload.extension_require(status, "gravity global body");
 				position = pose.position.x-offset;
 				position_y = pose.position.y;
 				position_z = pose.position.z;
 			}
 			if mode == .Counted_Uniform
 			{
-				// prediction invokes the callback on scratch once; four solve updates commit
+				// prediction invokes the callback on scratch once. four solve updates commit
 				expected_y: f64 = 0.25;
 				expected_v: f32;
 				h: f32 = DT/GRAVITY_SUBSTEPS;
@@ -300,7 +305,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 				{
 					expected_v = (expected_v+gravity_acceleration(0)*h)*0.5;
 					displacement: f32 = expected_v*h;
-					when e.PRECISION_MODE == .Double_Coordinates
+					when physics.PRECISION_MODE == .Double_Coordinates
 					{
 						expected_y += f64(displacement);
 					}
@@ -345,19 +350,19 @@ when support.BENCHMARK_COMPONENTS == "all"
 	gravity_measure_scene :: proc(workers: int, mode: Gravity_Case, steps: int) -> Gravity_Result
 	{
 		owner: Gravity_Owner;
-		support.extension_require(gravity_owner_init(&owner, workers, mode), "gravity create");
+		workload.extension_require(gravity_owner_init(&owner, workers, mode), "gravity create");
 		world_before, workers_before: u64;
 		world_before, workers_before = gravity_pool_bytes(&owner.world);
-		statuses: [GRAVITY_MEASURED_STEPS]e.Status;
+		statuses: [GRAVITY_MEASURED_STEPS]physics.Status;
 		start: time.Tick = time.tick_now();
 		for &status in statuses[:steps]
 		{
-			status = e.world_step(&owner.world, DT);
+			status = physics.world_step(&owner.world, DT);
 		}
 		elapsed: f64 = f64(time.tick_diff(start, time.tick_now()))/1e6;
 		for status in statuses[:steps]
 		{
-			support.extension_require(status, "gravity step");
+			workload.extension_require(status, "gravity step");
 		}
 		result: Gravity_Result = gravity_validate(&owner, mode, steps);
 		result.step_ms = elapsed;
@@ -366,10 +371,10 @@ when support.BENCHMARK_COMPONENTS == "all"
 			fmt.eprintfln("gravity_capacity_failed mode=%v workers=%d steps=%d world_before=%d world_after=%d workers_before=%d workers_after=%d elapsed=%v", mode, workers, steps, world_before, result.world_pool_bytes, workers_before, result.worker_pool_bytes, elapsed);
 			panic("gravity steady capacity or timing");
 		}
-		support.extension_require(e.world_destroy(&owner.world), "gravity destroy");
+		workload.extension_require(physics.world_destroy(&owner.world), "gravity destroy");
 		if mode == .Per_Body || mode == .Per_Body_Control
 		{
-			support.extension_require(e.body_property_destroy(&owner.gravities), "gravity properties destroy");
+			workload.extension_require(physics.body_property_destroy(&owner.gravities), "gravity properties destroy");
 		}
 		return result;
 	}
@@ -383,7 +388,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 			_ = gravity_measure_scene(workers, mode, WARMUP_STEPS);
 			result = gravity_measure_scene(workers, mode, GRAVITY_MEASURED_STEPS);
 		}
-		when e.PRECISION_MODE == .Double_Coordinates
+		when physics.PRECISION_MODE == .Double_Coordinates
 		{
 			near: Gravity_Result = results[int(Gravity_Case.Global_Near)];
 			far: Gravity_Result = results[int(Gravity_Case.Global_Far)];

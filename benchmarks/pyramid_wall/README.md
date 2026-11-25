@@ -2,9 +2,9 @@
 
 The prepared wall contains 180 rows and 16,290 unit cubes, with identity rotations, zero initial velocities, unit density and Discrete collision detection. The original floor has half extents 500, 1, 500 and its top is y=0
 
-Build with `scripts/windows/benchmarks/build_benchmarks.ps1 -Configuration Release -Package pyramid_wall`. Select a common `HarnessRoot` to compile this fixture against another folder's own engine
+Build with `tools/benchmark/scripts/windows/build_benchmarks.ps1 -Configuration Release -Package pyramid_wall`. Select a common `HarnessRoot` to compile this fixture against another folder's own engine
 
-Run with `scripts/windows/benchmarks/run_pyramid_wall.ps1`. Defaults are 18000 steps, 60 Hz, one velocity iteration, four substeps, sleeping disabled, friction 0.5, spring 30 Hz, damping ratio 1 and recovery velocity 2. Smaller walls are rejected
+Run with `tools/benchmark/scripts/windows/run_pyramid_wall.ps1`. Defaults are 18000 steps, 60 Hz, one velocity iteration, four substeps, sleeping disabled, friction 0.5, spring 30 Hz, damping ratio 1 and recovery velocity 2. Smaller walls are rejected
 
 The CSV records initial state, step 1, every sample interval and final state. It separates mean center height, maximum center height and apex, and includes lateral and out-of-plane drift, drop/displacement counts, rotated floor penetration, invalid states, escaped bodies and maximum speed. The final snapshot contains all body poses and velocities
 

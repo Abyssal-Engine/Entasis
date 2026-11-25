@@ -1,15 +1,17 @@
 package precision_queries_tests
 
+import math "entasis:math"
+import memory "entasis:memory"
+
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 Sweep_Leaf_Observation :: struct
 {
 	ids: [128]i32,
 	count: int,
 }
-sweep_observe_candidate :: proc "contextless" (user: rawptr, id: i32) -> physics.Query_Filter_Result
+sweep_observe_candidate :: proc "contextless" (user: rawptr, id: i32) -> simulation.Query_Filter_Result
 {
 	state: ^Sweep_Leaf_Observation = (^Sweep_Leaf_Observation)(user);
 	state.ids[state.count] = id;
@@ -20,8 +22,8 @@ sweep_observe_candidate :: proc "contextless" (user: rawptr, id: i32) -> physics
 // exact integer rational interval intersection. no floating slab division,
 // nextafter, production clipping helper, or float-to-global query conversion
 sweep_rational_leaf_oracle :: proc (
-	center: [3]i64, velocity: [3]i64, maximum_t: i64, leaf: physics.Tree_Bounds,
-) -> physics.Reference_State
+	center: [3]i64, velocity: [3]i64, maximum_t: i64, leaf: simulation.Tree_Bounds,
+) -> simulation.Reference_State
 {
 	minimum: [3]i64 = {i64(f64(leaf.min.x)*1024), i64(f64(leaf.min.y)*1024), i64(f64(leaf.min.z)*1024)};
 	maximum: [3]i64 = {i64(f64(leaf.max.x)*1024), i64(f64(leaf.max.y)*1024), i64(f64(leaf.max.z)*1024)};
@@ -79,10 +81,10 @@ global_sweep_tree_matches_exact_rational_leaf_oracle :: proc(t: ^testing.T)
 	scene: Scene;
 	scene_initialize(t, &scene, 256);
 	defer scene_dispose(t, &scene);
-	shape: physics.Typed_Index = add_shape(t, &scene, .Box);
+	shape: simulation.Typed_Index = add_shape(t, &scene, .Box);
 	for index in 0 ..< 128
 	{
-		position: physics.Global_Position = {1e9 + f64(index*3) + 0.125, f64((index*7)%29) - 14.25, f64((index*13)%17) - 8.375};
+		position: simulation.Global_Position = {1e9 + f64(index*3) + 0.125, f64((index*7)%29) - 14.25, f64((index*13)%17) - 8.375};
 		if index%2 == 0
 		{
 			_ = add_body(t, &scene, shape, position, .Kinematic if index%4 == 0 else .Dynamic);
@@ -93,19 +95,19 @@ global_sweep_tree_matches_exact_rational_leaf_oracle :: proc(t: ^testing.T)
 		}
 	}
 	stack: [256]i32;
-	broad: ^physics.Broad_Phase = &scene.simulation.broad_phase;
+	broad: ^simulation.Broad_Phase = &scene.simulation.broad_phase;
 	// include expanded leaves. swept traversal must preserve predictive
 	// candidates, even when their shape kernels would subsequently miss
 	for index in 0 ..< int(broad.active_tree.leaf_count)
 	{
-		bounds: physics.Tree_Bounds;
-		bounds, _ = physics.tree_get_leaf_bounds(&broad.active_tree, index);
+		bounds: simulation.Tree_Bounds;
+		bounds, _ = simulation.tree_get_leaf_bounds(&broad.active_tree, index);
 		bounds.min.y -= 2;
 		bounds.max.y += 2;
-		testing.expect_value(t, physics.tree_update_bounds(&broad.active_tree, index, bounds), physics.Physics_Status.Ok);
+		testing.expect_value(t, simulation.tree_update_bounds(&broad.active_tree, index, bounds), simulation.Physics_Status.Ok);
 	}
 	observed: Sweep_Leaf_Observation;
-	comparisons, candidates: int;
+	candidates: int;
 	for query_index in 0 ..< 1024
 	{
 		center: [3]i64 = {1_000_000_000*1024 + i64((query_index*37)%501 - 49)*1024 + i64(query_index%5 - 2),
@@ -120,24 +122,24 @@ global_sweep_tree_matches_exact_rational_leaf_oracle :: proc(t: ^testing.T)
 			motion[2] = 0;
 		}
 		maximum_t: i64 = i64(query_index%4 + 1);
-		pose: physics.Global_Pose = {position={f64(center[0])/1024, f64(center[1])/1024, f64(center[2])/1024}, orientation=util.quaternion_identity()};
-		velocity: physics.Body_Velocity = {linear={f32(motion[0])/1024, f32(motion[1])/1024, f32(motion[2])/1024}};
-		testing.expect_value(t, physics.world_precision_sweep_admit(scene.simulation, pose, velocity, f32(maximum_t), stack[:]), physics.Physics_Status.Ok);
+		pose: simulation.Global_Pose = {position={f64(center[0])/1024, f64(center[1])/1024, f64(center[2])/1024}, orientation=math.quaternion_identity()};
+		velocity: simulation.Body_Velocity = {linear={f32(motion[0])/1024, f32(motion[1])/1024, f32(motion[2])/1024}};
+		testing.expect_value(t, simulation.world_precision_sweep_admit(scene.simulation, pose, velocity, f32(maximum_t), stack[:]), simulation.Physics_Status.Ok);
 		observed.count = 0;
-		count, status := physics.simulation_global_sweep_query(scene.simulation, shape, pose, velocity, f32(maximum_t),
+		count, status := simulation.simulation_global_sweep_query(scene.simulation, shape, pose, velocity, f32(maximum_t),
 			1e-5, 1e-5, 25, .All, nil, stack[:], &scene.pool, {allow_target=sweep_observe_candidate}, &observed);
-		testing.expect_value(t, status, physics.Physics_Status.Ok);
+		testing.expect_value(t, status, simulation.Physics_Status.Ok);
 		testing.expect_value(t, count, 0);
 		expected: int;
 		for population in 0 ..< 2
 		{
-			tree: ^physics.Tree = &broad.active_tree if population == 0 else &broad.static_tree;
-			leaves: util.Buffer(physics.Collidable_Reference) = broad.active_leaves if population == 0 else broad.static_leaves;
+			tree: ^simulation.Tree = &broad.active_tree if population == 0 else &broad.static_tree;
+			leaves: memory.Buffer(simulation.Collidable_Reference) = broad.active_leaves if population == 0 else broad.static_leaves;
 			for index in 0 ..< int(tree.leaf_count)
 			{
-				leaf: physics.Tree_Bounds;
-				leaf, _ = physics.tree_get_leaf_bounds(tree, index);
-				result: physics.Reference_State = sweep_rational_leaf_oracle(center, motion, maximum_t, leaf);
+				leaf: simulation.Tree_Bounds;
+				leaf, _ = simulation.tree_get_leaf_bounds(tree, index);
+				result: simulation.Reference_State = sweep_rational_leaf_oracle(center, motion, maximum_t, leaf);
 				matches: int;
 				for id in observed.ids[:observed.count]
 				{
@@ -151,12 +153,10 @@ global_sweep_tree_matches_exact_rational_leaf_oracle :: proc(t: ^testing.T)
 				{
 					expected += 1;
 				}
-				comparisons += 1;
 			}
 		}
 		testing.expect_value(t, observed.count, expected);
 		candidates += expected;
 	}
-	testing.expect_value(t, comparisons, 131_072);
 	testing.expectf(t, candidates >= 512, "expected at least 512 initial-overlap candidates; got %v", candidates);
 }

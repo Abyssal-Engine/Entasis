@@ -53,7 +53,7 @@ The Windows scripts discover Visual Studio through `vswhere.exe` and load an x64
 Use `windows-amd64.system.vsdevcmd` for a persistent choice. To select one installation for a consumer run:
 
 ```powershell
-& .\scripts\windows\sdk\run_sdk_examples.ps1 `
+& .\tools\distribution\sdk\scripts\windows\run_sdk_examples.ps1 `
     -Compiler Msvc `
     -VsDevCmd 'C:\BuildTools\Common7\Tools\VsDevCmd.bat'
 ```

@@ -1,4 +1,4 @@
-build/
+/build/
 toolchains.local
 *.exe
 *.pdb
@@ -11,6 +11,6 @@ toolchains.local
 *.so
 *.so.*
 
-# Benchmark process logs stay in build output and the local research archive.
+# benchmark process logs stay in build output and the local research archive
 /results/**/*.stdout.txt
 /results/**/*.stderr.txt

@@ -1,18 +1,21 @@
 package custom_extensions
 
 @(require)
+import memory "entasis:memory"
+@(require)
+import threading "entasis:threading"
+
+import workload "entasis_tools:benchmark/workload"
+
+@(require)
 import "core:fmt"
 @(require)
 import "core:math"
 @(require)
 import "core:time"
 @(require)
-import e "entasis:entasis"
-@(require)
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
-
-when support.BENCHMARK_COMPONENTS == "all"
+import physics "entasis:physics"
+when workload.BENCHMARK_COMPONENTS == "all"
 {
 	Body_Control_Case :: enum u8
 	{
@@ -62,10 +65,10 @@ when support.BENCHMARK_COMPONENTS == "all"
 
 	Body_Control_Owner :: struct
 	{
-		world: e.World,
-		description: e.World_Description,
-		bodies: [BODY_COUNT]e.Body_Handle,
-		origins: [BODY_COUNT]e.Vector3,
+		world: physics.World,
+		description: physics.World_Description,
+		bodies: [BODY_COUNT]physics.Body_Handle,
+		origins: [BODY_COUNT]physics.Vector3,
 	}
 	Body_Control_Result :: struct
 	{
@@ -75,9 +78,9 @@ when support.BENCHMARK_COMPONENTS == "all"
 		world_pool_bytes, worker_pool_bytes: u64,
 	}
 
-	body_control_owner_init :: proc(owner: ^Body_Control_Owner, workers: int, mode: Body_Control_Case) -> e.Status
+	body_control_owner_init :: proc(owner: ^Body_Control_Owner, workers: int, mode: Body_Control_Case) -> physics.Status
 	{
-		description: e.World_Description = e.world_description_default();
+		description: physics.World_Description = physics.world_description_default();
 		description.gravity = {};
 		description.damping = {};
 		description.threading.worker_count = i32(workers);
@@ -86,26 +89,26 @@ when support.BENCHMARK_COMPONENTS == "all"
 		description.capacity.initial_constraints_per_type_batch = BODY_COUNT;
 		description.solve = {velocity_iterations=1, substeps=4, fallback_batch_threshold=64};
 		owner.description = description;
-		if failure: e.Status = e.world_init(&owner.world, description); failure != .Ok
+		if failure: physics.Status = physics.world_init(&owner.world, description); failure != .Ok
 		{
 			return failure;
 		}
 		if mode != .Disabled
 		{
-			if failure: e.Status = e.world_enable_body_control(&owner.world, {BODY_COUNT, BODY_COUNT}); failure != .Ok
+			if failure: physics.Status = physics.world_enable_body_control(&owner.world, {BODY_COUNT, BODY_COUNT}); failure != .Ok
 			{
 				return failure;
 			}
 		}
-		shape: e.Shape_Handle;
-		status: e.Status;
-		shape, status = e.shape_add(&owner.world, e.sphere(0.5));
+		shape: physics.Shape_Handle;
+		status: physics.Status;
+		shape, status = physics.shape_add(&owner.world, physics.sphere(0.5));
 		if status != .Ok
 		{
 			return status;
 		}
-		inertia: e.Body_Inertia;
-		inertia, status = e.shape_inertia(e.sphere(0.5), 1);
+		inertia: physics.Body_Inertia;
+		inertia, status = physics.shape_inertia(physics.sphere(0.5), 1);
 		if status != .Ok
 		{
 			return status;
@@ -113,34 +116,34 @@ when support.BENCHMARK_COMPONENTS == "all"
 		for &body, index in owner.bodies
 		{
 			owner.origins[index] = {f32(index%32)*4, 0, f32(index/32)*4};
-			pose: e.Rigid_Pose = e.pose(owner.origins[index]);
-			body_description: e.Body_Description;
+			pose: physics.Rigid_Pose = physics.pose(owner.origins[index]);
+			body_description: physics.Body_Description;
 			if mode == .Kinematic_Target
 			{
-				body_description = e.body_kinematic(shape, pose, {}, e.body_activity(-1, 255));
+				body_description = physics.body_kinematic(shape, pose, {}, physics.body_activity(-1, 255));
 			}
 			else
 			{
-				body_description = e.body_dynamic(shape, inertia, pose, e.velocity({1, 0, 0}), e.body_activity(-1, 255));
+				body_description = physics.body_dynamic(shape, inertia, pose, physics.velocity({1, 0, 0}), physics.body_activity(-1, 255));
 			}
-			body, status = e.body_add(&owner.world, body_description);
+			body, status = physics.body_add(&owner.world, body_description);
 			if status != .Ok
 			{
 				return status;
 			}
 			if mode == .Force_Damping
 			{
-				if failure: e.Status = e.body_set_damping(&owner.world, body, {linear=0.5, angular=0.25, mode=.Additional}); failure != .Ok
+				if failure: physics.Status = physics.body_set_damping(&owner.world, body, {linear=0.5, angular=0.25, mode=.Additional}); failure != .Ok
 				{
 					return failure;
 				}
 			}
 			if mode == .Axis_Locks
 			{
-				lock: e.Body_Axis_Lock = e.body_axis_lock_default(pose);
+				lock: physics.Body_Axis_Lock = physics.body_axis_lock_default(pose);
 				lock.linear_axes = {.Y};
 				lock.angular_axes = {.X, .Y, .Z};
-				if failure: e.Status = e.body_set_axis_lock(&owner.world, body, lock); failure != .Ok
+				if failure: physics.Status = physics.body_set_axis_lock(&owner.world, body, lock); failure != .Ok
 				{
 					return failure;
 				}
@@ -148,7 +151,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 		}
 		if mode != .Disabled
 		{
-			if failure: e.Status = e.body_control_reserve(&owner.world, BODY_COUNT, BODY_COUNT); failure != .Ok
+			if failure: physics.Status = physics.body_control_reserve(&owner.world, BODY_COUNT, BODY_COUNT); failure != .Ok
 			{
 				return failure;
 			}
@@ -156,11 +159,11 @@ when support.BENCHMARK_COMPONENTS == "all"
 		return .Ok;
 	}
 
-	body_control_validate :: proc(owner: ^Body_Control_Owner, mode: Body_Control_Case, steps: int, axis_before: e.Body_State, result: ^Body_Control_Result) -> e.Status
+	body_control_validate :: proc(owner: ^Body_Control_Owner, mode: Body_Control_Case, steps: int, axis_before: physics.Body_State, result: ^Body_Control_Result) -> physics.Status
 	{
-		stats: e.World_Stats;
-		status: e.Status;
-		stats, status = e.world_stats(&owner.world);
+		stats: physics.World_Stats;
+		status: physics.Status;
+		stats, status = physics.world_stats(&owner.world);
 		if status != .Ok
 		{
 			return status;
@@ -192,7 +195,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 		expected_axis_linear, expected_axis_angular, axis_response_tolerance: f64;
 		if mode == .Axis_Locks
 		{
-			lock: e.Body_Axis_Lock = e.body_axis_lock_default(e.pose());
+			lock: physics.Body_Axis_Lock = physics.body_axis_lock_default(physics.pose());
 			h: f64 = f64(DT/4);
 			omega: f64 = f64(lock.spring_settings.angular_frequency);
 			omega_dt: f64 = omega*h;
@@ -217,8 +220,8 @@ when support.BENCHMARK_COMPONENTS == "all"
 		}
 		for body, index in owner.bodies
 		{
-			state: e.Body_State;
-			state, status = e.body_get(&owner.world, body);
+			state: physics.Body_State;
+			state, status = physics.body_get(&owner.world, body);
 			if status != .Ok
 			{
 				return status;
@@ -254,15 +257,15 @@ when support.BENCHMARK_COMPONENTS == "all"
 			result.position_checksum += f64(displacement);
 			result.velocity_checksum += f64(state.velocity.linear.x);
 		}
-		pool: ^e.Buffer_Pool;
-		pool, status = e.world_borrow_pool(&owner.world);
+		pool: ^physics.Buffer_Pool;
+		pool, status = physics.world_borrow_pool(&owner.world);
 		if status != .Ok
 		{
 			return status;
 		}
-		result.world_pool_bytes = util.buffer_pool_total_allocated_byte_count(pool);
-		dispatcher: ^e.Dispatcher;
-		dispatcher, status = e.world_borrow_dispatcher(&owner.world);
+		result.world_pool_bytes = memory.buffer_pool_total_allocated_byte_count(pool);
+		dispatcher: ^physics.Dispatcher;
+		dispatcher, status = physics.world_borrow_dispatcher(&owner.world);
 		if status != .Ok
 		{
 			return status;
@@ -271,28 +274,28 @@ when support.BENCHMARK_COMPONENTS == "all"
 		{
 			for index in 0..<dispatcher.worker_count
 			{
-				worker: ^util.Buffer_Pool;
-				pool_status: util.Threading_Status;
+				worker: ^memory.Buffer_Pool;
+				pool_status: threading.Threading_Status;
 				worker, pool_status = dispatcher.worker_pool(dispatcher, index);
 				if pool_status != .Ok
 				{
 					return .Invalid_Argument;
 				}
-				result.worker_pool_bytes += util.buffer_pool_total_allocated_byte_count(worker);
+				result.worker_pool_bytes += memory.buffer_pool_total_allocated_byte_count(worker);
 			}
 		}
 		return .Ok;
 	}
 
-	body_control_targets :: proc(owner: ^Body_Control_Owner, step: int, targets: []e.Rigid_Pose)
+	body_control_targets :: proc(owner: ^Body_Control_Owner, step: int, targets: []physics.Rigid_Pose)
 	{
 		for &target, index in targets
 		{
-			target = e.pose({owner.origins[index].x+f32(step+1)*DT, 0, owner.origins[index].z});
+			target = physics.pose({owner.origins[index].x+f32(step+1)*DT, 0, owner.origins[index].z});
 		}
 	}
 
-	body_control_submit :: #force_inline proc(owner: ^Body_Control_Owner, mode: Body_Control_Case, targets: []e.Rigid_Pose, submission_statuses: []e.Status) -> int
+	body_control_submit :: #force_inline proc(owner: ^Body_Control_Owner, mode: Body_Control_Case, targets: []physics.Rigid_Pose, submission_statuses: []physics.Status) -> int
 	{
 		submission_count: int;
 		switch mode
@@ -300,20 +303,20 @@ when support.BENCHMARK_COMPONENTS == "all"
 		case .Force_Damping:
 			for body, index in owner.bodies
 			{
-				submission_statuses[index] = e.body_add_force(&owner.world, body, {2, 0, 0});
+				submission_statuses[index] = physics.body_add_force(&owner.world, body, {2, 0, 0});
 			}
 			submission_count = BODY_COUNT;
 		case .Kinematic_Target:
 			for body, index in owner.bodies
 			{
-				submission_statuses[index] = e.body_set_kinematic_target(&owner.world, body, targets[index]);
+				submission_statuses[index] = physics.body_set_kinematic_target(&owner.world, body, targets[index]);
 			}
 			submission_count = BODY_COUNT;
 		case .Axis_Locks:
 			for body, index in owner.bodies
 			{
-				submission_statuses[index*2] = e.body_add_force(&owner.world, body, {2, 3, 0});
-				submission_statuses[index*2+1] = e.body_add_torque(&owner.world, body, {1, 0, 0});
+				submission_statuses[index*2] = physics.body_add_force(&owner.world, body, {2, 3, 0});
+				submission_statuses[index*2+1] = physics.body_add_torque(&owner.world, body, {1, 0, 0});
 			}
 			submission_count = BODY_COUNT*2;
 		case .Disabled, .Enabled_Empty:
@@ -324,18 +327,18 @@ when support.BENCHMARK_COMPONENTS == "all"
 	body_control_measure_scene :: proc(workers: int, mode: Body_Control_Case, steps: int) -> Body_Control_Result
 	{
 		owner: Body_Control_Owner;
-		support.extension_require(body_control_owner_init(&owner, workers, mode), "body control create");
+		workload.extension_require(body_control_owner_init(&owner, workers, mode), "body control create");
 		result: Body_Control_Result;
-		submission_statuses: [BODY_COUNT*2]e.Status;
-		targets: [BODY_COUNT]e.Rigid_Pose;
-		axis_before: e.Body_State;
+		submission_statuses: [BODY_COUNT*2]physics.Status;
+		targets: [BODY_COUNT]physics.Rigid_Pose;
+		axis_before: physics.Body_State;
 		for step in 0..<steps
 		{
 			if mode == .Axis_Locks && step == steps-1
 			{
-				status: e.Status;
-				axis_before, status = e.body_get(&owner.world, owner.bodies[0]);
-				support.extension_require(status, "body control spring oracle input");
+				status: physics.Status;
+				axis_before, status = physics.body_get(&owner.world, owner.bodies[0]);
+				workload.extension_require(status, "body control spring oracle input");
 			}
 			if mode == .Kinematic_Target
 			{
@@ -350,16 +353,16 @@ when support.BENCHMARK_COMPONENTS == "all"
 			}
 			for status in submission_statuses[:submission_count]
 			{
-				support.extension_require(status, "body control submission");
+				workload.extension_require(status, "body control submission");
 			}
 			result.submissions += submission_count;
 			start: time.Tick = time.tick_now();
-			status: e.Status = e.world_step(&owner.world, DT);
+			status: physics.Status = physics.world_step(&owner.world, DT);
 			result.step_ms += f64(time.tick_diff(start, time.tick_now()))/1e6;
-			support.extension_require(status, "body control measured step");
+			workload.extension_require(status, "body control measured step");
 		}
-		support.extension_require(body_control_validate(&owner, mode, steps, axis_before, &result), "body control validation");
-		support.extension_require(e.world_destroy(&owner.world), "body control destroy");
+		workload.extension_require(body_control_validate(&owner, mode, steps, axis_before, &result), "body control validation");
+		workload.extension_require(physics.world_destroy(&owner.world), "body control destroy");
 		if result.step_ms <= 0 || (result.submissions > 0 && result.submission_ms <= 0)
 		{
 			panic("invalid body control timing");

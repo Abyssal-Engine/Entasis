@@ -18,8 +18,8 @@ The separate mixed-query benchmark measures 100,000 queries per frame, combining
 From the full repository root in PowerShell 7, with the [Windows build prerequisites](../../docs/odin/BUILDING-WINDOWS.md) and the declared native compiler selection:
 
 ```powershell
-& .\scripts\windows\benchmarks\build_benchmarks.ps1 -Package spatial_query_batch -Configuration Release
-& .\scripts\windows\benchmarks\run_benchmark.ps1 `
+& .\tools\benchmark\scripts\windows\build_benchmarks.ps1 -Package spatial_query_batch -Configuration Release
+& .\tools\benchmark\scripts\windows\run_benchmark.ps1 `
     -Package spatial_query_batch -Configuration Release `
     -Runs 5 -Workers '1,2,3,4,5,6,8,10,12,14,16,24' `
     -TimeoutSeconds 600

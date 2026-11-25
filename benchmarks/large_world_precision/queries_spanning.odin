@@ -1,16 +1,20 @@
 package large_world_precision
 
+@(require)
+import workload "entasis_tools:benchmark/workload"
 
-@(require) import "core:fmt"
-@(require) import "core:math"
-@(require) import "core:time"
-import entasis "entasis:entasis"
-@(require) import support "../benchmark_support"
 
+@(require)
+import "core:fmt"
+@(require)
+import "core:math"
+@(require)
+import "core:time"
+import physics "entasis:physics"
 Global_Ray_Segment :: struct
 {
-	start: entasis.Global_Position,
-	end: entasis.Global_Position,
+	start: physics.Global_Position,
+	end: physics.Global_Position,
 	id: i32,
 }
 
@@ -25,7 +29,7 @@ Spanning_Input :: struct
 	direction_x: i32,
 }
 
-spanning_input :: proc "contextless" (first, last: entasis.Global_Position, index: int) -> Spanning_Input
+spanning_input :: proc "contextless" (first, last: physics.Global_Position, index: int) -> Spanning_Input
 {
 	pair := index/2;
 	y_index := pair % DISTRIBUTED_GRID_Y;
@@ -48,8 +52,8 @@ spanning_input :: proc "contextless" (first, last: entasis.Global_Position, inde
 		}
 		expectation = .Miss;
 	}
-	start := entasis.global_position(first.x-64, y, z);
-	end := entasis.global_position(last.x+64, y, z);
+	start := physics.global_position(first.x-64, y, z);
+	end := physics.global_position(last.x+64, y, z);
 	direction_x := i32(1);
 	if pair%2 != 0
 	{
@@ -67,22 +71,22 @@ when PRECISION_NATIVE_GLOBAL
 
 	Global_Spanning_Owner :: struct
 	{
-		ctx: entasis.Query_Context,
+		ctx: physics.Query_Context,
 		state: Owner_State,
 		stack: [BODY_CAPACITY+DISTRIBUTED_WORLD_COUNT]i32,
 	}
 
 	Global_Spanning_Closest_Output :: struct
 	{
-		hit: entasis.Global_Ray_Hit,
-		status: entasis.Status,
+		hit: physics.Global_Ray_Hit,
+		status: physics.Status,
 	}
 
 	Global_Spanning_All_Output :: struct
 	{
-		hits: [SPANNING_HIT_CAPACITY]entasis.Global_Ray_Hit,
+		hits: [SPANNING_HIT_CAPACITY]physics.Global_Ray_Hit,
 		count: int,
-		status: entasis.Status,
+		status: physics.Status,
 	}
 
 	Global_Spanning_Storage :: struct
@@ -94,14 +98,14 @@ when PRECISION_NATIVE_GLOBAL
 
 	global_spanning_storage: Global_Spanning_Storage;
 
-	global_spanning_execute :: proc(owner: ^Benchmark_Owner, query_count: int, phase: support.Step_Phase) -> support.Benchmark_Result
+	global_spanning_execute :: proc(owner: ^Benchmark_Owner, query_count: int, phase: workload.Step_Phase) -> workload.Benchmark_Result
 	{
 		checksum: f64;
-		filter := entasis.query_filter_mobility(entasis.COLLIDABLE_DYNAMIC);
+		filter := physics.query_filter_mobility(physics.COLLIDABLE_DYNAMIC);
 		for input, index in global_spanning_storage.inputs[:query_count]
 		{
 			output := &global_spanning_storage.closest[index];
-			output.hit, output.status = entasis.ray_cast_global_closest_with_context(
+			output.hit, output.status = physics.ray_cast_global_closest_with_context(
 				&owner.spanning.ctx, {start=input.ray.start, end=input.ray.end}, owner.spanning.stack[:], filter,
 			);
 			if output.status != .Ok && output.status != .Not_Found
@@ -118,7 +122,7 @@ when PRECISION_NATIVE_GLOBAL
 		for input, index in global_spanning_storage.inputs[:query_count]
 		{
 			output := &global_spanning_storage.all[index];
-			output.count, output.status = entasis.ray_cast_global_all_with_context(
+			output.count, output.status = physics.ray_cast_global_all_with_context(
 				&owner.spanning.ctx, {start=input.ray.start, end=input.ray.end}, output.hits[:], owner.spanning.stack[:], filter,
 			);
 			if output.status != .Ok
@@ -136,23 +140,23 @@ when PRECISION_NATIVE_GLOBAL
 		return {status=.Ok, phase=phase};
 	}
 
-	global_spanning_prepare :: proc(owner: ^Benchmark_Owner) -> support.Benchmark_Result
+	global_spanning_prepare :: proc(owner: ^Benchmark_Owner) -> workload.Benchmark_Result
 	{
-		status := entasis.query_context_init(&owner.spanning.ctx, &owner.world,
+		status := physics.query_context_init(&owner.spanning.ctx, &owner.world,
 			{pair_capacity=16, child_capacity=64, traversal_maximum_power=12, traversal_slots_per_power=4});
 		if status != .Ok
 		{
 			return {status=.Creation_Failed, physics_status=status};
 		}
 		owner.spanning.state = .Ready;
-		required, requirement_status := entasis.global_ray_stack_requirement(&owner.world);
+		required, requirement_status := physics.global_ray_stack_requirement(&owner.world);
 		if requirement_status != .Ok || required > len(owner.spanning.stack)
 		{
 			return {status=.Creation_Failed, physics_status=requirement_status};
 		}
 		global_spanning_storage = {};
-		first := entasis.global_position(1e9, 0, 0);
-		last := entasis.global_position(1e9+f64(DISTRIBUTED_WORLD_COUNT-1)*DISTRIBUTED_SEPARATION, 0, 0);
+		first := physics.global_position(1e9, 0, 0);
+		last := physics.global_position(1e9+f64(DISTRIBUTED_WORLD_COUNT-1)*DISTRIBUTED_SEPARATION, 0, 0);
 		for index in 0 ..< QUERY_COUNT
 		{
 			global_spanning_storage.inputs[index] = spanning_input(first, last, index);
@@ -162,14 +166,14 @@ when PRECISION_NATIVE_GLOBAL
 		return result;
 	}
 
-	global_spanning_hit_matches :: proc(owner: ^Benchmark_Owner, body_index: int, input: Spanning_Input, hit: entasis.Global_Ray_Hit) -> Precision_Admission
+	global_spanning_hit_matches :: proc(owner: ^Benchmark_Owner, body_index: int, input: Spanning_Input, hit: physics.Global_Ray_Hit) -> Precision_Admission
 	{
 		center := owner.expected_global_positions[body_index];
 		x := center.x-f64(input.direction_x)*0.5;
 		distance := math.abs(x-input.ray.start.x);
-		location := entasis.global_position(x, input.ray.start.y, input.ray.start.z);
-		normal := entasis.Vector3{-f32(input.direction_x), 0, 0};
-		reference, status := entasis.body_collidable_reference(&owner.world, owner.bodies[body_index]);
+		location := physics.global_position(x, input.ray.start.y, input.ray.start.z);
+		normal := physics.Vector3{-f32(input.direction_x), 0, 0};
+		reference, status := physics.body_collidable_reference(&owner.world, owner.bodies[body_index]);
 		if status != .Ok || hit.collidable != reference || hit.child_index != 0 ||
 			precision_close(hit.t, distance, QUERY_POSITION_TOLERANCE) != .Accepted ||
 			precision_global_close(hit.location, location, QUERY_POSITION_TOLERANCE) != .Accepted ||
@@ -180,7 +184,7 @@ when PRECISION_NATIVE_GLOBAL
 		return .Accepted;
 	}
 
-	global_spanning_validate :: proc(owner: ^Benchmark_Owner) -> support.Benchmark_Result
+	global_spanning_validate :: proc(owner: ^Benchmark_Owner) -> workload.Benchmark_Result
 	{
 		for input, index in global_spanning_storage.inputs
 		{
@@ -218,7 +222,7 @@ when PRECISION_NATIVE_GLOBAL
 			seen: [SPANNING_HIT_CAPACITY]Owner_State;
 			for hit in all.hits[:all.count]
 			{
-				handle, status := entasis.collidable_body_handle(hit.collidable);
+				handle, status := physics.collidable_body_handle(hit.collidable);
 				if status != .Ok || handle.value < 0 || int(handle.value) >= len(owner.bodies)
 				{
 					return {status=.Validation_Failed};
@@ -242,7 +246,7 @@ when PRECISION_NATIVE_GLOBAL
 		return {status=.Ok};
 	}
 
-	global_spanning_measure :: proc(owner: ^Benchmark_Owner) -> (support.Benchmark_Result, support.Benchmark_Sample)
+	global_spanning_measure :: proc(owner: ^Benchmark_Owner) -> (workload.Benchmark_Result, workload.Benchmark_Sample)
 	{
 		mode := owner.sampling_mode;
 		if mode == .Memory
@@ -284,7 +288,7 @@ when PRECISION_NATIVE_GLOBAL
 				precision_memory_record(owner.memory, frame);
 			}
 		}
-		sample := support.Benchmark_Sample{elapsed_ms=f64(time.tick_diff(whole_start, time.tick_now()))/1e6};
+		sample := workload.Benchmark_Sample{elapsed_ms=f64(time.tick_diff(whole_start, time.tick_now()))/1e6};
 		if sample.elapsed_ms <= 0 || math.is_nan(sample.elapsed_ms) || math.is_inf(sample.elapsed_ms, 0)
 		{
 			return {status=.Validation_Failed}, {};

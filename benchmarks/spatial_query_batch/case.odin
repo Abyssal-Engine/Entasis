@@ -1,12 +1,14 @@
 package spatial_query_batch
 
+import collections "entasis:collections"
+import threading "entasis:threading"
+
 import "base:runtime"
 import "core:fmt"
 import "core:math"
-import entasis "entasis:entasis"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
-import trace "../spatial_query_trace"
+import physics "entasis:physics"
+import simulation "entasis:internal/simulation"
+import trace "entasis_tools:benchmark/fixtures/spatial_queries"
 
 QUERY_EXECUTION :: #config(ENTASIS_QUERY_EXECUTION, "caller");
 #assert(QUERY_EXECUTION == "caller" || QUERY_EXECUTION == "mailbox");
@@ -21,13 +23,13 @@ SELECTED_EXECUTION :: Batch_Execution.Mailbox when QUERY_EXECUTION == "mailbox" 
 Job :: struct
 {
 	owner: ^trace.Benchmark_Owner,
-	queries: []entasis.Query,
-	results: []entasis.Query_Result,
+	queries: []physics.Query,
+	results: []physics.Query_Result,
 	mode: trace.Execution_Mode,
-	dispatch_status: util.Threading_Status,
+	dispatch_status: threading.Threading_Status,
 }
 
-close :: proc "contextless" (a, b: f32) -> util.Comparison_Status
+close :: proc "contextless" (a, b: f32) -> collections.Comparison_Status
 {
 	if math.abs(a - b) <= 0.0002 * max(f32(1), math.abs(a), math.abs(b))
 	{
@@ -45,18 +47,18 @@ execute_lane :: proc "contextless" (job: ^Job, index: int)
 	{
 		count: int = min(BATCH_SIZE, end - block);
 		// misses remain per-item results and all submissions are attempted
-		_ = entasis.query_batch(&owner.world, job.queries[block:block+count], job.results[block:block+count]);
+		_ = physics.query_batch(&owner.world, job.queries[block:block+count], job.results[block:block+count]);
 	}
 }
 
-worker_proc :: proc "contextless" (index: int, dispatcher: ^util.Thread_Dispatcher_Boundary)
+worker_proc :: proc "contextless" (index: int, dispatcher: ^threading.Thread_Dispatcher_Boundary)
 {
 	context = runtime.default_context();
 	job := (^Job)(dispatcher.unmanaged_context);
 	execute_lane(job, index);
 }
 
-session_outer_worker :: proc "contextless" (index: int, dispatcher: ^util.Thread_Dispatcher_Boundary)
+session_outer_worker :: proc "contextless" (index: int, dispatcher: ^threading.Thread_Dispatcher_Boundary)
 {
 	job: ^Job = cast(^Job)dispatcher.unmanaged_context;
 	job.dispatch_status = dispatcher.dispatch(dispatcher, worker_proc, job.owner.worker_count, job);
@@ -87,7 +89,7 @@ execute :: proc(job: ^Job, execution: Batch_Execution = SELECTED_EXECUTION) -> (
 	else if execution == .Mailbox
 	{
 		job.dispatch_status = .Ok;
-		outer_status: util.Threading_Status = util.thread_dispatcher_session_entry(
+		outer_status: threading.Threading_Status = threading.thread_dispatcher_session_entry(
 			owner.dispatcher, session_outer_worker, owner.worker_count, job);
 		if outer_status != .Ok || job.dispatch_status != .Ok
 		{
@@ -113,7 +115,7 @@ consume_query_results :: #force_no_inline proc(job: ^Job) -> (u64, u64, trace.Ca
 			fmt.eprintfln("query status=%v", result.status);
 			return 0, 0, .Query_Failed;
 		}
-		value: physics.Ray_Query_Hit = {
+		value: simulation.Ray_Query_Hit = {
 			t=result.ray_hit.t, location=result.ray_hit.location, normal=result.ray_hit.normal,
 			target_id=i32(result.ray_hit.collidable.packed), child_index=result.ray_hit.child_index,
 		};
@@ -123,10 +125,6 @@ consume_query_results :: #force_no_inline proc(job: ^Job) -> (u64, u64, trace.Ca
 		}
 		if job.mode == .Validate
 		{
-			if len(owner.observations.rays) > 0
-			{
-				owner.observations.rays[index] = {state=.Hit if result.hit else .Miss, hit=result.ray_hit};
-			}
 			reference_hit, reference, status := trace.ray_execute(owner.simulation, owner.owner_pool, owner.ray_inputs[index]);
 			if status != .Ok || reference_hit != result.hit || (reference_hit &&
 				(reference.target_id != value.target_id || reference.child_index != value.child_index ||

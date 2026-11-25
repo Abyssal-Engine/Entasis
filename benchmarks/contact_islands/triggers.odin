@@ -1,16 +1,17 @@
 package contact_islands
 
 @(require)
+import memory "entasis:memory"
+
+import workload "entasis_tools:benchmark/workload"
+
+@(require)
 import "core:fmt"
 @(require)
 import "core:time"
 @(require)
-import entasis "entasis:entasis"
-@(require)
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
-
-when support.BENCHMARK_COMPONENTS == "all"
+import physics "entasis:physics"
+when workload.BENCHMARK_COMPONENTS == "all"
 {
 	TRIGGER_COLLIDABLE_COUNT :: 640;
 	TRIGGER_PAIR_COUNT :: TRIGGER_COLLIDABLE_COUNT/2;
@@ -25,21 +26,21 @@ when support.BENCHMARK_COMPONENTS == "all"
 	}
 	Trigger_Owner :: struct
 	{
-		world: entasis.World,
-		description: entasis.World_Description,
-		shape: entasis.Shape_Handle,
-		inertia: entasis.Body_Inertia,
-		bodies: [TRIGGER_PAIR_COUNT]entasis.Body_Handle,
-		statics: [TRIGGER_PAIR_COUNT]entasis.Static_Handle,
-		events: [TRIGGER_PAIR_COUNT]entasis.Trigger_Event,
+		world: physics.World,
+		description: physics.World_Description,
+		shape: physics.Shape_Handle,
+		inertia: physics.Body_Inertia,
+		bodies: [TRIGGER_PAIR_COUNT]physics.Body_Handle,
+		statics: [TRIGGER_PAIR_COUNT]physics.Static_Handle,
+		events: [TRIGGER_PAIR_COUNT]physics.Trigger_Event,
 		selected_pairs, written, required: int,
-		kind: entasis.Trigger_Event_Kind,
+		kind: physics.Trigger_Event_Kind,
 		y: f32,
-		velocity: entasis.Body_Velocity,
+		velocity: physics.Body_Velocity,
 	}
-	trigger_create :: proc(owner: ^Trigger_Owner, worker_count, selected_percent: int) -> entasis.Status
+	trigger_create :: proc(owner: ^Trigger_Owner, worker_count, selected_percent: int) -> physics.Status
 	{
-		description: entasis.World_Description = entasis.world_description_default();
+		description: physics.World_Description = physics.world_description_default();
 		description.gravity = {};
 		description.damping = {};
 		description.threading.worker_count = i32(worker_count);
@@ -50,37 +51,37 @@ when support.BENCHMARK_COMPONENTS == "all"
 		description.capacity.broad_phase_candidates = TRIGGER_COLLIDABLE_COUNT;
 		description.solve = {velocity_iterations=4, substeps=1, fallback_batch_threshold=64};
 		owner.description = description;
-		if failure: entasis.Status = entasis.world_init(&owner.world, description); failure != .Ok
+		if failure: physics.Status = physics.world_init(&owner.world, description); failure != .Ok
 		{
 			return failure;
 		}
-		status: entasis.Status;
-		owner.shape, status = entasis.shape_add(&owner.world, entasis.sphere(0.5));
+		status: physics.Status;
+		owner.shape, status = physics.shape_add(&owner.world, physics.sphere(0.5));
 		if status != .Ok
 		{
 			return status;
 		}
-		owner.inertia, status = entasis.shape_inertia(entasis.sphere(0.5), 1);
+		owner.inertia, status = physics.shape_inertia(physics.sphere(0.5), 1);
 		if status != .Ok
 		{
 			return status;
 		}
 		for &body, index in owner.bodies
 		{
-			owner.statics[index], status = entasis.static_add(&owner.world, entasis.static_body(owner.shape,
-				entasis.pose({f32(index)*4, 0, 0})), .None);
+			owner.statics[index], status = physics.static_add(&owner.world, physics.static_body(owner.shape,
+				physics.pose({f32(index)*4, 0, 0})), .None);
 			if status != .Ok
 			{
 				return status;
 			}
-			body, status = entasis.body_add(&owner.world, entasis.body_dynamic(owner.shape, owner.inertia,
-				entasis.pose({f32(index)*4, 3, 0}), {}, entasis.body_activity(-1, 255)));
+			body, status = physics.body_add(&owner.world, physics.body_dynamic(owner.shape, owner.inertia,
+				physics.pose({f32(index)*4, 3, 0}), {}, physics.body_activity(-1, 255)));
 			if status != .Ok
 			{
 				return status;
 			}
 		}
-		if failure: entasis.Status = entasis.world_enable_triggers(&owner.world,
+		if failure: physics.Status = physics.world_enable_triggers(&owner.world,
 			{pair_capacity=TRIGGER_PAIR_COUNT, candidates_per_worker=TRIGGER_COLLIDABLE_COUNT, child_capacity=TRIGGER_COLLIDABLE_COUNT}); failure != .Ok
 		{
 			return failure;
@@ -88,46 +89,46 @@ when support.BENCHMARK_COMPONENTS == "all"
 		owner.selected_pairs = TRIGGER_PAIR_COUNT*selected_percent/100;
 		for index in 0 ..< owner.selected_pairs
 		{
-			reference: entasis.Collidable_Reference;
-			reference, status = entasis.body_collidable_reference(&owner.world, owner.bodies[index]);
+			reference: physics.Collidable_Reference;
+			reference, status = physics.body_collidable_reference(&owner.world, owner.bodies[index]);
 			if status != .Ok
 			{
 				return status;
 			}
-			if failure: entasis.Status = entasis.trigger_set(&owner.world, reference, {user_id=u64(index+1)}); failure != .Ok
+			if failure: physics.Status = physics.trigger_set(&owner.world, reference, {user_id=u64(index+1)}); failure != .Ok
 			{
 				return failure;
 			}
-			reference, status = entasis.static_collidable_reference(&owner.world, owner.statics[index]);
+			reference, status = physics.static_collidable_reference(&owner.world, owner.statics[index]);
 			if status != .Ok
 			{
 				return status;
 			}
-			if failure: entasis.Status = entasis.trigger_set(&owner.world, reference, {user_id=u64(index+1)}); failure != .Ok
+			if failure: physics.Status = physics.trigger_set(&owner.world, reference, {user_id=u64(index+1)}); failure != .Ok
 			{
 				return failure;
 			}
 		}
 	return .Ok;
 	}
-	trigger_prepare :: proc(owner: ^Trigger_Owner, transition: int) -> entasis.Status
+	trigger_prepare :: proc(owner: ^Trigger_Owner, transition: int) -> physics.Status
 	{
-		owner.kind, owner.y, owner.velocity = .Enter, 0.75, entasis.velocity({0, -1, 0});
+		owner.kind, owner.y, owner.velocity = .Enter, 0.75, physics.velocity({0, -1, 0});
 		if transition%2 == 1
 		{
 			owner.kind, owner.y, owner.velocity = .Exit, 3, {};
 		}
 		for body, index in owner.bodies
 		{
-			if failure: entasis.Status = entasis.body_apply(&owner.world, body, entasis.body_dynamic(owner.shape, owner.inertia,
-				entasis.pose({f32(index)*4, owner.y, 0}), owner.velocity, entasis.body_activity(-1, 255))); failure != .Ok
+			if failure: physics.Status = physics.body_apply(&owner.world, body, physics.body_dynamic(owner.shape, owner.inertia,
+				physics.pose({f32(index)*4, owner.y, 0}), owner.velocity, physics.body_activity(-1, 255))); failure != .Ok
 			{
 				return failure;
 			}
 		}
 	return .Ok;
 	}
-	trigger_validate :: proc(owner: ^Trigger_Owner) -> (i32, entasis.Status)
+	trigger_validate :: proc(owner: ^Trigger_Owner) -> (i32, physics.Status)
 	{
 		if owner.written != owner.selected_pairs || owner.required != owner.selected_pairs
 		{
@@ -143,7 +144,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 		}
 		for body in owner.bodies[:owner.selected_pairs]
 		{
-			state, status := entasis.body_get(&owner.world, body);
+			state, status := physics.body_get(&owner.world, body);
 			if status != .Ok
 			{
 				return 0, status;
@@ -154,7 +155,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 				return 0, .Invalid_Argument;
 			}
 		}
-		stats, status := entasis.world_stats(&owner.world);
+		stats, status := physics.world_stats(&owner.world);
 		if status != .Ok
 		{
 			return 0, status;
@@ -177,19 +178,19 @@ when support.BENCHMARK_COMPONENTS == "all"
 		for selected_percent, component in ([3]int{0, 10, 100})
 		{
 			owner: Trigger_Owner;
-			support.extension_require(trigger_create(&owner, worker_count, selected_percent), "trigger component create");
+			workload.extension_require(trigger_create(&owner, worker_count, selected_percent), "trigger component create");
 			components[component].sensors = owner.selected_pairs*2;
 			for transition in 0 ..< TRIGGER_WARMUP_TRANSITIONS+TRIGGER_MEASURED_TRANSITIONS
 			{
-				support.extension_require(trigger_prepare(&owner, transition), "trigger component reset");
+				workload.extension_require(trigger_prepare(&owner, transition), "trigger component reset");
 				start: time.Tick = time.tick_now();
-				status: entasis.Status = entasis.world_step(&owner.world, TRIGGER_DT);
+				status: physics.Status = physics.world_step(&owner.world, TRIGGER_DT);
 				step_ms: f64 = f64(time.tick_diff(start, time.tick_now()))/1e6;
-				support.extension_require(status, "trigger component step");
+				workload.extension_require(status, "trigger component step");
 				start = time.tick_now();
-				owner.written, owner.required, status = entasis.trigger_events_drain(&owner.world, owner.events[:]);
+				owner.written, owner.required, status = physics.trigger_events_drain(&owner.world, owner.events[:]);
 				consume_ms: f64 = f64(time.tick_diff(start, time.tick_now()))/1e6;
-				support.extension_require(status, "trigger component event drain");
+				workload.extension_require(status, "trigger component event drain");
 				if owner.written != owner.selected_pairs || owner.required != owner.selected_pairs || step_ms <= 0 || consume_ms < 0
 				{
 					fmt.eprintfln("trigger_component_failed percent=%d transition=%d written=%d required=%d expected=%d",
@@ -198,7 +199,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 				}
 				constraints: i32;
 				constraints, status = trigger_validate(&owner);
-				support.extension_require(status, "trigger component validation");
+				workload.extension_require(status, "trigger component validation");
 				if transition >= TRIGGER_WARMUP_TRANSITIONS
 				{
 					components[component].step_ms += step_ms;
@@ -218,12 +219,12 @@ when support.BENCHMARK_COMPONENTS == "all"
 			{
 				panic("trigger event-drain timing below clock resolution");
 			}
-			pool, status := entasis.world_borrow_pool(&owner.world);
-			support.extension_require(status, "trigger component pool");
-			components[component].world_pool_bytes = util.buffer_pool_total_allocated_byte_count(pool);
-			dispatcher: ^entasis.Dispatcher;
-			dispatcher, status = entasis.world_borrow_dispatcher(&owner.world);
-			support.extension_require(status, "trigger component dispatcher");
+			pool, status := physics.world_borrow_pool(&owner.world);
+			workload.extension_require(status, "trigger component pool");
+			components[component].world_pool_bytes = memory.buffer_pool_total_allocated_byte_count(pool);
+			dispatcher: ^physics.Dispatcher;
+			dispatcher, status = physics.world_borrow_dispatcher(&owner.world);
+			workload.extension_require(status, "trigger component dispatcher");
 			if dispatcher != nil
 			{
 				for index in 0 ..< dispatcher.worker_count
@@ -233,10 +234,10 @@ when support.BENCHMARK_COMPONENTS == "all"
 					{
 						panic("trigger component worker pool");
 					}
-					components[component].worker_pool_bytes += util.buffer_pool_total_allocated_byte_count(worker);
+					components[component].worker_pool_bytes += memory.buffer_pool_total_allocated_byte_count(worker);
 				}
 			}
-			support.extension_require(entasis.world_destroy(&owner.world), "trigger component destroy");
+			workload.extension_require(physics.world_destroy(&owner.world), "trigger component destroy");
 		}
 		return components;
 	}

@@ -1,8 +1,9 @@
 package large_world_precision
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
-import entasis "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 DISTRIBUTED_WORLD_COUNT :: 16;
 DISTRIBUTED_BODY_COUNT :: 625;
@@ -17,7 +18,7 @@ distributed_options :: proc(
 	worker_count: int,
 	output: string,
 	precision_case: Precision_Case,
-) -> support.Options
+) -> workload.Options
 {
 	steps := MEASURED_STEPS;
 	warmup := WARMUP_STEPS;
@@ -52,7 +53,7 @@ distributed_options :: proc(
 }
 
 distributed_parameters :: proc(
-	options: support.Options,
+	options: workload.Options,
 	precision_case: Precision_Case,
 	buffer: []byte,
 	mode: Sampling_Mode = .Instrumented,
@@ -96,14 +97,14 @@ distributed_parameters :: proc(
 }
 
 distributed_fixture_position :: proc "contextless" (
-	frame: entasis.Origin_Frame,
+	frame: physics.Origin_Frame,
 	body_index: int,
-) -> entasis.Global_Position
+) -> physics.Global_Position
 {
 	x := body_index % DISTRIBUTED_GRID_X;
 	z := (body_index / DISTRIBUTED_GRID_X) % DISTRIBUTED_GRID_Z;
 	y := body_index / (DISTRIBUTED_GRID_X*DISTRIBUTED_GRID_Z);
-	return entasis.global_position(
+	return physics.global_position(
 		frame.origin.x + f64(x-12)*DISTRIBUTED_SPACING,
 		frame.origin.y + 0.501 + f64(y)*DISTRIBUTED_SPACING,
 		frame.origin.z + f64(z-2)*DISTRIBUTED_SPACING,

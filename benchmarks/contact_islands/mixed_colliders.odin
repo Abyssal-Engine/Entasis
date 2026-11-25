@@ -1,16 +1,20 @@
 package contact_islands
 
 @(require)
+import math "entasis:math"
+@(require)
+import memory "entasis:memory"
+
+import workload "entasis_tools:benchmark/workload"
+
+
+@(require)
 import "core:fmt"
 @(require)
 import "core:time"
 @(require)
-import entasis "entasis:entasis"
-@(require)
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
-
-when support.BENCHMARK_COMPONENTS == "all"
+import physics "entasis:physics"
+when workload.BENCHMARK_COMPONENTS == "all"
 {
 	Mixed_Collider_Case :: enum u8
 	{
@@ -28,47 +32,47 @@ when support.BENCHMARK_COMPONENTS == "all"
 		parent_enters, parent_exits, part_enters, part_exits, physical_responses: int,
 		world_pool_bytes: u64,
 	}
-	mixed_benchmark_shape :: proc(world: ^entasis.World, mode: Mixed_Collider_Case, solid_child: int = -1) -> (entasis.Shape_Handle, entasis.Status)
+	mixed_benchmark_shape :: proc(world: ^physics.World, mode: Mixed_Collider_Case, solid_child: int = -1) -> (physics.Shape_Handle, physics.Status)
 	{
-		leaf: entasis.Shape_Handle;
-		status: entasis.Status;
-		leaf, status = entasis.shape_add(world, entasis.sphere(0.5));
+		leaf: physics.Shape_Handle;
+		status: physics.Status;
+		leaf, status = physics.shape_add(world, physics.sphere(0.5));
 		if status != .Ok
 		{
 			return {}, status;
 		}
 		if mode == .Mixed_Nested
 		{
-			descendants: [2]entasis.Compound_Child = {
-				entasis.compound_child(leaf, entasis.pose({0, 0, -0.2})),
-				entasis.compound_child(leaf, entasis.pose({0, 0, 0.2})),
+			descendants: [2]physics.Compound_Child = {
+				physics.compound_child(leaf, physics.pose({0, 0, -0.2})),
+				physics.compound_child(leaf, physics.pose({0, 0, 0.2})),
 			};
-			leaf, status = entasis.shape_import_compound(world, descendants[:]);
+			leaf, status = physics.shape_import_compound(world, descendants[:]);
 			if status != .Ok
 			{
 				return {}, status;
 			}
 		}
-		children: [2]entasis.Compound_Child = {
-			entasis.compound_child(leaf, entasis.pose({-0.75, 0, 0})),
-			entasis.compound_child(leaf, entasis.pose({0.75, 0, 0})),
+		children: [2]physics.Compound_Child = {
+			physics.compound_child(leaf, physics.pose({-0.75, 0, 0})),
+			physics.compound_child(leaf, physics.pose({0.75, 0, 0})),
 		};
-		selected: []entasis.Compound_Child = children[:];
+		selected: []physics.Compound_Child = children[:];
 		if solid_child >= 0
 		{
 			selected = children[solid_child:solid_child+1];
 		}
-		shape: entasis.Shape_Handle;
-		shape, status = entasis.shape_import_compound(world, selected);
+		shape: physics.Shape_Handle;
+		shape, status = physics.shape_import_compound(world, selected);
 		if status != .Ok
 		{
 			return {}, status;
 		}
 		return shape, .Ok;
 	}
-	mixed_benchmark_description :: proc(workers: int) -> entasis.World_Description
+	mixed_benchmark_description :: proc(workers: int) -> physics.World_Description
 	{
-		description: entasis.World_Description = entasis.world_description_default();
+		description: physics.World_Description = physics.world_description_default();
 		description.gravity = {};
 		description.damping = {};
 		description.threading.worker_count = i32(workers);
@@ -80,22 +84,22 @@ when support.BENCHMARK_COMPONENTS == "all"
 		description.solve = {velocity_iterations=4, substeps=1, fallback_batch_threshold=64};
 		return description;
 	}
-	mixed_benchmark_solid_response :: proc(mode: Mixed_Collider_Case) -> ([2]entasis.Body_Velocity, entasis.Status)
+	mixed_benchmark_solid_response :: proc(mode: Mixed_Collider_Case) -> ([2]physics.Body_Velocity, physics.Status)
 	{
-		world: entasis.World;
-		defer entasis.world_destroy(&world);
-		if failure: entasis.Status = entasis.world_init(&world, mixed_benchmark_description(1)); failure != .Ok
+		world: physics.World;
+		defer physics.world_destroy(&world);
+		if failure: physics.Status = physics.world_init(&world, mixed_benchmark_description(1)); failure != .Ok
 		{
 			return {}, failure;
 		}
-		box: entasis.Shape_Handle;
-		status: entasis.Status;
-		box, status = entasis.shape_add(&world, entasis.box(3, 1, 2));
+		box: physics.Shape_Handle;
+		status: physics.Status;
+		box, status = physics.shape_add(&world, physics.box(3, 1, 2));
 		if status != .Ok
 		{
 			return {}, status;
 		}
-		bodies: [2]entasis.Body_Handle;
+		bodies: [2]physics.Body_Handle;
 		for &body, index in bodies
 		{
 			child: int = 1-index;
@@ -103,42 +107,42 @@ when support.BENCHMARK_COMPONENTS == "all"
 			{
 				child = -1;
 			}
-			shape: entasis.Shape_Handle;
+			shape: physics.Shape_Handle;
 			shape, status = mixed_benchmark_shape(&world, mode, child);
 			if status != .Ok
 			{
 				return {}, status;
 			}
-			ground: entasis.Static_Handle;
-			ground, status = entasis.static_add(&world, entasis.static_body(box, entasis.pose({f32(index)*8, 0, 0})), .None);
+			ground: physics.Static_Handle;
+			ground, status = physics.static_add(&world, physics.static_body(box, physics.pose({f32(index)*8, 0, 0})), .None);
 			if status != .Ok
 			{
 				return {}, status;
 			}
-			body, status = entasis.body_add(&world, entasis.body_dynamic(shape,
-					{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, entasis.pose({f32(index)*8, 0.75, 0}),
-					entasis.velocity({0, -1, 0}), entasis.body_activity(-1, 255)));
+			body, status = physics.body_add(&world, physics.body_dynamic(shape,
+					{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, physics.pose({f32(index)*8, 0.75, 0}),
+					physics.velocity({0, -1, 0}), physics.body_activity(-1, 255)));
 			if status != .Ok
 			{
 				return {}, status;
 			}
 		}
-		if failure: entasis.Status = entasis.world_step(&world, TRIGGER_DT); failure != .Ok
+		if failure: physics.Status = physics.world_step(&world, TRIGGER_DT); failure != .Ok
 		{
 			return {}, failure;
 		}
-		result: [2]entasis.Body_Velocity;
+		result: [2]physics.Body_Velocity;
 		for &velocity, index in result
 		{
-			state: entasis.Body_State;
-			state, status = entasis.body_get(&world, bodies[index]);
+			state: physics.Body_State;
+			state, status = physics.body_get(&world, bodies[index]);
 			if status != .Ok
 			{
 				return {}, status;
 			}
 			velocity = state.velocity;
 		}
-		if failure: entasis.Status = entasis.world_destroy(&world); failure != .Ok
+		if failure: physics.Status = physics.world_destroy(&world); failure != .Ok
 		{
 			return {}, failure;
 		}
@@ -146,23 +150,23 @@ when support.BENCHMARK_COMPONENTS == "all"
 	}
 	Mixed_Owner :: struct
 	{
-		world: entasis.World,
-		description: entasis.World_Description,
+		world: physics.World,
+		description: physics.World_Description,
 		mode: Mixed_Collider_Case,
-		shape, box: entasis.Shape_Handle,
-		bodies: [TRIGGER_PAIR_COUNT]entasis.Body_Handle,
-		statics: [TRIGGER_PAIR_COUNT]entasis.Static_Handle,
-		parents: [TRIGGER_PAIR_COUNT]entasis.Trigger_Event,
-		parts: [TRIGGER_PAIR_COUNT]entasis.Collider_Part_Event,
+		shape, box: physics.Shape_Handle,
+		bodies: [TRIGGER_PAIR_COUNT]physics.Body_Handle,
+		statics: [TRIGGER_PAIR_COUNT]physics.Static_Handle,
+		parents: [TRIGGER_PAIR_COUNT]physics.Trigger_Event,
+		parts: [TRIGGER_PAIR_COUNT]physics.Collider_Part_Event,
 		parent_written, part_written: int,
-		reference: [2]entasis.Body_Velocity,
+		reference: [2]physics.Body_Velocity,
 	}
 
-	mixed_create :: proc(owner: ^Mixed_Owner, workers: int, mode: Mixed_Collider_Case) -> entasis.Status
+	mixed_create :: proc(owner: ^Mixed_Owner, workers: int, mode: Mixed_Collider_Case) -> physics.Status
 	{
-		status: entasis.Status;
+		status: physics.Status;
 		owner.mode, owner.description = mode, mixed_benchmark_description(workers);
-		if failure: entasis.Status = entasis.world_init(&owner.world, owner.description); failure != .Ok
+		if failure: physics.Status = physics.world_init(&owner.world, owner.description); failure != .Ok
 		{
 			return failure;
 		}
@@ -171,24 +175,24 @@ when support.BENCHMARK_COMPONENTS == "all"
 		{
 			return status;
 		}
-		box_description: entasis.Box = entasis.box(3, 1, 2);
+		box_description: physics.Box = physics.box(3, 1, 2);
 		if mode == .Mixed_Sleeping
 		{
-			box_description = entasis.box(1, 1, 1);
+			box_description = physics.box(1, 1, 1);
 		}
-		owner.box, status = entasis.shape_add(&owner.world, box_description);
+		owner.box, status = physics.shape_add(&owner.world, box_description);
 		if status != .Ok
 		{
 			return status;
 		}
-		if failure: entasis.Status = entasis.world_enable_triggers(&owner.world,
+		if failure: physics.Status = physics.world_enable_triggers(&owner.world,
 				{pair_capacity=TRIGGER_PAIR_COUNT, candidates_per_worker=TRIGGER_COLLIDABLE_COUNT, child_capacity=TRIGGER_COLLIDABLE_COUNT*4}); failure != .Ok
 		{
 			return failure;
 		}
 		if mode == .Mixed_Flat || mode == .Mixed_Nested || mode == .Mixed_Sleeping
 		{
-			if failure: entasis.Status = entasis.collider_parts_reserve(&owner.world,
+			if failure: physics.Status = physics.collider_parts_reserve(&owner.world,
 					{instance_capacity=TRIGGER_COLLIDABLE_COUNT, part_capacity=TRIGGER_COLLIDABLE_COUNT, pair_capacity=TRIGGER_PAIR_COUNT,
 						observations_per_worker=TRIGGER_COLLIDABLE_COUNT*4, event_subscription=.Enabled}); failure != .Ok
 			{
@@ -198,40 +202,40 @@ when support.BENCHMARK_COMPONENTS == "all"
 		for &body, index in owner.bodies
 		{
 			static_x: f32 = f32(index)*8;
-			activity: entasis.Activity_Description = entasis.body_activity(-1, 255);
+			activity: physics.Activity_Description = physics.body_activity(-1, 255);
 			if mode == .Mixed_Sleeping
 			{
 				static_x += -0.75+f32(index%2)*1.5;
-				activity = entasis.body_activity(0.01, 1);
+				activity = physics.body_activity(0.01, 1);
 			}
-			owner.statics[index], status = entasis.static_add(&owner.world, entasis.static_body(owner.box, entasis.pose({static_x, 0, 0})), .None);
+			owner.statics[index], status = physics.static_add(&owner.world, physics.static_body(owner.box, physics.pose({static_x, 0, 0})), .None);
 			if status != .Ok
 			{
 				return status;
 			}
-			body, status = entasis.body_add(&owner.world, entasis.body_dynamic(owner.shape,
-					{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, entasis.pose({f32(index)*8, 0.75, 0}), {}, activity));
+			body, status = physics.body_add(&owner.world, physics.body_dynamic(owner.shape,
+					{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, physics.pose({f32(index)*8, 0.75, 0}), {}, activity));
 			if status != .Ok
 			{
 				return status;
 			}
-			collidable: entasis.Collidable_Reference;
-			collidable, status = entasis.body_collidable_reference(&owner.world, body);
+			collidable: physics.Collidable_Reference;
+			collidable, status = physics.body_collidable_reference(&owner.world, body);
 			if status != .Ok
 			{
 				return status;
 			}
 			if mode == .Whole_Trigger
 			{
-				if failure: entasis.Status = entasis.trigger_set(&owner.world, collidable, {user_id=u64(index+1)}); failure != .Ok
+				if failure: physics.Status = physics.trigger_set(&owner.world, collidable, {user_id=u64(index+1)}); failure != .Ok
 				{
 					return failure;
 				}
 			}
 			else if mode != .All_Solid
 			{
-				part: entasis.Collider_Part_Info;
-				part, status = entasis.collider_part_set(&owner.world, collidable, i32(index%2), {role=.Trigger, user_id=u64(index+1)});
+				part: physics.Collider_Part_Info;
+				part, status = physics.collider_part_set(&owner.world, collidable, i32(index%2), {role=.Trigger, user_id=u64(index+1)});
 				if status != .Ok
 				{
 					return status;
@@ -240,10 +244,10 @@ when support.BENCHMARK_COMPONENTS == "all"
 		}
 		return .Ok;
 	}
-	mixed_prepare :: proc(owner: ^Mixed_Owner, transition: int) -> (entasis.Trigger_Event_Kind, entasis.Status)
+	mixed_prepare :: proc(owner: ^Mixed_Owner, transition: int) -> (physics.Trigger_Event_Kind, physics.Status)
 	{
 		mode: Mixed_Collider_Case = owner.mode;
-		kind: entasis.Trigger_Event_Kind = .Enter;
+		kind: physics.Trigger_Event_Kind = .Enter;
 		y: f32 = 0.75;
 		if transition%2 != 0
 		{
@@ -260,16 +264,16 @@ when support.BENCHMARK_COMPONENTS == "all"
 				{
 					static_y = -3;
 				}
-				if failure: entasis.Status = entasis.static_apply(&owner.world, owner.statics[index], entasis.static_body(owner.box, entasis.pose({x, static_y, 0}))); failure != .Ok
+				if failure: physics.Status = physics.static_apply(&owner.world, owner.statics[index], physics.static_body(owner.box, physics.pose({x, static_y, 0}))); failure != .Ok
 				{
 					return {}, failure;
 				}
 			}
 			else
 			{
-				if failure: entasis.Status = entasis.body_apply(&owner.world, body, entasis.body_dynamic(owner.shape,
-							{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, entasis.pose({f32(index)*8, y, 0}),
-							entasis.velocity({0, -1, 0}), entasis.body_activity(-1, 255))); failure != .Ok
+				if failure: physics.Status = physics.body_apply(&owner.world, body, physics.body_dynamic(owner.shape,
+							{inverse_mass=1, inverse_inertia_tensor={xx=1, yy=1, zz=1}}, physics.pose({f32(index)*8, y, 0}),
+							physics.velocity({0, -1, 0}), physics.body_activity(-1, 255))); failure != .Ok
 				{
 					return {}, failure;
 				}
@@ -278,20 +282,20 @@ when support.BENCHMARK_COMPONENTS == "all"
 		return kind, .Ok;
 	}
 
-	mixed_validate_motion :: proc(owner: ^Mixed_Owner, kind: entasis.Trigger_Event_Kind, transition: int) -> (int, entasis.Status)
+	mixed_validate_motion :: proc(owner: ^Mixed_Owner, kind: physics.Trigger_Event_Kind, transition: int) -> (int, physics.Status)
 	{
 		mode: Mixed_Collider_Case = owner.mode;
-		status: entasis.Status;
+		status: physics.Status;
 		physical_responses: int;
 		for body, index in owner.bodies
 		{
-			state: entasis.Body_State;
-			state, status = entasis.body_get(&owner.world, body);
+			state: physics.Body_State;
+			state, status = physics.body_get(&owner.world, body);
 			if status != .Ok
 			{
 				return 0, status;
 			}
-			expected_velocity: entasis.Body_Velocity = entasis.velocity({0, -1, 0});
+			expected_velocity: physics.Body_Velocity = physics.velocity({0, -1, 0});
 			if mode == .Mixed_Sleeping
 			{
 				expected_velocity = {};
@@ -301,15 +305,15 @@ when support.BENCHMARK_COMPONENTS == "all"
 				expected_velocity = owner.reference[index%2];
 				physical_responses += 1;
 			}
-			delta_linear: entasis.Vector3 = util.vector3_subtract(state.velocity.linear, expected_velocity.linear);
-			delta_angular: entasis.Vector3 = util.vector3_subtract(state.velocity.angular, expected_velocity.angular);
+			delta_linear: physics.Vector3 = math.vector3_subtract(state.velocity.linear, expected_velocity.linear);
+			delta_angular: physics.Vector3 = math.vector3_subtract(state.velocity.angular, expected_velocity.angular);
 			if !(abs(delta_linear.x)+abs(delta_linear.y)+abs(delta_linear.z)+abs(delta_angular.x)+abs(delta_angular.y)+abs(delta_angular.z) < 0.005)
 			{
 				return 0, .Invalid_Argument;
 			}
 		}
-		stats: entasis.World_Stats;
-		stats, status = entasis.world_stats(&owner.world);
+		stats: physics.World_Stats;
+		stats, status = physics.world_stats(&owner.world);
 		if status != .Ok
 		{
 			return 0, status;
@@ -323,13 +327,13 @@ when support.BENCHMARK_COMPONENTS == "all"
 	}
 
 	mixed_benchmark_drain :: proc(owner: ^Mixed_Owner, expected: int,
-		kind: entasis.Trigger_Event_Kind, component: ^Mixed_Collider_Component) -> entasis.Status
+		kind: physics.Trigger_Event_Kind, component: ^Mixed_Collider_Component) -> physics.Status
 	{
 		owner.parent_written, owner.part_written = 0, 0;
 		written, required: int;
-		status: entasis.Status;
+		status: physics.Status;
 		start: time.Tick = time.tick_now();
-		written, required, status = entasis.trigger_events_drain(&owner.world, owner.parents[:]);
+		written, required, status = physics.trigger_events_drain(&owner.world, owner.parents[:]);
 		component.parent_drain_ms += f64(time.tick_diff(start, time.tick_now()))/1e6;
 		if status != .Ok
 		{
@@ -358,7 +362,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 		if owner.mode == .Mixed_Flat || owner.mode == .Mixed_Nested || owner.mode == .Mixed_Sleeping
 		{
 			start = time.tick_now();
-			written, required, status = entasis.trigger_part_events_drain(&owner.world, owner.parts[:]);
+			written, required, status = physics.trigger_part_events_drain(&owner.world, owner.parts[:]);
 			component.part_drain_ms += f64(time.tick_diff(start, time.tick_now()))/1e6;
 			if status != .Ok
 			{
@@ -371,7 +375,7 @@ when support.BENCHMARK_COMPONENTS == "all"
 			}
 			for event in owner.parts[:written]
 			{
-				endpoint: entasis.Collider_Part_Endpoint = event.pair.a;
+				endpoint: physics.Collider_Part_Endpoint = event.pair.a;
 				if endpoint.user_id == 0
 				{
 					endpoint = event.pair.b;
@@ -400,31 +404,31 @@ when support.BENCHMARK_COMPONENTS == "all"
 		{
 			mode: Mixed_Collider_Case = Mixed_Collider_Case(case_index);
 			owner: Mixed_Owner;
-			support.extension_require(mixed_create(&owner, workers, mode), "mixed benchmark create");
-			status: entasis.Status;
+			workload.extension_require(mixed_create(&owner, workers, mode), "mixed benchmark create");
+			status: physics.Status;
 			if mode == .Mixed_Sleeping
 			{
 				for setup in 0..<TRIGGER_PAIR_COUNT+1
 				{
-					support.extension_require(entasis.world_step(&owner.world, TRIGGER_DT), "mixed sleep setup");
+					workload.extension_require(physics.world_step(&owner.world, TRIGGER_DT), "mixed sleep setup");
 					expected: int;
 					if setup == 0
 					{
 						expected = TRIGGER_PAIR_COUNT;
 					}
 					discarded: Mixed_Collider_Component;
-					support.extension_require(mixed_benchmark_drain(&owner, expected, .Enter, &discarded), "mixed benchmark drain");
-					stats: entasis.World_Stats;
-					stats, status = entasis.world_stats(&owner.world);
-					support.extension_require(status, "mixed sleep progress");
+					workload.extension_require(mixed_benchmark_drain(&owner, expected, .Enter, &discarded), "mixed benchmark drain");
+					stats: physics.World_Stats;
+					stats, status = physics.world_stats(&owner.world);
+					workload.extension_require(status, "mixed sleep progress");
 					if stats.sleeping_bodies == TRIGGER_PAIR_COUNT
 					{
 						break;
 					}
 				}
-				stats: entasis.World_Stats;
-				stats, status = entasis.world_stats(&owner.world);
-				support.extension_require(status, "mixed sleep setup stats");
+				stats: physics.World_Stats;
+				stats, status = physics.world_stats(&owner.world);
+				workload.extension_require(status, "mixed sleep setup stats");
 				if stats.sleeping_bodies != TRIGGER_PAIR_COUNT
 				{
 					panic("mixed sleep setup did not settle");
@@ -432,49 +436,49 @@ when support.BENCHMARK_COMPONENTS == "all"
 				for _ in 0..<300
 				{
 					start: time.Tick = time.tick_now();
-					status = entasis.world_step(&owner.world, TRIGGER_DT);
+					status = physics.world_step(&owner.world, TRIGGER_DT);
 					result.dormant_ms += f64(time.tick_diff(start, time.tick_now()))/1e6;
-					support.extension_require(status, "mixed dormant step");
+					workload.extension_require(status, "mixed dormant step");
 					discarded: Mixed_Collider_Component;
-					support.extension_require(mixed_benchmark_drain(&owner, 0, .Enter, &discarded), "mixed benchmark drain");
+					workload.extension_require(mixed_benchmark_drain(&owner, 0, .Enter, &discarded), "mixed benchmark drain");
 				}
 				// clear the initial overlap before the alternating Enter/Exit series
 				for handle, index in owner.statics
 				{
 					x: f32 = f32(index)*8-0.75+f32(index%2)*1.5;
-					support.extension_require(entasis.static_apply(&owner.world, handle, entasis.static_body(owner.box, entasis.pose({x, -3, 0}))), "mixed sleep initial separation");
+					workload.extension_require(physics.static_apply(&owner.world, handle, physics.static_body(owner.box, physics.pose({x, -3, 0}))), "mixed sleep initial separation");
 				}
-				support.extension_require(entasis.world_step(&owner.world, TRIGGER_DT), "mixed sleep separated step");
+				workload.extension_require(physics.world_step(&owner.world, TRIGGER_DT), "mixed sleep separated step");
 				discarded: Mixed_Collider_Component;
-				support.extension_require(mixed_benchmark_drain(&owner, TRIGGER_PAIR_COUNT, .Exit, &discarded), "mixed benchmark drain");
+				workload.extension_require(mixed_benchmark_drain(&owner, TRIGGER_PAIR_COUNT, .Exit, &discarded), "mixed benchmark drain");
 			}
 			if mode == .All_Solid || mode == .Mixed_Flat || mode == .Mixed_Nested
 			{
 				owner.reference, status = mixed_benchmark_solid_response(mode);
-				support.extension_require(status, "mixed solid oracle");
+				workload.extension_require(status, "mixed solid oracle");
 			}
 			for transition in 0..<TRIGGER_WARMUP_TRANSITIONS+TRIGGER_MEASURED_TRANSITIONS
 			{
-				kind: entasis.Trigger_Event_Kind;
+				kind: physics.Trigger_Event_Kind;
 				kind, status = mixed_prepare(&owner, transition);
-				support.extension_require(status, "mixed benchmark prepare");
+				workload.extension_require(status, "mixed benchmark prepare");
 				iteration: Mixed_Collider_Component;
 				start: time.Tick = time.tick_now();
-				status = entasis.world_step(&owner.world, TRIGGER_DT);
+				status = physics.world_step(&owner.world, TRIGGER_DT);
 				iteration.step_ms = f64(time.tick_diff(start, time.tick_now()))/1e6;
 				if status != .Ok
 				{
 					fmt.eprintf("mixed_benchmark_failed mode=%s transition=%d status=%v\n", MIXED_COLLIDER_NAMES[case_index], transition, status);
 				}
-				support.extension_require(status, "mixed benchmark step");
+				workload.extension_require(status, "mixed benchmark step");
 				expected: int = TRIGGER_PAIR_COUNT;
 				if mode == .All_Solid
 				{
 					expected = 0;
 				}
-				support.extension_require(mixed_benchmark_drain(&owner, expected, kind, &iteration), "mixed benchmark drain");
+				workload.extension_require(mixed_benchmark_drain(&owner, expected, kind, &iteration), "mixed benchmark drain");
 				iteration.physical_responses, status = mixed_validate_motion(&owner, kind, transition);
-				support.extension_require(status, "mixed benchmark motion");
+				workload.extension_require(status, "mixed benchmark motion");
 				if transition >= TRIGGER_WARMUP_TRANSITIONS
 				{
 					result.step_ms += iteration.step_ms;
@@ -487,11 +491,11 @@ when support.BENCHMARK_COMPONENTS == "all"
 					result.physical_responses += iteration.physical_responses;
 				}
 			}
-			pool: ^entasis.Buffer_Pool;
-			pool, status = entasis.world_borrow_pool(&owner.world);
-			support.extension_require(status, "mixed benchmark pool");
-			result.world_pool_bytes = util.buffer_pool_total_allocated_byte_count(pool);
-			support.extension_require(entasis.world_destroy(&owner.world), "mixed benchmark destroy");
+			pool: ^physics.Buffer_Pool;
+			pool, status = physics.world_borrow_pool(&owner.world);
+			workload.extension_require(status, "mixed benchmark pool");
+			result.world_pool_bytes = memory.buffer_pool_total_allocated_byte_count(pool);
+			workload.extension_require(physics.world_destroy(&owner.world), "mixed benchmark destroy");
 		}
 		return results;
 	}

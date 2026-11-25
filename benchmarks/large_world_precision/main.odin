@@ -1,12 +1,13 @@
 package large_world_precision
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:os"
 import "core:strconv"
 import "core:strings"
 import "core:time"
-import entasis "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 Precision_Arguments :: struct
 {
@@ -34,7 +35,7 @@ precision_arguments :: proc(args: []string) -> (Precision_Arguments, Precision_A
 				return {}, .Rejected;
 			}
 			worker_count, parsed := strconv.parse_int(arg[len("--worker-count="):]);
-			if !parsed || worker_count <= 0 || worker_count > entasis.MAXIMUM_WORKER_COUNT
+			if !parsed || worker_count <= 0 || worker_count > physics.MAXIMUM_WORKER_COUNT
 			{
 				return {}, .Rejected;
 			}
@@ -91,7 +92,7 @@ precision_arguments :: proc(args: []string) -> (Precision_Arguments, Precision_A
 }
 
 precision_parameters :: proc(
-	options: support.Options,
+	options: workload.Options,
 	precision_case: Precision_Case,
 	buffer: []byte,
 	mode: Sampling_Mode = .Instrumented,
@@ -158,12 +159,12 @@ precision_parameters :: proc(
 }
 
 run_benchmark :: proc(
-	options: support.Options,
+	options: workload.Options,
 	precision_case: Precision_Case,
 	parameters: string,
 	mode: Sampling_Mode = .Instrumented,
 	memory: ^Precision_Memory = nil,
-) -> support.Benchmark_Result
+) -> workload.Benchmark_Result
 {
 	
 	when PRECISION_NATIVE_GLOBAL
@@ -174,7 +175,7 @@ run_benchmark :: proc(
 			return admission;
 		}
 	}
-	pool: entasis.Buffer_Pool;
+	pool: physics.Buffer_Pool;
 	setup_nanoseconds: i64;
 	destruction_nanoseconds: i64;
 	setup_start: time.Tick = time.tick_now();
@@ -215,7 +216,7 @@ run_benchmark :: proc(
 		setup_nanoseconds += i64(time.tick_diff(setup_start, time.tick_now()));
 	}
 	owner.sampling_mode = mode;
-	sample: support.Benchmark_Sample;
+	sample: workload.Benchmark_Sample;
 	if result.status == .Ok
 	{
 		if precision_profile(precision_case).fixture == .Query_Local
@@ -255,7 +256,7 @@ run_benchmark :: proc(
 	}
 	destruction_start = time.tick_now();
 	release_status = benchmark_owner_destroy(&owner);
-	pool_status = entasis.buffer_pool_destroy(&pool);
+	pool_status = physics.buffer_pool_destroy(&pool);
 	destruction_nanoseconds += i64(time.tick_diff(destruction_start, time.tick_now()));
 	if release_status == .Ok
 	{
@@ -279,7 +280,7 @@ run_benchmark :: proc(
 			output_header = fmt.tprintf("%s%s", output_header, MEMORY_HEADER);
 			output_values = fmt.tprintf("%s%s", output_values, memory_values);
 		}
-		result.status = support.write_result(
+		result.status = workload.write_result(
 			options,
 			parameters,
 			sample,
@@ -329,7 +330,7 @@ main :: proc()
 		arguments.output,
 		arguments.precision_case,
 	);
-	parameter_buffer: [support.PARAMETER_CAPACITY]byte;
+	parameter_buffer: [workload.PARAMETER_CAPACITY]byte;
 	parameters, format_admission := precision_parameters(
 		options,
 		arguments.precision_case,
@@ -351,13 +352,13 @@ main :: proc()
 	memory_pointer: ^Precision_Memory;
 	if arguments.sampling_mode == .Memory
 	{
-		precision_memory_initialize(&memory);
+		precision_memory_initialize(memory=&memory);
 		memory_pointer = &memory;
 	}
 	result := run_benchmark(options, arguments.precision_case, parameters, arguments.sampling_mode, memory_pointer);
 	if memory_pointer != nil
 	{
-		precision_memory_finish(memory_pointer);
+		precision_memory_finish(memory=memory_pointer);
 	}
 	if result.status != .Ok
 	{

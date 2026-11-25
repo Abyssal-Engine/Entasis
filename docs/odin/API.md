@@ -1,6 +1,6 @@
 # Odin API
 
-Import `entasis:entasis` for world, body, shape, constraint and query operations
+Import `entasis:physics` for world, body, shape, constraint and query operations
 
 Start with [getting started](GETTING-STARTED.md) for a complete program or [engine integration](INTEGRATION.md) for an application update loop
 

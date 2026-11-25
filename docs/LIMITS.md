@@ -18,9 +18,9 @@ See [Building Entasis](BUILDING.md) for source-build prerequisites. SDK consumer
 ## Missing features
 
 - **Continuous sensor crossings:** triggers detect overlap at collision samples. An object can pass through a sensor between samples without an event. See [trigger detection](odin/reference/COLLISION.md#detection-and-filtering)
-- **Character controller:** there is no built-in controller with stair climbing, wall sliding and ground handling. The [character-controller example](../examples/headless/character_controller/main.odin) demonstrates ground probing and swept movement using existing queries
+- **Character controller:** there is no built-in controller with stair climbing, wall sliding and ground handling. The [character-controller example](../examples/api/character_controller/main.odin) demonstrates ground probing and swept movement using existing queries
 - **Whole-world snapshots:** there is no built-in capture/restore of an exact running simulation. [Global authoring snapshots](odin/reference/DATA-ACCESS.md#global-authoring-snapshots) copy selected body/static and target values, without restoring topology, solver/contact history or object identities
-- **Cooked asset persistence:** cooking and import operate in memory. There is no built-in cooked-asset byte format for saving and reloading prepared shapes. See [saving prepared shapes](odin/COOKING.md#saving-prepared-shapes)
+- **Cooked asset persistence:** prepared convex hulls and immutable destruction bundles have little-endian v1 formats. General mesh/compound storage and runtime damage/World snapshots remain unavailable. See [prepared hulls](odin/COOKING.md#saving-prepared-convex-hulls) and [asset bundles](odin/DESTRUCTION.md#immutable-bundle-v1)
 - **Solid-volume mesh queries:** closed-mesh containment is not provided. Current [mesh queries](odin/reference/SHAPES.md#meshes) and mesh sensors operate on triangle surfaces
 
 ## Fixed capacities
@@ -50,3 +50,14 @@ F64 spacing still grows with coordinate magnitude, and shape kernels still opera
 Warmup and body/constraint reservation alone do not guarantee allocation-free stepping when contacts, topology or enabled features change. Resources have separate reservation requirements. See [capacity management](odin/reference/WORLD.md#capacity-management) and [query scratch](odin/reference/QUERIES.md#distance-scratch-and-batching)
 
 A failed step does not automatically undo physics already executed. Notification or capacity failures can occur after successful physics work. See [failure and recovery](odin/reference/WORLD.md#failure-and-rollback) before retrying
+
+
+## Destruction feature boundaries
+
+[Destruction](odin/DESTRUCTION.md) is optional and application-driven. Physical World bindings support Float32 only and reject Mixed64 before mutation. Pure local cooking, immutable assets, graphs and World-independent jobs remain common. World staging/cache/commit requires an idle exclusive owner and an `All_Owned` pool
+
+The implementation supports authored convex chunks and explicit-plane convex cuts. Arbitrary visual triangle-mesh cutting, automatic Voronoi/voxel/concave decomposition, deformables, rendering and runtime damage snapshots are absent. Native compound revisions support flat ordered convex Support compounds with explicit bond/anchor edits. Runtime activation sources are freely rotating dynamic convex bodies
+
+The C boundary exposes loaded assets, updates, physical replacement, retained jobs and standalone/mapped convex activation. Native contact capture, offline recipe authoring, compound revision authoring, admission and debris policies remain native-only
+
+Capacity/credit limits describe declared storage/work owners rather than RSS, global live bodies or milliseconds. A deferred request keeps its whole parent, discards registered staging before stepping and recaptures current motion without replaying damage. Faulted retirement requires diagnosis and is not ordinary rollback. Persisted v1 data has no authentication/checksum or runtime state

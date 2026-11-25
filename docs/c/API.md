@@ -24,6 +24,7 @@ Initialize a world, register shapes and bodies, then step and query it from the 
 | `entasis/events.h`      | Contacts, triggers, mixed parts, draining, and combined fixed stepping             | [Events](reference/EVENTS.md)           |
 | `entasis/views.h`       | Dense views, profile snapshots, and solver statistics                              | [Views](reference/VIEWS.md)             |
 | `entasis/properties.h`  | Generation-aware body, static, and collidable property tables                      | [Properties](reference/PROPERTIES.md)   |
+| `entasis/destruction.h` | Immutable assets, damage/connectivity, replacement, jobs and convex activation | [Destruction](reference/DESTRUCTION.md) |
 | `entasis/entasis.h`     | Runtime umbrella including every stable runtime domain                             | All runtime pages                       |
 | `entasis/cooking.h`     | Cooking contexts/assets. Includes the runtime umbrella                             | [Cooking](reference/COOKING.md)         |
 
@@ -563,7 +564,9 @@ A cooking context owns temporary cooking storage. Every cooked asset belongs to 
 - Imported shapes remain valid after the cooked asset and context are destroyed
 - Compound imports borrow shape-slot tables only for the duration of the call
 
-Cooked objects are in-memory resources. Entasis has no versioned file format for saving them. Retain source geometry or your own asset format and cook it when loading
+The generic C cooked-hull, mesh and compound APIs expose in-memory resources without a general save/load codec. Retain source geometry or your own asset format and cook it when loading through those APIs
+
+Native [prepared-hull v1 records](https://github.com/Abyssal-Engine/Entasis/blob/main/docs/odin/COOKING.md#saving-prepared-convex-hulls) cover convex collision geometry. The [C destruction API](DESTRUCTION.md#persistence-and-limits) loads immutable asset bundles and exports job halves as prepared-hull v1 through `entasis_fracture_job_encode_half`. These formats do not provide generic C mesh or compound persistence
 
 ## Advanced callbacks and stages
 
@@ -630,3 +633,8 @@ The `entasis_world_stage_*` functions expose sleeping, bound prediction, collisi
 A custom timestep callback receives an `entasis_step_scope_t` value token. Use only its scope-stage operations while the world is exclusive, and explicitly report completion where required. Nested scope operations, ordinary world mutation and recursive stepping are rejected. A saved token is rejected after callback return while its world remains alive. Using it after world destruction violates handle lifetime. Successful custom callback completion advances the step index once. An error leaves that counter unchanged but does not undo stages already executed
 
 The optional substep scheduler selects positive iteration counts. Nonpositive returns use the configured fixed count. There is no configurable broad-phase scheduler callback
+
+
+## Destruction
+
+Use [destruction ownership and frame order](DESTRUCTION.md) for prepared bundle loading, bounded logical updates, prefractured replacement and caller-scheduled convex jobs/activation. These additive exports live in the runtime library. World bindings require Float32 and an idle `All_Owned` World, while local immutable/graph/job operations remain common to both precision libraries. Unsupported Mixed64 World ingress preserves outputs and World access/lifetime state

@@ -23,8 +23,9 @@ The engine uses SIMD and multithreaded execution on Windows and Linux AMD64. Odi
 - **[Simulation control](docs/odin/reference/WORLD.md):** fixed stepping, solver substeps, capacity reservation, included or game-owned worker dispatchers, and [CCD](docs/odin/reference/BODIES-STATICS.md#continuous-collision-detection) for fast-moving bodies
 - **[Engine integration](docs/odin/INTEGRATION.md):** structural batches, deferred commands, dense state views, generation-aware properties, callback policies and profiling
 - **[Collision asset cooking](docs/odin/COOKING.md):** prepare hulls, meshes and compounds outside a live world, then import them for simulation
+- **[Destruction](docs/odin/DESTRUCTION.md):** authored chunk/bond assets, explicit-plane convex cuts, retained jobs, physical replacement and immutable prepared bundles
 
-Both language APIs expose these features. See [platform support and limitations](docs/LIMITS.md) for tested targets, fixed bounds and unsupported combinations
+Both language APIs expose the core simulation features. The [C destruction surface](docs/c/DESTRUCTION.md) covers loaded assets, updates, physical replacement, jobs and convex activation. Contact capture, offline recipes and compound revisions remain native-only. World-integrated destruction requires Float32 and explicit owner phases. See [platform support and limitations](docs/LIMITS.md) for tested targets, fixed bounds and unsupported combinations
 
 ## Get started
 
@@ -40,17 +41,17 @@ For Odin, extract `odin-source` or open the full checkout. Install the [platform
 
 ```sh
 # Linux
-./scripts/linux/examples/run_examples.sh --package falling_box
+./tools/examples/scripts/linux/run_examples.sh --package falling_box
 ```
 
 ```powershell
 # Windows PowerShell 7
-& .\scripts\windows\examples\run_examples.ps1 -Package falling_box
+& .\tools\examples\scripts\windows\run_examples.ps1 -Package falling_box
 ```
 
 Success prints the box's settled height near `0.5` and `RUN_EXAMPLES_OK`. The executable is under `build/examples/`. Continue with [Odin getting started](docs/odin/GETTING-STARTED.md) to import the engine into your game
 
-The full checkout also includes an optional [physics viewer](tools/physics_viewer/README.md) for live examples, saved benchmark results and recording playback. It uses the same headless cases. Graphics dependencies apply to visual tools, and LZ4 is also required by benchmark producers built with recording On. Ordinary engine and headless example builds need neither
+The full checkout also includes an optional [physics viewer](tools/physics/viewer/README.md) for live examples, saved benchmark results and recording playback. It uses the same headless cases. Graphics dependencies apply to visual tools, and LZ4 is also required by benchmark producers built with recording On. Ordinary engine and headless example builds need neither
 
 For C/C++, extract the platform `c-sdk` and follow its root README to run the supplied consumers. See [C/C++ getting started](docs/c/README.md) for library selection, or [Building Entasis](docs/BUILDING.md) to build libraries from the full checkout
 
@@ -66,52 +67,52 @@ This quick overview creates a floor, drops a 1 kg box from five units above it a
 package main
 
 import "core:fmt"
-import entasis "entasis:entasis"
+import entasis "entasis:physics"
 
 main :: proc()
 {
-    world: entasis.World
-    entasis.world_init(&world, entasis.world_description_default())
-    defer entasis.world_destroy(&world)
+    world: entasis.World;
+    entasis.world_init(&world, entasis.world_description_default());
+    defer entasis.world_destroy(&world);
 
-    status: entasis.Status
+    status: entasis.Status;
 
     // a floor with its top at y = 0
-    floor_shape: entasis.Shape_Handle
-    floor_shape, status = entasis.shape_add(&world, entasis.box(20, 1, 20))
+    floor_shape: entasis.Shape_Handle;
+    floor_shape, status = entasis.shape_add(&world, entasis.box(20, 1, 20));
 
-    floor: entasis.Static_Handle
+    floor: entasis.Static_Handle;
     floor, status = entasis.static_add(
         &world, entasis.static_body(floor_shape, entasis.pose({0, -0.5, 0})),
-    )
+    );
 
     // a 1 kg box, five units above the floor
-    box_shape: entasis.Shape_Handle
-    box_shape, status = entasis.shape_add(&world, entasis.box(1, 1, 1))
+    box_shape: entasis.Shape_Handle;
+    box_shape, status = entasis.shape_add(&world, entasis.box(1, 1, 1));
 
-    inertia: entasis.Body_Inertia
-    inertia, status = entasis.shape_registered_inertia(&world, box_shape, mass=1)
+    inertia: entasis.Body_Inertia;
+    inertia, status = entasis.shape_registered_inertia(&world, box_shape, mass=1);
 
-    body: entasis.Body_Handle
+    body: entasis.Body_Handle;
     body, status = entasis.body_add(
         &world, entasis.body_dynamic(box_shape, inertia, entasis.pose({0, 5, 0})),
-    )
+    );
 
     // simulate three seconds at 60 Hz. gravity is enabled by default
     for step: int = 0; step < 180; step += 1
     {
-        entasis.world_step(&world, 1.0 / 60.0)
+        entasis.world_step(&world, 1.0 / 60.0);
     }
 
-    state: entasis.Body_State
-    state, status = entasis.body_get(&world, body)
-    fmt.println("Box position:", state.pose.position)
+    state: entasis.Body_State;
+    state, status = entasis.body_get(&world, body);
+    fmt.println("Box position:", state.pose.position);
 }
 ```
 
 The world owns its simulation storage and registered shapes. `world_destroy` releases them. The same API provides [batched body creation](docs/odin/reference/STRUCTURAL-OPERATIONS.md#typed-batches), [scene queries](docs/odin/reference/QUERIES.md) and [constraints](docs/odin/reference/CONSTRAINTS.md)
 
-Run the supplied [falling-box example](examples/headless/falling_box/main.odin) or use [Odin getting started](docs/odin/GETTING-STARTED.md) for imports and error handling
+Run the supplied [falling-box example](examples/api/falling_box/main.odin) or use [Odin getting started](docs/odin/GETTING-STARTED.md) for imports and error handling
 
 ### C and C++
 

@@ -1,13 +1,15 @@
 package trees_tests
 
+import math "entasis:math"
+import memory "entasis:memory"
+
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 @(test)
 streaming_sweeps_preserve_minimum_subnormal_point_axes :: proc(t: ^testing.T)
 {
-	when util.CHECKMATH == 0
+	when math.CHECKMATH == 0
 	{
 		tiny: Rounding_Scalar;
 		when size_of(Rounding_Scalar) == 4
@@ -40,7 +42,7 @@ streaming_sweeps_preserve_minimum_subnormal_point_axes :: proc(t: ^testing.T)
 @(test)
 streaming_sweeps_preserve_small_closed_intervals :: proc(t: ^testing.T)
 {
-	when util.CHECKMATH == 0
+	when math.CHECKMATH == 0
 	{
 		tiny: Rounding_Scalar;
 		when size_of(Rounding_Scalar) == 4
@@ -51,32 +53,32 @@ streaming_sweeps_preserve_small_closed_intervals :: proc(t: ^testing.T)
 		{
 			tiny = transmute(f64)u64(1);
 		}
-		pool: util.Buffer_Pool;
-		testing.expect_value(t, util.buffer_pool_initialize(&pool, 128), util.Memory_Status.Ok);
-		defer util.buffer_pool_dispose(&pool);
+		pool: memory.Buffer_Pool;
+		testing.expect_value(t, memory.buffer_pool_initialize(&pool, 128), memory.Memory_Status.Ok);
+		defer memory.buffer_pool_dispose(&pool);
 		for endpoint in ([2]Rounding_Scalar{-tiny, tiny})
 		{
-			tree: physics.Tree;
-			testing.expect_value(t, physics.tree_initialize(&tree, 4, &pool), physics.Physics_Status.Ok);
-			_, added := physics.tree_add(&tree, Rounding_Bounds{min={1, endpoint, 0}, max={1, endpoint, 0}});
-			testing.expect_value(t, added, physics.Physics_Status.Ok);
+			tree: simulation.Tree;
+			testing.expect_value(t, simulation.tree_initialize(&tree, 4, &pool), simulation.Physics_Status.Ok);
+			_, added := simulation.tree_add(&tree, Rounding_Bounds{min={1, endpoint, 0}, max={1, endpoint, 0}});
+			testing.expect_value(t, added, simulation.Physics_Status.Ok);
 			for route in 0 ..< 2
 			{
 				visits: Rounding_Visits;
-				status: physics.Physics_Status;
+				status: simulation.Physics_Status;
 				bounds := Rounding_Bounds{min={0, -tiny, 0}, max={0, tiny, 0}};
 				if route == 0
 				{
-					_, status = physics.tree_sweep_traverse(&tree, bounds, Rounding_Vector{1, 0, 0}, 2, rounding_visit, &visits);
+					_, status = simulation.tree_sweep_traverse(&tree, bounds, Rounding_Vector{1, 0, 0}, 2, rounding_visit, &visits);
 				}
 				else
 				{
-					_, status = physics.tree_sweep_traverse_closest(&tree, bounds, Rounding_Vector{1, 0, 0}, 2, rounding_visit, &visits);
+					_, status = simulation.tree_sweep_traverse_closest(&tree, bounds, Rounding_Vector{1, 0, 0}, 2, rounding_visit, &visits);
 				}
-				testing.expect_value(t, status, physics.Physics_Status.Ok);
+				testing.expect_value(t, status, simulation.Physics_Status.Ok);
 				testing.expect_value(t, visits.count, 1);
 			}
-			physics.tree_dispose(&tree);
+			simulation.tree_dispose(&tree);
 		}
 	}
 }
@@ -88,7 +90,7 @@ Sweep_Recenter_Selection :: struct
 
 sweep_recenter_collect :: proc "contextless" (
 	raw: rawptr, index: int, maximum_t: ^Rounding_Scalar,
-) -> physics.Physics_Status
+) -> simulation.Physics_Status
 {
 	selection := (^Sweep_Recenter_Selection)(raw);
 	selection.mask |= u32(1) << uint(index);
@@ -110,7 +112,7 @@ sweep_recenter_lattice_value :: proc "contextless" (bits: u64) -> Rounding_Scala
 @(test)
 streaming_sweeps_enclose_original_endpoints_across_numeric_ranges :: proc(t: ^testing.T)
 {
-	when util.CHECKMATH == 0
+	when math.CHECKMATH == 0
 	{
 		// the oracle compares original endpoints, never midpoint/radius or slab
 		// arithmetic. every target is a point at x=1. all arithmetic error can
@@ -125,15 +127,15 @@ streaming_sweeps_enclose_original_endpoints_across_numeric_ranges :: proc(t: ^te
 			bases = {1, 0x000f_ffff_ffff_fff8, 0x0010_0000_0000_0010,
 				0x41cd_cd65_0000_0000, 0x7fef_ffff_ffff_ffe0};
 		}
-		pool: util.Buffer_Pool;
-		testing.expect_value(t, util.buffer_pool_initialize(&pool, 128), util.Memory_Status.Ok);
-		defer util.buffer_pool_dispose(&pool);
+		pool: memory.Buffer_Pool;
+		testing.expect_value(t, memory.buffer_pool_initialize(&pool, 128), memory.Memory_Status.Ok);
+		defer memory.buffer_pool_dispose(&pool);
 		for base in bases
 		{
 			for sign in ([2]Rounding_Scalar{-1, 1})
 			{
-				tree: physics.Tree;
-				testing.expect_value(t, physics.tree_initialize(&tree, 32, &pool), physics.Physics_Status.Ok);
+				tree: simulation.Tree;
+				testing.expect_value(t, simulation.tree_initialize(&tree, 32, &pool), simulation.Physics_Status.Ok);
 				values: [17]Rounding_Scalar;
 				for index in 0 ..< len(values)
 				{
@@ -144,8 +146,8 @@ streaming_sweeps_enclose_original_endpoints_across_numeric_ranges :: proc(t: ^te
 					}
 					values[index] = sign * sweep_recenter_lattice_value(bits);
 					position := Rounding_Vector{1, values[index], 0};
-					leaf, added := physics.tree_add(&tree, Rounding_Bounds{min=position, max=position});
-					testing.expect_value(t, added, physics.Physics_Status.Ok);
+					leaf, added := simulation.tree_add(&tree, Rounding_Bounds{min=position, max=position});
+					testing.expect_value(t, added, simulation.Physics_Status.Ok);
 					testing.expect_value(t, leaf, index);
 				}
 				for lower in 0 ..< len(values)
@@ -161,23 +163,23 @@ streaming_sweeps_enclose_original_endpoints_across_numeric_ranges :: proc(t: ^te
 						for route in 0 ..< 2
 						{
 							selection: Sweep_Recenter_Selection;
-							status: physics.Physics_Status;
+							status: simulation.Physics_Status;
 							if route == 0
 							{
-								_, status = physics.tree_sweep_traverse(&tree, bounds, Rounding_Vector{1, 0, 0}, 2,
+								_, status = simulation.tree_sweep_traverse(&tree, bounds, Rounding_Vector{1, 0, 0}, 2,
 									sweep_recenter_collect, &selection);
 							}
 							else
 							{
-								_, status = physics.tree_sweep_traverse_closest(&tree, bounds, Rounding_Vector{1, 0, 0}, 2,
+								_, status = simulation.tree_sweep_traverse_closest(&tree, bounds, Rounding_Vector{1, 0, 0}, 2,
 									sweep_recenter_collect, &selection);
 							}
-							testing.expect_value(t, status, physics.Physics_Status.Ok);
+							testing.expect_value(t, status, simulation.Physics_Status.Ok);
 							testing.expect_value(t, selection.mask & expected, expected);
 						}
 					}
 				}
-				physics.tree_dispose(&tree);
+				simulation.tree_dispose(&tree);
 			}
 		}
 	}
@@ -198,12 +200,12 @@ streaming_sweeps_do_not_delay_normal_endpoint_contacts :: proc(t: ^testing.T)
 	{
 		bases = {0x3ff0_0000_0000_0000, 0x41cd_cd65_0000_0000, 0x7fef_ffff_ffff_ffe0};
 	}
-	pool: util.Buffer_Pool;
-	testing.expect_value(t, util.buffer_pool_initialize(&pool, 128), util.Memory_Status.Ok);
-	defer util.buffer_pool_dispose(&pool);
+	pool: memory.Buffer_Pool;
+	testing.expect_value(t, memory.buffer_pool_initialize(&pool, 128), memory.Memory_Status.Ok);
+	defer memory.buffer_pool_dispose(&pool);
 	for base in bases
 	{
-		when util.CHECKMATH != 0
+		when math.CHECKMATH != 0
 		{
 			// the optional vector diagnostic squares inputs. keep its ordinary
 			// coordinate contract. the last range runs in the other profiles
@@ -229,10 +231,10 @@ streaming_sweeps_do_not_delay_normal_endpoint_contacts :: proc(t: ^testing.T)
 					point := Rounding_Vector{target[0], target[1], target[2]};
 					bounds := Rounding_Bounds{min={lo[0], lo[1], lo[2]}, max={hi[0], hi[1], hi[2]}};
 					velocity := Rounding_Vector{direction[0], direction[1], direction[2]};
-					tree: physics.Tree;
-					testing.expect_value(t, physics.tree_initialize(&tree, 4, &pool), physics.Physics_Status.Ok);
-					_, added := physics.tree_add(&tree, Rounding_Bounds{min=point, max=point});
-					testing.expect_value(t, added, physics.Physics_Status.Ok);
+					tree: simulation.Tree;
+					testing.expect_value(t, simulation.tree_initialize(&tree, 4, &pool), simulation.Physics_Status.Ok);
+					_, added := simulation.tree_add(&tree, Rounding_Bounds{min=point, max=point});
+					testing.expect_value(t, added, simulation.Physics_Status.Ok);
 					for limit in ([2]Rounding_Scalar{0.5, 1})
 					{
 						expected: int;
@@ -243,25 +245,25 @@ streaming_sweeps_do_not_delay_normal_endpoint_contacts :: proc(t: ^testing.T)
 						for route in 0 ..< 2
 						{
 							visits: Rounding_Visits;
-							status: physics.Physics_Status;
+							status: simulation.Physics_Status;
 							if route == 0
 							{
-								_, status = physics.tree_sweep_traverse(&tree, bounds, velocity, limit, rounding_visit, &visits);
+								_, status = simulation.tree_sweep_traverse(&tree, bounds, velocity, limit, rounding_visit, &visits);
 							}
 							else
 							{
-								_, status = physics.tree_sweep_traverse_closest(&tree, bounds, velocity, limit, rounding_visit, &visits);
+								_, status = simulation.tree_sweep_traverse_closest(&tree, bounds, velocity, limit, rounding_visit, &visits);
 							}
-							testing.expect_value(t, status, physics.Physics_Status.Ok);
+							testing.expect_value(t, status, simulation.Physics_Status.Ok);
 							testing.expect_value(t, visits.count, expected);
 						}
 						ids: [2]i32 = {-1, -1};
-						count, buffered := physics.tree_sweep_query(&tree, bounds, velocity, limit,
-							util.Buffer(i32){memory=&ids[0], length=2, id=-1});
-						testing.expect_value(t, buffered, physics.Physics_Status.Ok);
+						count, buffered := simulation.tree_sweep_query(&tree, bounds, velocity, limit,
+							memory.Buffer(i32){memory=&ids[0], length=2, id=-1});
+						testing.expect_value(t, buffered, simulation.Physics_Status.Ok);
 						testing.expect_value(t, count, expected);
 					}
-					physics.tree_dispose(&tree);
+					simulation.tree_dispose(&tree);
 				}
 			}
 		}

@@ -1522,6 +1522,8 @@ ENTASIS_API entasis_status_t ENTASIS_CALL entasis_world_scale_accumulated_impuls
 
 extracts one built-in active or sleeping solver contact snapshot
 
+A pair with multiple physical contact regions has one constraint handle per region. Inspect each handle for its own features, offsets and impulses
+
 it supports active and sleeping contacts. allocation: none
 
 ```c

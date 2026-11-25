@@ -4,18 +4,18 @@ The `c-sdk` provides prebuilt runtime and cooking libraries for C, C++ and other
 
 ## Start here
 
-Run commands from the extracted SDK root. Both runners use CMake/Ninja in Release mode to build and run four consumers: C11 and C++20, each with shared and static linkage. The examples check library versions and world lifecycle. They link runtime and cooking libraries but do not cook geometry
+Run commands from the extracted SDK root. Both runners use CMake/Ninja in Release mode to build and run C11 and C++20 consumers with shared and static linkage. The four minimal consumers check library versions, World lifecycle and coordinate operations. Float32 packages also run two C destruction consumers, linked only to the runtime library
 
 The SDK contains either float32 or mixed64 libraries. CMake and pkg-config apply the matching compile definitions. For manual compilation, see [profile configuration](share/doc/Entasis/BUILDING.md#profile-configuration)
 
-Output goes to `build/examples/<compiler>/`. Success reports four passing CTest tests per compiler and `SDK_EXAMPLES_OK`
+Output goes to `build/examples/<compiler>/`. Success reports six passing CTest tests per Float32 compiler or four per Mixed64 compiler, followed by `SDK_EXAMPLES_OK`. Each destruction test has a 30-second timeout
 
 ### Linux
 
 Install the [Linux prerequisites](share/doc/Entasis/BUILDING.md#linux)
 
 ```bash
-./scripts/linux/sdk/run_sdk_examples.sh --compiler clang
+./tools/distribution/sdk/scripts/linux/run_sdk_examples.sh --compiler clang
 ```
 
 Use `--compiler gcc` for the installed GCC/G++ pair or `--compiler all` for both
@@ -25,10 +25,30 @@ Use `--compiler gcc` for the installed GCC/G++ pair or `--compiler all` for both
 Install the [Windows prerequisites](share/doc/Entasis/BUILDING.md#windows)
 
 ```powershell
-& .\scripts\windows\sdk\run_sdk_examples.ps1 -Compiler Msvc
+& .\tools\distribution\sdk\scripts\windows\run_sdk_examples.ps1 -Compiler Msvc
 ```
 
 Use `-Compiler ClangCl` for clang-cl or `-Compiler All` for both. The script loads the Visual Studio x64 environment and copies DLLs beside shared consumers
+
+### Runtime convex cut
+
+The Float32 [`destruction.c`](examples/destruction.c) application loads [`destruction_sample.entd`](examples/destruction_sample.entd), copies its original source hull into a job, cuts it and replaces a dynamic parent with two native convex fragments. It releases input bytes, loaded assets and the job before the fragments complete 120 physics steps. Success prints `DESTRUCTION_SAMPLE_OK` after cleanup, with two finite fragments and total material mass 8
+
+The existing SDK runners above build and run this example automatically. After a Linux Clang build, run it directly from the SDK root with
+
+```bash
+./build/examples/clang/entasis_destruction_shared examples/destruction_sample.entd
+```
+
+After a Windows MSVC build, use
+
+```powershell
+& .\build\examples\msvc\entasis_destruction_shared.exe examples/destruction_sample.entd
+```
+
+The static executable accepts the same one-path argument. This bounded example expects the bundled sample, rather than arbitrary assets. The sample was authored by the repository's [`destruction_cook`](https://github.com/Abyssal-Engine/Entasis/blob/main/examples/api/destruction_cook/main.odin) example: eight hierarchy nodes, four bonds and eight prepared hull slots. Source slot 0 is the original mass-8 root, and the C application performs a new runtime cut of that intact root. It does not activate the saved prefractured leaves or cook geometry at startup
+
+For ownership, bounded job stages, cancellation, physical event release and mapped recuts, see the [C destruction guide](share/doc/Entasis/c/DESTRUCTION.md). Mixed64 packages retain immutable/local destruction operations but exclude these physical World example targets
 
 ## CMake integration
 
@@ -55,6 +75,8 @@ Available targets:
 | -------------------- | ------------------ | ------------------------- |
 | Runtime              | `Entasis::runtime` | `Entasis::runtime_static` |
 | Cooking with runtime | `Entasis::cooking` | `Entasis::cooking_static` |
+
+The runtime also includes [destruction](share/doc/Entasis/c/DESTRUCTION.md): prepared assets, logical updates, physical replacement and convex jobs/activation. Physical World bindings require Float32. No additional destruction library is needed
 
 Cooking prepares hulls, meshes and compounds. Its targets include the runtime dependency. Follow the [matching-library and ownership rules](share/doc/Entasis/c/API.md#cooking)
 

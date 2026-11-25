@@ -1,9 +1,11 @@
 package shape_mixed_bounds
 
+import command_line "entasis_tools:command_line"
+
 import "core:fmt"
 import "core:os"
 import "core:time"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 CSV_HEADER :: "body_count,shape_type_count,invalid_bounds_count,mismatched_bounds_count,case_status,metric_status,physics_elapsed_ms,bounds_clustered_ms,precision,worker_count,measured_passes,warmup_passes,benchmark_parameters";
 
@@ -31,33 +33,6 @@ argument_value :: proc "contextless" (argument, prefix: string) -> (string, Argu
 	return argument[len(prefix):], .Ok;
 }
 
-parse_positive_integer :: proc "contextless" (value: string) -> (int, Argument_Status)
-{
-	if len(value) == 0
-	{
-		return 0, .Invalid;
-	}
-	result := 0;
-	for character in value
-	{
-		if character < '0' || character > '9'
-		{
-			return 0, .Invalid;
-		}
-		digit: int = int(character - '0');
-		if result > (max(int) - digit) / 10
-		{
-			return 0, .Invalid;
-		}
-		result = result * 10 + digit;
-	}
-	if result <= 0
-	{
-		return 0, .Invalid;
-	}
-	return result, .Ok;
-}
-
 parse_arguments :: proc "contextless" (arguments: []string) -> (Arguments, Argument_Status)
 {
 	if len(arguments) < 3 || len(arguments) > 4
@@ -75,8 +50,12 @@ parse_arguments :: proc "contextless" (arguments: []string) -> (Arguments, Argum
 			{
 				return {}, .Invalid;
 			}
-			result.worker_count, status = parse_positive_integer(value);
-			if status != .Ok || result.worker_count <= 0 || result.worker_count > entasis.MAXIMUM_WORKER_COUNT
+			parsed: int;
+			parsed_status: command_line.Admission;
+			parsed, parsed_status = command_line.parse_positive_integer(value);
+			result.worker_count = parsed;
+			status = Argument_Status(parsed_status);
+			if status != .Ok || result.worker_count <= 0 || result.worker_count > physics.MAXIMUM_WORKER_COUNT
 			{
 				return {}, .Invalid;
 			}
@@ -90,7 +69,11 @@ parse_arguments :: proc "contextless" (arguments: []string) -> (Arguments, Argum
 			{
 				return {}, .Invalid;
 			}
-			result.body_count, status = parse_positive_integer(value);
+			parsed: int;
+			parsed_status: command_line.Admission;
+			parsed, parsed_status = command_line.parse_positive_integer(value);
+			result.body_count = parsed;
+			status = Argument_Status(parsed_status);
 			if status != .Ok || result.body_count < 8 || result.body_count > 1_000_000
 			{
 				return {}, .Invalid;
@@ -135,7 +118,7 @@ write_result :: proc(arguments: Arguments, counters: Bounds_Counters, elapsed_ms
 	if fmt.fprintfln(
 		file, "%d,%d,%d,%d,ok,ok,%.9f,%.9f,%s,%d,%d,%d,\"workload=shape_mixed_bounds;region=predict-bounds;layouts=round-robin-and-clustered;bodies=%d;measured-passes=%d;warmup-passes=%d;warmup-cycle=same-owner-predict\"",
 		counters.body_count, SHAPE_TYPE_COUNT, counters.invalid_bounds_count,
-		counters.mismatched_bounds_count, elapsed_ms, clustered_ms, entasis.PRECISION_NAME,
+		counters.mismatched_bounds_count, elapsed_ms, clustered_ms, physics.PRECISION_NAME,
 		arguments.worker_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT, counters.body_count, MEASURED_STEP_COUNT, WARMUP_STEP_COUNT,
 	) <= 0
 	{
@@ -145,7 +128,7 @@ write_result :: proc(arguments: Arguments, counters: Bounds_Counters, elapsed_ms
 }
 
 benchmark_run_layout :: proc(
-	pool: ^entasis.Buffer_Pool, worker_count: int, layout: Bounds_Layout, body_count: int = BODY_COUNT,
+	pool: ^physics.Buffer_Pool, worker_count: int, layout: Bounds_Layout, body_count: int = BODY_COUNT,
 ) -> (Benchmark_Run_Result, Bounds_Counters, f64)
 {
 	owner: Benchmark_Simulation_Owner;
@@ -192,14 +175,14 @@ benchmark_run_layout :: proc(
 
 run_benchmark :: proc(arguments: Arguments) -> Benchmark_Run_Result
 {
-	pool: entasis.Buffer_Pool;
-	if entasis.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
+	pool: physics.Buffer_Pool;
+	if physics.buffer_pool_init(&pool, POOL_MINIMUM_BLOCK_SIZE) != .Ok
 	{
 		return {status=.Allocation_Failed};
 	}
 	defer
 	{
-		_ = entasis.buffer_pool_destroy(&pool);
+		_ = physics.buffer_pool_destroy(&pool);
 	}
 	result, counters, elapsed_ms := benchmark_run_layout(&pool, arguments.worker_count, .Round_Robin, arguments.body_count);
 	if result.status != .Ok

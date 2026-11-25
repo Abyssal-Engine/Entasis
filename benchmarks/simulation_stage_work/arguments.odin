@@ -1,7 +1,9 @@
 package simulation_stage_work
 
+import workload "entasis_tools:benchmark/workload"
+import command_line "entasis_tools:command_line"
+
 import "core:strings"
-import support "../benchmark_support"
 
 Stage :: enum u8
 {
@@ -14,7 +16,11 @@ Fixture :: enum u8
 {
 	Container,
 	Islands,
+	Breach_Seam,
+	Breach_Rubble,
 }
+BREACH_FIXTURES :: bit_set[Fixture]{.Breach_Seam, .Breach_Rubble};
+
 Motion :: enum u8
 {
 	Steady,
@@ -29,7 +35,7 @@ Options :: struct
 	output: string,
 }
 
-parse_options :: proc(arguments: []string) -> (Options, support.Admission)
+parse_options :: proc(arguments: []string) -> (Options, workload.Admission)
 {
 	o: Options;
 	seen: u8;
@@ -40,8 +46,8 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 			return {}, .Invalid;
 		}
 		key, value: string;
-		status: support.Admission;
-		key, value, status = support.split_once(argument[2:], '=');
+		status: command_line.Admission;
+		key, value, status = command_line.split_once(argument[2:], '=');
 		if status != .Ok || value == ""
 		{
 			return {}, .Invalid;
@@ -65,6 +71,8 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 			{
 			case "container": o.fixture = .Container;
 			case "islands": o.fixture = .Islands;
+			case "breach-seam": o.fixture = .Breach_Seam;
+			case "breach-rubble": o.fixture = .Breach_Rubble;
 			case: return {}, .Invalid;
 			}
 		case "motion":
@@ -77,7 +85,7 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 			}
 		case "worker-count":
 			bit = 8;
-			o.workers, status = support.parse_integer(value);
+			o.workers, status = command_line.parse_integer(value);
 			if status != .Ok || o.workers < 1 || o.workers > 64
 			{
 				return {}, .Invalid;
@@ -94,7 +102,7 @@ parse_options :: proc(arguments: []string) -> (Options, support.Admission)
 		}
 		seen |= bit;
 	}
-	if seen != 31
+	if seen != 31 || (o.fixture in BREACH_FIXTURES && (o.stage != .Narrow_Phase || o.motion != .Steady))
 	{
 		return {}, .Invalid;
 	}
@@ -114,7 +122,14 @@ stage_text :: proc "contextless" (stage: Stage) -> string
 }
 fixture_text :: proc "contextless" (fixture: Fixture) -> string
 {
-	return "container" if fixture == .Container else "islands";
+	switch fixture
+	{
+	case .Container: return "container";
+	case .Islands: return "islands";
+	case .Breach_Seam: return "breach-seam";
+	case .Breach_Rubble: return "breach-rubble";
+	}
+	unreachable();
 }
 motion_text :: proc "contextless" (motion: Motion) -> string
 {

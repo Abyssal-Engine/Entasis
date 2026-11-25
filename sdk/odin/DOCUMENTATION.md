@@ -9,9 +9,10 @@ Run the falling-box example, then import Entasis into your application using [Ge
 - [Linux commands](odin/BUILDING-LINUX.md) and [Windows commands](odin/BUILDING-WINDOWS.md): native example builds and runs
 - [Odin API](odin/API.md): status, handles, ownership and threading
 - [Engine integration](odin/INTEGRATION.md): initialization, fixed updates, jobs and shutdown
+- [Destruction](odin/DESTRUCTION.md): authored damage/replacement, convex jobs/revisions and immutable bundles
 - [Cooking assets](odin/COOKING.md): prepare and import geometry
 - [Headless examples](odin/EXAMPLES.md): complete programs grouped by task
-- [Large-world coordinates](../examples/headless/large_world_precision/README.md): run frame conversion, shifting and mixed64 query/export examples
+- [Large-world coordinates](../examples/api/large_world_precision/README.md): run frame conversion, shifting and mixed64 query/export examples
 
 ## API reference
 

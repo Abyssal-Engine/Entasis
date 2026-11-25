@@ -1,18 +1,19 @@
 package precision_bounds_tests
 
-import "core:fmt"
-import "core:math"
+import math "entasis:math"
+import memory "entasis:memory"
+
+import core_math "core:math"
 import "core:mem"
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 // integer slab fractions compare by exact cross multiplication. the inputs
 // are small enough that no product can overflow i64. this oracle never calls
 // the runtime's f64 clipping or bounds producer to decide hit membership
 integer_segment_reference :: proc "contextless" (
 	start, end, minimum, maximum: [3]i64,
-) -> (entry_n, entry_d, exit_n, exit_d: i64, state: physics.Reference_State)
+) -> (entry_n, entry_d, exit_n, exit_d: i64, state: simulation.Reference_State)
 {
 	entry_n = 0;
 	entry_d = 1;
@@ -57,27 +58,27 @@ integer_segment_reference :: proc "contextless" (
 @(test)
 precision_global_ray_matches_exact_integer_oracle :: proc(t: ^testing.T)
 {
-	pool: util.Buffer_Pool;
+	pool: memory.Buffer_Pool;
 	tracker: mem.Tracking_Allocator;
 	prepare_pool(t, &pool, &tracker);
 	defer mem.tracking_allocator_destroy(&tracker);
 	defer testing.expect_value(t, tracker.current_memory_allocated, i64(0));
-	defer util.buffer_pool_dispose(&pool);
-	tree: physics.Tree;
-	testing.expect_value(t, physics.tree_initialize(&tree, 1, &pool), physics.Physics_Status.Ok);
-	defer physics.tree_dispose(&tree);
-	_, add_status := physics.tree_add(&tree, {});
-	testing.expect_value(t, add_status, physics.Physics_Status.Ok);
-	output: [1]physics.World_Precision_Ray_Leaf;
+	defer memory.buffer_pool_dispose(&pool);
+	tree: simulation.Tree;
+	testing.expect_value(t, simulation.tree_initialize(&tree, 1, &pool), simulation.Physics_Status.Ok);
+	defer simulation.tree_dispose(&tree);
+	_, add_status := simulation.tree_add(&tree, {});
+	testing.expect_value(t, add_status, simulation.Physics_Status.Ok);
+	output: [1]simulation.World_Precision_Ray_Leaf;
 	stack: [1]i32;
 	state := u32(0x613db247);
-	comparison_count, exact_hit_count, exact_miss_count: int;
+	exact_hit_count, exact_miss_count: int;
 	// power-of-two scaling preserves the source integers exactly in both
 	// float formats, including a very small and very large finite tree cell
 	exponents := [?]i32{-120, -24, 0, 24, 100};
 	for exponent in exponents
 	{
-		scale := math.ldexp_f64(1, int(exponent));
+		scale := core_math.ldexp_f64(1, int(exponent));
 		for index in 0 ..< 4096
 		{
 			minimum, maximum, start, end: [3]i64;
@@ -104,18 +105,18 @@ precision_global_ray_matches_exact_integer_oracle :: proc(t: ^testing.T)
 				start = maximum;
 				end = maximum;
 			}
-			bounds := util.Bounding_Box{
+			bounds := math.Bounding_Box{
 				min={f32(f64(minimum[0]) * scale), f32(f64(minimum[1]) * scale), f32(f64(minimum[2]) * scale)},
 				max={f32(f64(maximum[0]) * scale), f32(f64(maximum[1]) * scale), f32(f64(maximum[2]) * scale)},
 			};
-			segment := physics.World_Precision_Segment{
+			segment := simulation.World_Precision_Segment{
 				start={f64(start[0]) * scale, f64(start[1]) * scale, f64(start[2]) * scale},
 				end={f64(end[0]) * scale, f64(end[1]) * scale, f64(end[2]) * scale},
 			};
-			testing.expect_value(t, physics.tree_update_bounds(&tree, 0, physics.tree_bounds_from_local(bounds)), physics.Physics_Status.Ok);
+			testing.expect_value(t, simulation.tree_update_bounds(&tree, 0, simulation.tree_bounds_from_local(bounds)), simulation.Physics_Status.Ok);
 			entry_n, entry_d, exit_n, exit_d, expected := integer_segment_reference(start, end, minimum, maximum);
-			count, status := physics.world_precision_tree_ray_query(&tree, segment, output[:], stack[:]);
-			testing.expect_value(t, status, physics.Physics_Status.Ok);
+			count, status := simulation.world_precision_tree_ray_query(&tree, segment, output[:], stack[:]);
+			testing.expect_value(t, status, simulation.Physics_Status.Ok);
 			if expected == .Present
 			{
 				exact_hit_count += 1;
@@ -129,9 +130,7 @@ precision_global_ray_matches_exact_integer_oracle :: proc(t: ^testing.T)
 				exact_miss_count += 1;
 				testing.expect_value(t, count, 0);
 			}
-			comparison_count += 1;
 		}
 	}
 	testing.expect(t, exact_hit_count > 0 && exact_miss_count > 0);
-	fmt.printfln("mixed32-ray integer-oracle comparisons=%d exact-hits=%d exact-misses=%d", comparison_count, exact_hit_count, exact_miss_count);
 }

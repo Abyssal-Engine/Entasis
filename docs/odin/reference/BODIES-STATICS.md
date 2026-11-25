@@ -60,7 +60,7 @@ Every setter can invalidate direct active-body views
 
 Apply impulses only to a live body in an idle world. The impulse helpers do not hide a separate wake operation
 
-[`impulses_solver_contacts`](../../../examples/headless/impulses_solver_contacts/main.odin) shows impulse application with contact and solver inspection
+[`impulses_solver_contacts`](../../../examples/api/impulses_solver_contacts/main.odin) shows impulse application with contact and solver inspection
 
 ## Statics
 
@@ -88,6 +88,8 @@ Statics do not carry body velocity or inertia
 ## Bounds
 
 `body_bounds` and `static_bounds` return current broad-phase bounds
+
+`body_motion_bounds(world, state, dt)` predicts local World bounds for a supplied registered-body snapshot and a finite, nonnegative interval in seconds. It uses the supplied pose, velocities and speculative margin range. In Mixed64, `body_get` supplies the rounded f32 position cache. Use the global pose and bounds reads for authoritative coordinates. The minimum margin can expand the bounds at zero dt. Use the live shape handle from the supplied idle World and call on its owner thread. The read preserves existing World views, body and shape storage, and capacity hints
 
 `body_update_bounds` and `static_update_bounds` exist for advanced direct pose writes. Call them after changing a borrowed pose outside the ordinary setter path so broad-phase data matches the new pose
 
@@ -127,13 +129,13 @@ Continuous mode uses `minimum_sweep_timestep` and `convergence_threshold`. Large
 
 Keep a positive maximum speculative margin for near-touching contacts. Setting it to zero can discard a sweep contact during contact generation
 
-[`continuous_collision`](../../../examples/headless/continuous_collision/main.odin) compares continuous and discrete bodies
+[`continuous_collision`](../../../examples/api/continuous_collision/main.odin) compares continuous and discrete bodies
 
 ## Per-body gravity
 
 Per-body gravity is installed through a pose policy and reads caller-owned `Body_Property_Table(Vector3)` storage
 
-Keep the table synchronized with body lifetime and keep it valid for the world lifetime. See [callbacks and stages](CALLBACKS-STAGES.md#built-in-pose-policies) and [`per_body_gravity`](../../../examples/headless/per_body_gravity/main.odin)
+Keep the table synchronized with body lifetime and keep it valid for the world lifetime. See [callbacks and stages](CALLBACKS-STAGES.md#built-in-pose-policies) and [`per_body_gravity`](../../../examples/api/per_body_gravity/main.odin)
 
 ## Optional body controls
 

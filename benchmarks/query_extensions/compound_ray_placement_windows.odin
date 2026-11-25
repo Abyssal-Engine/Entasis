@@ -1,11 +1,12 @@
 package query_extensions
 
+import threading "entasis:threading"
+
 import "core:fmt"
 import win32 "core:sys/windows"
-import e "entasis:entasis"
-import util "entasis:entasis_utilities"
+import physics "entasis:physics"
 
-compound_ray_pin_workers :: proc(dispatcher: ^util.Thread_Dispatcher, cell: string) -> (uintptr, e.Status)
+compound_ray_pin_workers :: proc(dispatcher: ^threading.Thread_Dispatcher, cell: string) -> (uintptr, physics.Status)
 {
 	when ODIN_OS == .Windows
 	{
@@ -18,7 +19,7 @@ compound_ray_pin_workers :: proc(dispatcher: ^util.Thread_Dispatcher, cell: stri
 			native_tid: win32.DWORD = win32.GetCurrentThreadId();
 			if worker > 0
 			{
-				background: ^util.Thread_Dispatcher_Worker = &dispatcher.background_workers[worker-1];
+				background: ^threading.Thread_Dispatcher_Worker = &dispatcher.background_workers[worker-1];
 				handle = background.thread_handle.win32_thread;
 				native_tid = background.thread_handle.win32_thread_id;
 			}
@@ -48,7 +49,7 @@ compound_ray_pin_workers :: proc(dispatcher: ^util.Thread_Dispatcher, cell: stri
 	}
 }
 
-compound_ray_restore_caller :: proc(previous: uintptr) -> e.Status
+compound_ray_restore_caller :: proc(previous: uintptr) -> physics.Status
 {
 	when ODIN_OS == .Windows
 	{

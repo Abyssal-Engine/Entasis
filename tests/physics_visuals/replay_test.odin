@@ -5,9 +5,11 @@ import "core:fmt"
 import "core:os"
 import "core:time"
 import "core:mem"
-import scene "../../tools/physics_scene"
-import scenarios "../../tools/physics_scenarios"
-import replay "../../tools/physics_replay"
+import observation "entasis_tools:physics/observation"
+import scene "entasis_tools:physics/scene"
+import scenarios "entasis_tools:physics/scenarios"
+import replay "entasis_tools:physics/replay"
+import slice_lab "entasis_examples:showcases/destruction_slice"
 
 @(test)
 visual_replay_roundtrip_and_random_seek :: proc(t: ^testing.T)
@@ -37,11 +39,12 @@ visual_replay_topology :: proc(t: ^testing.T, compression: replay.Compression)
 	defer scene.packet_destroy(&p);
 	append(&p.geometries, scene.Geometry{kind=.Box, size={1, 2, 3}, minimum={-0.5, -1, -1.5}, maximum={0.5, 1, 1.5}});
 	append(&p.entities, scene.Entity{kind=.Body, source_handle=7, geometry=0});
-	scene.frame_reserve(&p.frame, 4096, 2, 1);
+	scene.frame_reserve(&p.frame, 4096, 2, 3);
 	append(&p.frame.ids, 0);
 	append(&p.frame.poses, scene.IDENTITY);
 	append(&p.frame.states, scene.State{.Sleeping});
 	p.frame.tick = 19;
+	append(&p.frame.metrics, scene.Metric{.Impact_Tick, -1}, scene.Metric{.Bridge_Shots_Fired, 0});
 	w: replay.Writer;
 	defer replay.writer_close(&w);
 	testing.expect_value(t, replay.writer_open(&w, path, {scenario="example/topology", axis=.Physics, timestep=1.0/60}, compression), scene.Status.Ok);
@@ -76,7 +79,19 @@ visual_replay_topology :: proc(t: ^testing.T, compression: replay.Compression)
 	testing.expect_value(t, scene.frame_admit(&p.frame, p.entities[:], p.geometries[:]), scene.Status.Invalid_Data);
 	p.frame.overlays[1].part_a = 8;
 	testing.expect_value(t, scene.frame_admit(&p.frame, p.entities[:], p.geometries[:]), scene.Status.Ok);
-	append(&p.frame.metrics, scene.Metric{.Step_Alpha, 0.125});
+	append(&p.frame.metrics, scene.Metric{.Step_Alpha, 0.125}, scene.Metric{.Impact_Tick, 0}, scene.Metric{.Bridge_Shots_Fired, 2});
+	for value in ([4]f64{-2, 0.5, 1, 1e100})
+	{
+		p.frame.metrics[1].value = value;
+		testing.expect_value(t, scene.frame_admit(&p.frame, p.entities[:], p.geometries[:]), scene.Status.Invalid_Data);
+	}
+	p.frame.metrics[1].value = 0;
+	for value in ([3]f64{-1, 0.5, 9_007_199_254_740_992})
+	{
+		p.frame.metrics[2].value = value;
+		testing.expect_value(t, scene.frame_admit(&p.frame, p.entities[:], p.geometries[:]), scene.Status.Invalid_Data);
+	}
+	p.frame.metrics[2].value = 2;
 	testing.expect_value(t, replay.writer_frame(&w, &p), scene.Status.Ok);
 	testing.expect_value(t, replay.writer_finish(&w, .Prefix), scene.Status.Ok);
 	r: replay.Reader;
@@ -94,6 +109,8 @@ visual_replay_topology :: proc(t: ^testing.T, compression: replay.Compression)
 	testing.expect_value(t, r.packet.frame.overlays[0], p.frame.overlays[0]);
 	testing.expect_value(t, r.packet.frame.overlays[1], p.frame.overlays[1]);
 	testing.expect_value(t, r.packet.frame.metrics[0], p.frame.metrics[0]);
+	testing.expect_value(t, r.packet.frame.metrics[1], p.frame.metrics[1]);
+	visual_expect_frame_metrics(t, &r.packet.frame, {{.Bridge_Shots_Fired, 2}});
 	for pose, index in p.frame.poses
 	{
 		for value, axis in pose.position
@@ -105,6 +122,8 @@ visual_replay_topology :: proc(t: ^testing.T, compression: replay.Compression)
 	testing.expect_value(t, len(r.packet.frame.ids), 1);
 	testing.expect_value(t, r.packet.frame.ids[0], u32(0));
 	testing.expect_value(t, r.packet.frame.states[0], scene.State{.Sleeping});
+	testing.expect_value(t, r.packet.frame.metrics[0], (scene.Metric{.Impact_Tick, -1}));
+	visual_expect_frame_metrics(t, &r.packet.frame, {{.Bridge_Shots_Fired, 0}});
 	testing.expect_value(t, replay.reader_seek(&r, 1), scene.Status.Ok);
 	testing.expect_value(t, r.packet.frame.ids[0], u32(1));
 }
@@ -283,11 +302,227 @@ visual_capture_failure_preserves_files :: proc(t: ^testing.T)
 	replay.writer_close(&w);
 	testing.expect(t, !os.exists(path));
 	testing.expect_value(t, replay.reader_open(&reader, partial), scene.Status.Invalid_Data);
+	os.remove(partial);
+	visual_capture_writer_allocation_failures(t, path, partial);
+	visual_capture_slice_observation_budget(t, path, partial);
+}
+
+visual_capture_writer_allocation_failures :: proc(t: ^testing.T, path, partial: string)
+{
+	for compression in replay.Compression
+	{
+		tracker: mem.Tracking_Allocator;
+		mem.tracking_allocator_init(&tracker, context.allocator);
+		defer mem.tracking_allocator_destroy(&tracker);
+		{
+			context.allocator = mem.tracking_allocator(&tracker);
+			probe: Slice_Allocation_Probe = {backing=context.allocator};
+			sites: int;
+			for failure: int = 0; failure <= sites; failure += 1
+			{
+				{
+					context.allocator = {procedure=visual_slice_fail_allocator, data=&probe};
+					probe.requests, probe.fail_at = 0, failure;
+					w: replay.Writer;
+					status: scene.Status = replay.writer_open(&w, path, {scenario="example/allocation", axis=.Operation}, compression);
+					requests: int = probe.requests;
+					probe.fail_at = 0;
+					if failure == 0
+					{
+						testing.expect_value(t, status, scene.Status.Ok);
+						sites = requests;
+						testing.expect(t, sites >= 4);
+					}
+					else
+					{
+						testing.expect_value(t, status, scene.Status.Out_Of_Memory);
+						testing.expect_value(t, w.offset, u64(0));
+						testing.expect_value(t, len(w.index), 0);
+						testing.expect_value(t, w.encode_time, time.Duration(0));
+						testing.expect(t, w.file == nil);
+						// both paths and the encoder must be acquired before opening the partial
+						if failure <= 3
+						{
+							testing.expect(t, !os.exists(partial));
+						}
+					}
+					replay.writer_close(&w);
+				}
+				testing.expect(t, !os.exists(path));
+				os.remove(partial);
+				testing.expect_value(t, tracker.current_memory_allocated, i64(0));
+				testing.expect_value(t, len(tracker.bad_free_array), 0);
+			}
+
+			p: scene.Scene_Packet;
+			defer scene.packet_destroy(&p);
+			append(&p.geometries, scene.Geometry{kind=.Marker});
+			append(&p.entities, scene.Entity{kind=.Shape, geometry=0});
+			testing.expect_value(t, scene.frame_reserve(&p.frame, 128, 0, 0), scene.Status.Ok);
+			append(&p.frame.ids, 0);
+			append(&p.frame.poses, scene.IDENTITY);
+			append(&p.frame.states, scene.State{});
+			w: replay.Writer;
+			defer replay.writer_close(&w);
+			if !testing.expect_value(t, replay.writer_open(&w, path, {scenario="example/allocation", axis=.Operation}, compression), scene.Status.Ok) ||
+				!testing.expect_value(t, replay.writer_frame(&w, &p), scene.Status.Ok)
+			{
+				return;
+			}
+			for index: int = 1; index < 128; index += 1
+			{
+				append(&p.entities, scene.Entity{kind=.Shape, source_handle=i32(index), geometry=0});
+				append(&p.frame.ids, u32(index));
+				append(&p.frame.poses, scene.IDENTITY);
+				append(&p.frame.states, scene.State{});
+			}
+			p.frame.tick = 1;
+			// isolate the compressed replacement after the other append storage is available
+			testing.expect(t, reserve(&w.scratch, 8+127*16+replay.frame_encoded_size(&p.frame)) == nil);
+			compressed_address: rawptr = raw_data(w.compressed);
+			compressed_capacity: int = len(w.compressed);
+			compressed_bytes: [256]u8;
+			if !testing.expect(t, compressed_capacity <= len(compressed_bytes))
+			{
+				return;
+			}
+			copy(compressed_bytes[:], w.compressed);
+			entry: replay.Index_Entry = w.index[0];
+			offset: u64 = w.offset;
+			raw_bytes, encoded_bytes: u64 = w.raw_bytes, w.compressed_bytes;
+			encode_time: time.Duration = w.encode_time;
+			before: u64 = replay.writer_bytes(&w);
+			status: scene.Status;
+			{
+				context.allocator = {procedure=visual_slice_fail_allocator, data=&probe};
+				probe.requests, probe.fail_at = 0, 1;
+				status = replay.writer_frame(&w, &p);
+			}
+			probe.fail_at = 0;
+			testing.expect_value(t, status, scene.Status.Out_Of_Memory);
+			testing.expect_value(t, probe.requests, 1);
+			testing.expect(t, w.required_bytes <= w.budget);
+			testing.expect_value(t, rawptr(raw_data(w.compressed)), compressed_address);
+			testing.expect_value(t, len(w.compressed), compressed_capacity);
+			for value, index in w.compressed
+			{
+				testing.expect_value(t, value, compressed_bytes[index]);
+			}
+			testing.expect_value(t, replay.writer_bytes(&w), before);
+			testing.expect_value(t, w.offset, offset);
+			testing.expect_value(t, len(w.index), 1);
+			testing.expect_value(t, w.index[0], entry);
+			testing.expect_value(t, w.raw_bytes, raw_bytes);
+			testing.expect_value(t, w.compressed_bytes, encoded_bytes);
+			testing.expect_value(t, w.encode_time, encode_time);
+			file_bytes: i64;
+			error: os.Error;
+			file_bytes, error = os.file_size(w.file);
+			testing.expect(t, error == nil);
+			testing.expect_value(t, file_bytes, i64(offset));
+			testing.expect_value(t, replay.writer_finish(&w, .Completed), scene.Status.Invalid_Data);
+			testing.expect(t, !os.exists(path) && os.exists(partial));
+		}
+		os.remove(partial);
+		testing.expect_value(t, tracker.current_memory_allocated, i64(0));
+		testing.expect_value(t, len(tracker.bad_free_array), 0);
+	}
+}
+
+visual_capture_slice_observation_budget :: proc(t: ^testing.T, path, partial: string)
+{
+	recipe: scenarios.Recipe;
+	status: scene.Status;
+	recipe, status = scenarios.recipe_admit(.Destruction_Slice, nil, frames=31);
+	if !testing.expect_value(t, status, scene.Status.Ok)
+	{
+		return;
+	}
+	native_growth: u64;
+	for arm in 0 ..< 2
+	{
+		s: scenarios.Session;
+		defer testing.expect_value(t, scenarios.session_destroy(&s), scene.Status.Ok);
+		if !testing.expect_value(t, scenarios.session_create(&s, recipe), scene.Status.Ok)
+		{
+			return;
+		}
+		for _ in 0 ..< 29
+		{
+			if !testing.expect_value(t, scenarios.session_step(&s), scene.Status.Ok)
+			{
+				return;
+			}
+		}
+		owner: ^slice_lab.Case = s.owner.(^slice_lab.Case);
+		native: u64 = slice_lab.case_storage_bytes(owner);
+		observation_before: u64 = observation.observation_bytes(&s.observation);
+		if arm == 0
+		{
+			if !testing.expect_value(t, scenarios.session_step(&s), scene.Status.Ok) ||
+				!testing.expect_value(t, owner.cut_count, 1)
+			{
+				return;
+			}
+			native_after: u64 = slice_lab.case_storage_bytes(owner);
+			if !testing.expect(t, native_after > native) ||
+				!testing.expect(t, observation.observation_bytes(&s.observation) > observation_before)
+			{
+				return;
+			}
+			native_growth = native_after-native;
+			continue;
+		}
+		w: replay.Writer;
+		defer replay.writer_close(&w);
+		metadata: scene.Metadata = {scenario="example/destruction_slice", axis=.Physics, timestep=s.timestep};
+		if !testing.expect_value(t, replay.writer_open(&w, path, metadata), scene.Status.Ok) ||
+			!testing.expect_value(t, replay.writer_frame(&w, &s.observation.packet), scene.Status.Ok)
+		{
+			return;
+		}
+		retained: u64 = scenarios.session_bytes(&s)+replay.writer_bytes(&w);
+		budget: u64 = retained+native_growth;
+		geometries: int = len(s.observation.packet.geometries);
+		entities: int = len(s.observation.packet.entities);
+		writer_offset: u64 = w.offset;
+		s.observation.budget = observation_before+budget-retained;
+		denial: scenarios.Step_Budget_Denial;
+		status = scenarios.session_step(&s, denial=&denial, observation_spare=budget-retained);
+		testing.expect_value(t, status, scene.Status.Budget_Exceeded);
+		testing.expect_value(t, denial.scope, scenarios.Step_Budget_Scope.None);
+		testing.expect_value(t, owner.cut_count, 1);
+		testing.expect_value(t, owner.tick, 30);
+		testing.expect_value(t, s.tick, 29);
+		testing.expect_value(t, s.state, scenarios.Session_State.Failed);
+		testing.expect_value(t, slice_lab.case_storage_bytes(owner), native+native_growth);
+		testing.expect_value(t, s.observation.budget, observation_before);
+		testing.expect(t, s.observation.required_bytes > s.observation.budget);
+		testing.expect_value(t, observation.observation_bytes(&s.observation), observation_before);
+		testing.expect_value(t, len(s.observation.packet.geometries), geometries);
+		testing.expect_value(t, len(s.observation.packet.entities), entities);
+		testing.expect_value(t, scenarios.session_bytes(&s)+replay.writer_bytes(&w), budget);
+		testing.expect_value(t, len(w.index), 1);
+		testing.expect_value(t, w.index[0].tick, u64(29));
+		testing.expect_value(t, w.offset, writer_offset);
+		replay.writer_close(&w);
+		testing.expect(t, !os.exists(path) && os.exists(partial));
+		reader: replay.Reader;
+		defer replay.reader_close(&reader);
+		testing.expect_value(t, replay.reader_open(&reader, partial), scene.Status.Invalid_Data);
+	}
 }
 
 @(test)
 visual_replay_rejects_invalid_or_incomplete_input :: proc(t: ^testing.T)
 {
+	retired_geometry: [52]u8;
+	retired_geometry[0] = 7;
+	codec: replay.Codec = {bytes=retired_geometry[:]};
+	geometry: scene.Geometry = replay.decode_geometry(&codec);
+	defer scene.geometry_destroy(&geometry);
+	testing.expect_value(t, codec.status, scene.Status.Invalid_Data);
+
 	visual_replay_failed_growth(t);
 	root: string;
 	error: os.Error;
@@ -304,12 +539,16 @@ visual_replay_rejects_invalid_or_incomplete_input :: proc(t: ^testing.T)
 	defer scene.packet_destroy(&p);
 	w: replay.Writer;
 	defer replay.writer_close(&w);
-	testing.expect_value(t, replay.writer_open(&w, path, {scenario="example/empty", axis=.Operation}), scene.Status.Ok);
+	metadata: scene.Metadata = {scenario="example/empty", source="allocation-fixture", revision="recorded-revision",
+		compiler="recorded-compiler", host="recorded-host", configuration="release", components="all",
+		settings="workers=1", settings_state=.Available, axis=.Operation, completion=.Completed};
+	testing.expect_value(t, replay.writer_open(&w, path, metadata), scene.Status.Ok);
 	testing.expect_value(t, replay.writer_frame(&w, &p), scene.Status.Ok);
 	p.frame.tick = 1;
 	testing.expect_value(t, replay.writer_frame(&w, &p), scene.Status.Ok);
 	testing.expect_value(t, replay.writer_finish(&w, .Completed), scene.Status.Ok);
 	replay.writer_close(&w);
+	visual_replay_open_allocation_failures(t, path);
 	bytes: []u8;
 	bytes, error = os.read_entire_file(path, context.allocator);
 	testing.expect(t, error == nil);
@@ -317,6 +556,7 @@ visual_replay_rejects_invalid_or_incomplete_input :: proc(t: ^testing.T)
 	r: replay.Reader;
 	defer replay.reader_close(&r);
 	testing.expect_value(t, replay.reader_open(&r, path), scene.Status.Ok);
+	testing.expect_value(t, r.metadata, metadata);
 	testing.expect_value(t, replay.reader_seek(&r, 0), scene.Status.Ok);
 	io_address: rawptr = raw_data(r.io);
 	decode_address: rawptr = raw_data(r.decoded);
@@ -325,6 +565,28 @@ visual_replay_rejects_invalid_or_incomplete_input :: proc(t: ^testing.T)
 	testing.expect_value(t, rawptr(raw_data(r.io)), io_address);
 	testing.expect_value(t, rawptr(raw_data(r.decoded)), decode_address);
 	testing.expect_value(t, r.owned_bytes, replay.reader_bytes(&r));
+	io_length: int = len(r.io);
+	retained: u64 = replay.reader_bytes(&r);
+	region: []u8;
+	read_status: scene.Status;
+	io_probe: Slice_Allocation_Probe = {backing=context.allocator, fail_at=1};
+	{
+		context.allocator = {procedure=visual_slice_fail_allocator, data=&io_probe};
+		region, read_status = replay.read_region(&r, 0, u64(io_length+1));
+	}
+	testing.expect_value(t, read_status, scene.Status.Out_Of_Memory);
+	testing.expect_value(t, io_probe.requests, 1);
+	testing.expect_value(t, len(region), 0);
+	testing.expect_value(t, rawptr(raw_data(r.io)), io_address);
+	testing.expect_value(t, len(r.io), io_length);
+	testing.expect_value(t, replay.reader_bytes(&r), retained);
+	testing.expect_value(t, r.owned_bytes, retained);
+	testing.expect_value(t, r.selected, 0);
+	testing.expect_value(t, r.packet.frame.tick, u64(0));
+	region, read_status = replay.read_region(&r, 0, u64(io_length+1));
+	testing.expect_value(t, read_status, scene.Status.Ok);
+	testing.expect_value(t, len(region), io_length+1);
+	testing.expect_value(t, replay.reader_seek(&r, 0), scene.Status.Ok);
 	bad_frame: int = int(r.index[1].frame_offset);
 	length: int = int(r.index[1].frame_length);
 	file: ^os.File;
@@ -370,6 +632,71 @@ visual_replay_rejects_invalid_or_incomplete_input :: proc(t: ^testing.T)
 	testing.expect_value(t, replay.reader_open(&r, path), scene.Status.Invalid_Data);
 }
 
+visual_replay_open_allocation_failures :: proc(t: ^testing.T, path: string)
+{
+	reference: replay.Reader;
+	defer replay.reader_close(&reference);
+	if !testing.expect_value(t, replay.reader_open(&reference, path), scene.Status.Ok) ||
+		!testing.expect_value(t, replay.reader_seek(&reference, 0), scene.Status.Ok)
+	{
+		return;
+	}
+	tracker: mem.Tracking_Allocator;
+	mem.tracking_allocator_init(&tracker, context.allocator);
+	defer mem.tracking_allocator_destroy(&tracker);
+	probe: Slice_Allocation_Probe = {backing=mem.tracking_allocator(&tracker)};
+	sites: int;
+	for failure: int = 0; failure <= sites; failure += 1
+	{
+		{
+			context.allocator = {procedure=visual_slice_fail_allocator, data=&probe};
+			probe.requests, probe.fail_at = 0, failure;
+			r: replay.Reader;
+			defer replay.reader_close(&r);
+			status: scene.Status = replay.reader_open(&r, path);
+			requests: int = probe.requests;
+			probe.fail_at = 0;
+			if failure == 0
+			{
+				testing.expect_value(t, status, scene.Status.Ok);
+				sites = requests;
+				testing.expect(t, sites > 0);
+			}
+			else
+			{
+				testing.expect_value(t, status, scene.Status.Out_Of_Memory);
+				testing.expect(t, requests >= failure);
+				testing.expect(t, r.file == nil);
+				testing.expect_value(t, len(r.index), 0);
+				testing.expect_value(t, replay.reader_bytes(&r), u64(0));
+				testing.expect_value(t, r.owned_bytes, u64(0));
+				testing.expect_value(t, tracker.current_memory_allocated, i64(0));
+				status = replay.reader_open(&r, path);
+			}
+			if !testing.expect_value(t, status, scene.Status.Ok)
+			{
+				return;
+			}
+			testing.expect_value(t, r.metadata, reference.metadata);
+			testing.expect_value(t, len(r.index), len(reference.index));
+			for entry, index in r.index
+			{
+				testing.expect_value(t, entry, reference.index[index]);
+			}
+			if !testing.expect_value(t, replay.reader_seek(&r, 0), scene.Status.Ok)
+			{
+				return;
+			}
+			testing.expect_value(t, r.selected, 0);
+			testing.expect_value(t, r.packet.frame.tick, reference.packet.frame.tick);
+			testing.expect_value(t, len(r.packet.frame.ids), len(reference.packet.frame.ids));
+			testing.expect_value(t, r.owned_bytes, replay.reader_bytes(&r));
+		}
+		testing.expect_value(t, tracker.current_memory_allocated, i64(0));
+		testing.expect_value(t, len(tracker.bad_free_array), 0);
+	}
+}
+
 visual_replay_failed_growth :: proc(t: ^testing.T)
 {
 	root: string;
@@ -386,6 +713,7 @@ visual_replay_failed_growth :: proc(t: ^testing.T)
 	replay.encode_metadata(&c, {scenario="example/growth", axis=.Operation});
 	metadata_end: int = c.at;
 	entries: [3]replay.Index_Entry;
+	invalid_id_offset: int;
 	for &entry, index in entries
 	{
 		entry = {definitions_offset=u64(c.at), geometries=1, entities=8, tick=u64(index), phase=.Active};
@@ -418,7 +746,11 @@ visual_replay_failed_growth :: proc(t: ^testing.T)
 		replay.encode_u32(&c, 0);
 		for id in 0 ..< count
 		{
-			replay.encode_u32(&c, 99 if index == 1 && id == 7 else u32(id));
+			if index == 1 && id == 7
+			{
+				invalid_id_offset = c.at;
+			}
+			replay.encode_u32(&c, u32(id));
 			replay.encode_pose(&c, {position={f32(id), 2, 3}, orientation=quaternion128(1)});
 			replay.encode_u32(&c, 0);
 		}
@@ -446,6 +778,10 @@ visual_replay_failed_growth :: proc(t: ^testing.T)
 	replay.encode_u32(&c, 3);
 	replay.encode_u32(&c, u32(scene.Completion.Completed));
 	testing.expect_value(t, c.status, scene.Status.Ok);
+	testing.expect(t, os.write_entire_file(path, bytes[:length]) == nil);
+	visual_replay_open_allocation_failures(t, path);
+	c.at = invalid_id_offset;
+	replay.encode_u32(&c, 99);
 	testing.expect(t, os.write_entire_file(path, bytes[:length]) == nil);
 	r: replay.Reader;
 	defer replay.reader_close(&r);
@@ -560,6 +896,7 @@ visual_replay_v2_fixture :: proc(t: ^testing.T)
 		testing.expect_value(t, r.packet.frame.ids[0], u32(0));
 		testing.expect_value(t, r.packet.frame.cycle, u32(0));
 		testing.expect_value(t, r.packet.frame.tick, u64(7 if index == 0 else 11));
+		testing.expect_value(t, len(r.packet.frame.metrics), 0);
 		testing.expect_value(t, r.packet.frame.phase, scene.Phase.Active if index == 0 else scene.Phase.Completed);
 		expected_pose: scene.Pose = {position={1, 2, 3}, orientation=quaternion128(1)};
 		expected_input: scene.Input;
@@ -643,6 +980,7 @@ visual_replay_v1_retains_known_and_unknown_data :: proc(t: ^testing.T)
 		defer os.remove(path);
 		statics: int = 5 if fixture == 0 else 1;
 		testing.expect(t, os.write_entire_file(path, bytes)==nil);
+		visual_replay_open_allocation_failures(t, path);
 		r: replay.Reader;
 		defer replay.reader_close(&r);
 		status: scene.Status = replay.reader_open(&r, path);

@@ -168,6 +168,8 @@ Size `392`, alignment `8`
 | `contact_data`  | `entasis_solver_contact_data_t`  | pointer-free solver contact data captured for the event |
 | `reserved1`     | `uint8_t[4]`                     | reserved for ABI compatibility                          |
 
+A collidable pair can produce multiple physical contact regions. The tracker keeps one `Begin`–`End` lifetime for the pair, and `contact_data` captures the exact solver data for the representative `constraint`. That handle can change during `Persist` if a surviving region becomes representative
+
 ### `entasis_contact_tracker_t`
 
 caller-owned contact pair history
@@ -1102,7 +1104,7 @@ OK on success or the first failure status
 
 drains contact and both trigger streams before each following fixed physics step
 
-part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. no allocation or automatic history reset occurs
+part subscription is required. contact history is drained before trigger streams. delivered contacts remain delivered if a trigger batch is short. both trigger streams are acknowledged together. all pending streams block further physics. retry with elapsed zero. completed_steps never counts the same step twice. tracker capacity failure may require contact_tracker_ensure_capacity in addition to larger output. wrong-world, disposed or skipped-history trackers are rejected before accepting elapsed time. output arrays, result, stepper and handles must be disjoint. the C output-copy adapter does not allocate. physics stepping may grow world storage. no automatic history reset occurs
 
 ```c
 ENTASIS_API entasis_status_t ENTASIS_CALL entasis_collider_part_stepper_update_with_contacts(entasis_fixed_stepper_t * stepper, entasis_world_t * world, float elapsed, entasis_trigger_event_t * output, uint64_t capacity, entasis_collider_part_event_t * part_output, uint64_t part_capacity, entasis_contact_tracker_t * tracker, entasis_contact_event_t * contact_output, uint64_t contact_capacity, entasis_collider_part_contact_update_result_t * out_result, entasis_diagnostic_t * diagnostic);

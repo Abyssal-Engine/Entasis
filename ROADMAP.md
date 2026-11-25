@@ -1,6 +1,6 @@
 # Entasis roadmap
 
-Updated: 2026-10-23
+Updated: 2026-11-04
 
 The proposed development order starts with collision geometry and queries, then gameplay, reusable assets, simulation snapshots, large-world precision and destruction. There are no scheduled release dates
 
@@ -37,9 +37,11 @@ Add an optional capsule character controller using scene queries, with applicati
 
 ### Collision and body controls
 
+[Physical axis locks](docs/odin/reference/BODIES-STATICS.md#physical-axis-locks) already restrict selected translation and rotation axes through compliant solver constraints
+
 - Improve fast-moving collision response by checking collisions more often within a simulation step
 - Detect sensor crossings between collision checks, initially for convex shapes moving in straight lines without rotating
-- Restrict selected translation and rotation axes directly in the solver
+- Evaluate reduced-mobility response for restricted axes, including coupled contact and joint behavior
 - Let custom velocity callbacks use per-body damping without applying it twice
 - Stop joint impulses in later solver substeps once a break threshold has been crossed
 
@@ -66,6 +68,8 @@ Start with identical serial replay after restoring worlds that use built-in geom
 
 ## 6. Destruction
 
-Prepare fractured objects offline, including their pieces, collision shapes and breakable connections, so games can load assets that can break during simulation
+[Destruction](docs/odin/DESTRUCTION.md) is available as an optional package: explicit-plane offline preparation, immutable bundles, authored damage/connectivity, runtime convex jobs and Float32 World replacement. The [C boundary](docs/c/DESTRUCTION.md) exposes loaded assets, updates, physical replacement and convex jobs/activation. Target performance qualification and manual optimization acceptance remain separate
 
-Support runtime fracturing that generates fragments and their collision geometry when an object breaks. Release detached pieces as independent rigid bodies, whether they were prepared offline or created at runtime
+Applications can prepare fractured objects offline, including pieces, collision shapes and breakable connections, then load assets that can break during simulation
+
+Runtime convex fracturing generates fragments and their collision geometry when an object breaks. Release detached pieces as independent rigid bodies, whether they were prepared offline or created at runtime

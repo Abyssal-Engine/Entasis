@@ -1,10 +1,13 @@
 package simulation_stage_work
 
+import simulation "entasis:internal/simulation"
+
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:os"
-import entasis "entasis:entasis"
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
+import "core:slice"
+import physics "entasis:physics"
 
 write_result :: proc(run: ^Run) -> int
 {
@@ -47,12 +50,31 @@ write_result :: proc(run: ^Run) -> int
 	{
 		mean = run.elapsed_ms/f64(run.completed);
 	}
-	fmt.fprintfln(file, "%s,%s,%d,%s,%s,%s,%d,%d,%d,%d,%.9f,%.9f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,\"workload=simulation_stage_work;stage=%s;fixture=%s;motion=%s;bodies=%d;statics=%d;region=selected-native-stage;warmup-passes=%d;measured-passes=%d;timestep-hz=60;history=persistent-prescribed;capacity-window=measured-frame;geometry=unit-axis-boxes\"",
+	bodies, statics := len(run.initial), len(run.statics);
+	geometry: string = "geometry=unit-axis-boxes";
+	region: string = "selected-native-stage";
+	if run.options.fixture in BREACH_FIXTURES
+	{
+		bodies, statics = len(run.breach.input.bodies), len(run.breach.input.statics);
+		region = "native-narrow-phase-call";
+		geometry = fmt.tprintf("geometry=registered-native-compounds;source-step=%d;active=%d;sleeping=%d;quality=parent-pairs-and-directed-compound-boundaries",
+			run.breach.input.source_step, run.breach.awake, run.breach.sleeping);
+		breach_print_observations(run);
+		if run.completed != 0
+		{
+			values := run.durations_ms[:run.completed];
+			slice.sort(values);
+			fmt.printfln("NARROW_PHASE_CALL_MS workers=%d pid=%d count=%d mean=%.9f median=%.9f p95=%.9f max=%.9f",
+				run.options.workers, os.get_pid(), len(values), mean, (values[(len(values)-1)/2]+values[len(values)/2])/2,
+				values[(95*len(values)+99)/100-1], values[len(values)-1]);
+		}
+	}
+	fmt.fprintfln(file, "%s,%s,%d,%s,%s,%s,%d,%d,%d,%d,%.9f,%.9f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,\"workload=simulation_stage_work;stage=%s;fixture=%s;motion=%s;bodies=%d;statics=%d;region=%s;warmup-passes=%d;measured-passes=%d;timestep-hz=60;history=persistent-prescribed;capacity-window=measured-frame;%s\"",
 		case_status, metric_status, run.options.workers, stage_text(run.options.stage), fixture_text(run.options.fixture), motion_text(run.options.motion),
-		len(run.initial), len(run.statics), MEASURED_FRAMES, WARMUP_FRAMES, run.elapsed_ms, mean,
+		bodies, statics, MEASURED_FRAMES, WARMUP_FRAMES, run.elapsed_ms, mean,
 		physics_status, run.completed, run.failures, run.pair_count, run.manifold_count, run.contact_points,
-		run.pool_before, run.pool_after, run.worker_before, run.worker_after, util.PRECISION_NAME,
-		stage_text(run.options.stage), fixture_text(run.options.fixture), motion_text(run.options.motion), len(run.initial), len(run.statics), WARMUP_FRAMES, MEASURED_FRAMES);
+		run.pool_before, run.pool_after, run.worker_before, run.worker_after, simulation.PRECISION_NAME,
+		stage_text(run.options.stage), fixture_text(run.options.fixture), motion_text(run.options.motion), bodies, statics, region, WARMUP_FRAMES, MEASURED_FRAMES, geometry);
 	fmt.printfln("STAGE_WORK_COMPLETE stage=%s fixture=%s motion=%s frames=%d/%d quality_failures=%d first_failure=%d status=%v exit_code=%d",
 		stage_text(run.options.stage), fixture_text(run.options.fixture), motion_text(run.options.motion), run.completed, MEASURED_FRAMES,
 		run.failures, run.first_failure, run.status, exit_code);
@@ -78,11 +100,15 @@ work_run :: proc(o: Options) -> int
 	}
 	for _ in 0 ..< WARMUP_FRAMES+MEASURED_FRAMES
 	{
-		status: entasis.Status = entasis.world_step(run_world(&run), TIMESTEP);
+		status: physics.Status = run_step(&run);
 		if status != .Ok
 		{
-			run.status = .Invalid_Argument;
-			run.first_failure = run.frame_index+1;
+			run.status = status;
+			fmt.eprintfln("STAGE_WORK_STRUCTURAL_FAILURE frame=%d status=%v", run.frame_index, status);
+			if run.first_failure == 0
+			{
+				run.first_failure = run.frame_index+1;
+			}
 			break;
 		}
 	}
@@ -92,11 +118,11 @@ work_run :: proc(o: Options) -> int
 main :: proc()
 {
 	o: Options;
-	status: support.Admission;
+	status: workload.Admission;
 	o, status = parse_options(os.args[1:]);
 	if status != .Ok
 	{
-		fmt.eprintln("STAGE_WORK_REJECT requires --stage=tree-update|pair-traversal|narrow-phase|collision --fixture=container|islands --motion=steady|churn --worker-count=N --output=CSV");
+		fmt.eprintln("STAGE_WORK_REJECT requires --stage=tree-update|pair-traversal|narrow-phase|collision --fixture=container|islands|breach-seam|breach-rubble --motion=steady|churn --worker-count=N --output=CSV");
 		os.exit(2);
 	}
 	os.exit(work_run(o));

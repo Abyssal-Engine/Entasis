@@ -143,7 +143,7 @@ The registered description layout must match the callback's expected packed `f32
 
 `Body_Access_Mask` limits the motion and pose columns exposed to the kernel. Choose the narrowest mask that satisfies the implementation
 
-[`custom_constraint`](../../../examples/headless/custom_constraint/main.odin) provides a complete custom registration and kernel
+[`custom_constraint`](../../../examples/api/custom_constraint/main.odin) provides a complete custom registration and kernel
 
 ## Contextual constraints
 
@@ -161,7 +161,7 @@ Custom kernels run inside solver work and must follow the registered wide layout
 
 ## Examples
 
-The [example catalog](../EXAMPLES.md#body-motion-and-constraint-recipes) groups distance joints, motors, cloth, rope and ragdoll recipes. A [custom constraint example](../../../examples/headless/custom_constraint/main.odin) shows a wide kernel
+The [example catalog](../EXAMPLES.md#body-motion-and-constraint-recipes) groups distance joints, motors, cloth, rope and ragdoll recipes. A [custom constraint example](../../../examples/api/custom_constraint/main.odin) shows a wide kernel
 
 ## Body axis locks
 

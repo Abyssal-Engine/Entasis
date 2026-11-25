@@ -1,13 +1,16 @@
 package public_api_tests
 
-import "core:testing"
-import entasis "entasis:entasis"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import math "entasis:math"
+import memory "entasis:memory"
+import threading "entasis:threading"
 
-small_world_description :: proc() -> entasis.World_Description
+import "core:testing"
+import physics "entasis:physics"
+import simulation "entasis:internal/simulation"
+
+small_world_description :: proc() -> physics.World_Description
 {
-	description := entasis.world_description_default();
+	description := physics.world_description_default();
 	description.capacity = {
 		bodies=4,
 		statics=4,
@@ -30,10 +33,10 @@ small_world_description :: proc() -> entasis.World_Description
 	return description;
 }
 
-lifecycle_body_description :: proc() -> entasis.Body_Description
+lifecycle_body_description :: proc() -> physics.Body_Description
 {
 	return {
-		pose={orientation=util.quaternion_identity(), position={0, 1, 0}},
+		pose={orientation=math.quaternion_identity(), position={0, 1, 0}},
 		local_inertia={inverse_inertia_tensor={xx=1, yy=1, zz=1}, inverse_mass=1},
 		activity={sleep_threshold=-1, minimum_timestep_count_under_threshold=255},
 	};
@@ -42,40 +45,43 @@ lifecycle_body_description :: proc() -> entasis.Body_Description
 @(test)
 world_defaults_map_to_qualified_low_level_defaults :: proc(t: ^testing.T)
 {
-	description := entasis.world_description_default();
-	low_capacity := physics.simulation_allocation_sizes_default();
-	low_solve := physics.solve_description_default();
-	testing.expect_value(t, description.gravity, entasis.Vector3{0, -9.81, 0});
-	testing.expect_value(t, description.damping, entasis.Damping{linear=0.01, angular=0.01});
+	description := physics.world_description_default();
+	low_capacity := simulation.simulation_allocation_sizes_default();
+	low_solve := simulation.solve_description_default();
+	testing.expect_value(t, description.gravity, physics.Vector3{0, -9.81, 0});
+	testing.expect_value(t, description.damping, physics.Damping{linear=0.01, angular=0.01});
 	testing.expect_value(t, description.capacity.bodies, low_capacity.bodies);
 	testing.expect_value(t, description.capacity.statics, low_capacity.statics);
 	testing.expect_value(t, description.capacity.constraints, low_capacity.constraints);
 	testing.expect_value(t, description.capacity.pairs, low_capacity.pairs);
+	testing.expect_value(t, low_solve.velocity_iteration_count, i32(1));
+	testing.expect_value(t, low_solve.substep_count, i32(4));
+	testing.expect_value(t, physics.solve_description_substeps(2).velocity_iterations, i32(1));
 	testing.expect_value(t, description.solve.velocity_iterations, low_solve.velocity_iteration_count);
 	testing.expect_value(t, description.solve.substeps, low_solve.substep_count);
 	testing.expect_value(t, description.solve.fallback_batch_threshold, low_solve.fallback_batch_threshold);
 	testing.expect_value(t, description.threading.worker_count, i32(1));
-	testing.expect_value(t, description.threading.external_dispatcher, (^entasis.Dispatcher)(nil));
+	testing.expect_value(t, description.threading.external_dispatcher, (^physics.Dispatcher)(nil));
 	testing.expect(t, description.allocator.procedure != nil);
 }
 
 @(test)
 owned_world_can_clear_grow_destroy_and_reinitialize :: proc(t: ^testing.T)
 {
-	world: entasis.World;
+	world: physics.World;
 	for iteration in 0 ..< 2
 	{
 		description := small_world_description();
 		description.gravity = {0, -10, 0};
 		description.damping = {linear=0.02, angular=0.03};
-		status := entasis.world_init(&world, description);
-		if !testing.expect_value(t, status, entasis.Status.Ok)
+		status := physics.world_init(&world, description);
+		if !testing.expect_value(t, status, physics.Status.Ok)
 		{
 			return;
 		}
-		first_body, body_status := entasis.body_add(&world, lifecycle_body_description());
-		testing.expect_value(t, body_status, entasis.Status.Ok);
-		testing.expect(t, entasis.body_handle_is_valid(first_body));
+		first_body, body_status := physics.body_add(&world, lifecycle_body_description());
+		testing.expect_value(t, body_status, physics.Status.Ok);
+		testing.expect(t, physics.body_handle_is_valid(first_body));
 		grown := description.capacity;
 		grown.bodies = 32;
 		grown.statics = 16;
@@ -83,19 +89,19 @@ owned_world_can_clear_grow_destroy_and_reinitialize :: proc(t: ^testing.T)
 		grown.pairs = 64;
 		grown.broad_phase_candidates = 64;
 		grown.collision_child_pairs = 0;
-		testing.expect_value(t, entasis.world_ensure_capacity(&world, grown), entasis.Status.Ok);
+		testing.expect_value(t, physics.world_ensure_capacity(&world, grown), physics.Status.Ok);
 		for _ in 0 ..< 20
 		{
-			_, add_status := entasis.body_add(&world, lifecycle_body_description());
-			testing.expect_value(t, add_status, entasis.Status.Ok);
+			_, add_status := physics.body_add(&world, lifecycle_body_description());
+			testing.expect_value(t, add_status, physics.Status.Ok);
 		}
-		testing.expect_value(t, entasis.world_clear(&world), entasis.Status.Ok);
-		after_clear, after_clear_status := entasis.body_add(&world, lifecycle_body_description());
-		testing.expect_value(t, after_clear_status, entasis.Status.Ok);
+		testing.expect_value(t, physics.world_clear(&world), physics.Status.Ok);
+		after_clear, after_clear_status := physics.body_add(&world, lifecycle_body_description());
+		testing.expect_value(t, after_clear_status, physics.Status.Ok);
 		testing.expect_value(t, after_clear, first_body);
-		testing.expect_value(t, entasis.world_step(&world, 1.0 / 60.0), entasis.Status.Ok);
-		testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Ok);
-		testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Disposed);
+		testing.expect_value(t, physics.world_step(&world, 1.0 / 60.0), physics.Status.Ok);
+		testing.expect_value(t, physics.world_destroy(&world), physics.Status.Ok);
+		testing.expect_value(t, physics.world_destroy(&world), physics.Status.Disposed);
 		_ = iteration;
 	}
 }
@@ -103,74 +109,74 @@ owned_world_can_clear_grow_destroy_and_reinitialize :: proc(t: ^testing.T)
 @(test)
 external_pool_and_dispatcher_remain_caller_owned :: proc(t: ^testing.T)
 {
-	pool: util.Buffer_Pool;
+	pool: memory.Buffer_Pool;
 	if !testing.expect_value(
-		t, util.buffer_pool_initialize(&pool, 4096, 4), util.Memory_Status.Ok,
+		t, memory.buffer_pool_initialize(&pool, 4096, 4), memory.Memory_Status.Ok,
 	)
 	{
 		return;
 	}
-	dispatcher_owner: util.Thread_Dispatcher;
+	dispatcher_owner: threading.Thread_Dispatcher;
 	if !testing.expect_value(
-		t, util.thread_dispatcher_initialize(&dispatcher_owner, 2, 4096), util.Threading_Status.Ok,
+		t, threading.thread_dispatcher_initialize(&dispatcher_owner, 2, 4096), threading.Threading_Status.Ok,
 	)
 	{
-		_ = util.buffer_pool_dispose(&pool);
+		_ = memory.buffer_pool_dispose(&pool);
 		return;
 	}
-	world: entasis.World;
+	world: physics.World;
 	description := small_world_description();
-	description.threading.external_dispatcher = util.thread_dispatcher_boundary(&dispatcher_owner);
+	description.threading.external_dispatcher = threading.thread_dispatcher_boundary(&dispatcher_owner);
 	description.threading.worker_count = 1;
-	status := entasis.world_init_with_pool(&world, description, &pool);
-	if !testing.expect_value(t, status, entasis.Status.Ok)
+	status := physics.world_init_with_pool(&world, description, &pool);
+	if !testing.expect_value(t, status, physics.Status.Ok)
 	{
-		_ = util.thread_dispatcher_shutdown(&dispatcher_owner);
-		_ = util.buffer_pool_dispose(&pool);
+		_ = threading.thread_dispatcher_shutdown(&dispatcher_owner);
+		_ = memory.buffer_pool_dispose(&pool);
 		return;
 	}
-	testing.expect_value(t, entasis.world_step(&world, 1.0 / 60.0), entasis.Status.Ok);
-	testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Ok);
+	testing.expect_value(t, physics.world_step(&world, 1.0 / 60.0), physics.Status.Ok);
+	testing.expect_value(t, physics.world_destroy(&world), physics.Status.Ok);
 	// these succeed only if world_destroy left externally owned resources intact
 	testing.expect_value(
-		t, util.thread_dispatcher_shutdown(&dispatcher_owner), util.Threading_Status.Ok,
+		t, threading.thread_dispatcher_shutdown(&dispatcher_owner), threading.Threading_Status.Ok,
 	);
-	testing.expect_value(t, util.buffer_pool_dispose(&pool), util.Memory_Status.Ok);
+	testing.expect_value(t, memory.buffer_pool_dispose(&pool), memory.Memory_Status.Ok);
 }
 
 @(test)
 failed_initialization_does_not_poison_world :: proc(t: ^testing.T)
 {
-	world: entasis.World;
-	uninitialized_pool: util.Buffer_Pool;
+	world: physics.World;
+	uninitialized_pool: memory.Buffer_Pool;
 	description := small_world_description();
 	testing.expect_value(
 		t,
-		entasis.world_init_with_pool(&world, description, &uninitialized_pool),
-		entasis.Status.Invalid_Argument,
+		physics.world_init_with_pool(&world, description, &uninitialized_pool),
+		physics.Status.Invalid_Argument,
 	);
 	description.damping.linear = 2;
 	testing.expect_value(
-		t, entasis.world_init(&world, description), entasis.Status.Invalid_Description,
+		t, physics.world_init(&world, description), physics.Status.Invalid_Description,
 	);
 	description = small_world_description();
-	testing.expect_value(t, entasis.world_init(&world, description), entasis.Status.Ok);
-	testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Ok);
+	testing.expect_value(t, physics.world_init(&world, description), physics.Status.Ok);
+	testing.expect_value(t, physics.world_destroy(&world), physics.Status.Ok);
 }
 
 @(test)
 owned_dispatcher_is_used_by_default_step :: proc(t: ^testing.T)
 {
-	world: entasis.World;
+	world: physics.World;
 	description := small_world_description();
 	description.threading.worker_count = 2;
 	description.threading.worker_pool_block_size = 4096;
-	if !testing.expect_value(t, entasis.world_init(&world, description), entasis.Status.Ok)
+	if !testing.expect_value(t, physics.world_init(&world, description), physics.Status.Ok)
 	{
 		return;
 	}
-	testing.expect_value(t, entasis.world_step(&world, 1.0 / 60.0), entasis.Status.Ok);
-	testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Ok);
+	testing.expect_value(t, physics.world_step(&world, 1.0 / 60.0), physics.Status.Ok);
+	testing.expect_value(t, physics.world_destroy(&world), physics.Status.Ok);
 }
 
 // regression: moving the grown maintenance workspace used to leave its task
@@ -178,53 +184,53 @@ owned_dispatcher_is_used_by_default_step :: proc(t: ^testing.T)
 @(test)
 world_grown_threaded_maintenance_rebinds_its_task_table :: proc(t: ^testing.T)
 {
-	for scope in ([2]entasis.Allocation_Scope{.Legacy, .All_Owned})
+	for scope in ([2]physics.Allocation_Scope{.Legacy, .All_Owned})
 	{
 		for workers in ([2]i32{2, 4})
 		{
-			world: entasis.World;
-			description := entasis.world_description_default();
+			world: physics.World;
+			description := physics.world_description_default();
 			description.threading.worker_count = workers;
 			description.capacity.bodies = 128;
 			description.capacity.constraints = 128;
 			description.capacity.initial_constraints_per_type_batch = 128;
-			if !testing.expect_value(t, entasis.world_init_with_allocation_scope(&world, description, scope), entasis.Status.Ok)
+			if !testing.expect_value(t, physics.world_init_with_allocation_scope(&world, description, scope), physics.Status.Ok)
 			{
 				return;
 			}
-			defer testing.expect_value(t, entasis.world_destroy(&world), entasis.Status.Ok);
-			value := entasis.box(1, 1, 1);
-			shape, shape_status := entasis.shape_add(&world, value);
-			inertia, inertia_status := entasis.shape_inertia(value, 1);
-			testing.expect_value(t, shape_status, entasis.Status.Ok);
-			testing.expect_value(t, inertia_status, entasis.Status.Ok);
-			motor := entasis.One_Body_Linear_Motor{target_velocity={1, 0, 0}, settings={maximum_force=10, damping=1}};
+			defer testing.expect_value(t, physics.world_destroy(&world), physics.Status.Ok);
+			value := physics.box(1, 1, 1);
+			shape, shape_status := physics.shape_add(&world, value);
+			inertia, inertia_status := physics.shape_inertia(value, 1);
+			testing.expect_value(t, shape_status, physics.Status.Ok);
+			testing.expect_value(t, inertia_status, physics.Status.Ok);
+			motor := physics.One_Body_Linear_Motor{target_velocity={1, 0, 0}, settings={maximum_force=10, damping=1}};
 			for i in 0..<2048
 			{
-				body, status := entasis.body_add(&world, entasis.body_dynamic(shape, inertia,
-						entasis.pose({f32(i%32)*2, 2, f32(i/32)*2}), {}, entasis.body_activity(-1, 255)));
-				if !testing.expect_value(t, status, entasis.Status.Ok)
+				body, status := physics.body_add(&world, physics.body_dynamic(shape, inertia,
+						physics.pose({f32(i%32)*2, 2, f32(i/32)*2}), {}, physics.body_activity(-1, 255)));
+				if !testing.expect_value(t, status, physics.Status.Ok)
 				{
 					return;
 				}
-				_, status = entasis.constraint_add(&world, []entasis.Body_Handle{body}, motor);
-				if !testing.expect_value(t, status, entasis.Status.Ok)
+				_, status = physics.constraint_add(&world, []physics.Body_Handle{body}, motor);
+				if !testing.expect_value(t, status, physics.Status.Ok)
 				{
 					return;
 				}
 			}
-			if !testing.expect_value(t, entasis.world_step(&world, 1.0/60.0), entasis.Status.Ok)
+			if !testing.expect_value(t, physics.world_step(&world, 1.0/60.0), physics.Status.Ok)
 			{
 				return;
 			}
-			simulation, status := entasis.world_borrow_simulation(&world);
-			testing.expect_value(t, status, entasis.Status.Ok);
-			workspace := &simulation.broad_phase.maintenance_workspace;
+			simulation_value, status := physics.world_borrow_simulation(&world);
+			testing.expect_value(t, status, physics.Status.Ok);
+			workspace := &simulation_value.broad_phase.maintenance_workspace;
 			testing.expect(t, workspace.task_stack.procedures.memory == &workspace.task_procedures[0]);
-			testing.expect_value(t, physics.broad_phase_resize(&simulation.broad_phase, 2048,
-					int(description.capacity.statics), int(description.capacity.broad_phase_candidates)), physics.Physics_Status.Ok);
+			testing.expect_value(t, simulation.broad_phase_resize(&simulation_value.broad_phase, 2048,
+					int(description.capacity.statics), int(description.capacity.broad_phase_candidates)), simulation.Physics_Status.Ok);
 			testing.expect(t, workspace.task_stack.procedures.memory == &workspace.task_procedures[0]);
-			testing.expect_value(t, entasis.world_step(&world, 1.0/60.0), entasis.Status.Ok);
+			testing.expect_value(t, physics.world_step(&world, 1.0/60.0), physics.Status.Ok);
 		}
 	}
 }

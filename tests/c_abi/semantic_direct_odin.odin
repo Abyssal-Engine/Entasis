@@ -1,25 +1,25 @@
 package main
 
 import "core:fmt"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 emit_world :: proc(worker_count: i32)
 {
-	world: entasis.World;
-	description := entasis.world_description_default();
+	world: physics.World;
+	description := physics.world_description_default();
 	description.threading.worker_count = worker_count;
-	if entasis.world_init(&world, description) != .Ok
+	if physics.world_init(&world, description) != .Ok
 	{
 		panic("world_init");
 	}
 	for _ in 0 ..< 8
 	{
-		if entasis.world_step(&world, 1.0 / 120.0) != .Ok
+		if physics.world_step(&world, 1.0 / 120.0) != .Ok
 		{
 			panic("world_step");
 		}
 	}
-	stats, status := entasis.world_stats(&world);
+	stats, status := physics.world_stats(&world);
 	if status != .Ok
 	{
 		panic("world_stats");
@@ -39,11 +39,11 @@ emit_world :: proc(worker_count: i32)
 		stats.registered_shapes,
 		stats.registered_shape_types,
 	);
-	if entasis.world_clear(&world) != .Ok
+	if physics.world_clear(&world) != .Ok
 	{
 		panic("world_clear");
 	}
-	cleared, clear_status := entasis.world_stats(&world);
+	cleared, clear_status := physics.world_stats(&world);
 	if clear_status != .Ok
 	{
 		panic("world_stats clear");
@@ -58,7 +58,7 @@ emit_world :: proc(worker_count: i32)
 		cleared.registered_shapes,
 		cleared.registered_shape_types,
 	);
-	if entasis.world_destroy(&world) != .Ok
+	if physics.world_destroy(&world) != .Ok
 	{
 		panic("world_destroy");
 	}

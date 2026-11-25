@@ -19,7 +19,7 @@ Find declarations by domain below. Each symbol links to its usage guide, and eac
 
 Reference: [WORLD.md](WORLD.md)
 
-### [world.odin](../../../src/entasis/world.odin)
+### [world.odin](../../../src/physics/world.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Reference: [WORLD.md](WORLD.md)
 | [`world_resize`](WORLD.md) | procedure | Grows or shrinks retained world storage toward the supplied capacity hints |
 | [`world_destroy`](WORLD.md) | procedure | Releases the simulation and every facade-owned resource |
 
-### [world_description.odin](../../../src/entasis/world_description.odin)
+### [world_description.odin](../../../src/physics/world_description.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Reference: [WORLD.md](WORLD.md)
 | [`threading_description_default`](WORLD.md) | procedure | Selects a caller-thread-only world and creates no background worker |
 | [`world_description_default`](WORLD.md) | procedure | Returns a complete ordinary world description |
 
-### [timestep.odin](../../../src/entasis/timestep.odin)
+### [timestep.odin](../../../src/physics/timestep.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Reference: [WORLD.md](WORLD.md)
 | [`solve_description_substeps`](WORLD.md) | procedure | Constructs a fixed-iteration substep policy |
 | [`solve_description_substep_scheduler`](WORLD.md) | procedure | Constructs a substep policy whose iteration count is selected by a caller-owned allocation-free callback |
 
-### [dispatcher.odin](../../../src/entasis/dispatcher.odin)
+### [dispatcher.odin](../../../src/physics/dispatcher.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Reference: [WORLD.md](WORLD.md)
 | [`dispatcher_from_thread_pool`](WORLD.md) | procedure | Exposes an included caller-owned Thread_Pool through the stable external interface |
 | [`world_step_external`](WORLD.md) | procedure | Advances one timestep through a caller-owned blocking dispatcher interface |
 
-### [world_precision.odin](../../../src/entasis/world_precision.odin)
+### [world_precision.odin](../../../src/physics/world_precision.odin)
 
 Available in both precision profiles
 
@@ -97,7 +97,7 @@ Available in both precision profiles
 
 Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 
-### [bodies.odin](../../../src/entasis/bodies.odin)
+### [bodies.odin](../../../src/physics/bodies.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 | [`body_set_collidable`](BODIES-STATICS.md) | procedure | Updates shape, continuity, and speculative margins |
 | [`body_set_shape`](BODIES-STATICS.md) | procedure | Updates only the shape while retaining the other collidable settings |
 
-### [body_interaction.odin](../../../src/entasis/body_interaction.odin)
+### [body_interaction.odin](../../../src/physics/body_interaction.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 | [`static_bounds`](BODIES-STATICS.md) | procedure | Returns one static's current broad-phase bounds |
 | [`static_update_bounds`](BODIES-STATICS.md) | procedure | Recomputes one static's broad-phase bounds after an advanced direct pose write |
 
-### [statics.odin](../../../src/entasis/statics.odin)
+### [statics.odin](../../../src/physics/statics.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 | [`static_remove_filtered`](BODIES-STATICS.md) | procedure | Removes a static and applies a caller-owned awakening filter to sleeping bodies overlapping the removed bounds |
 | [`static_apply_filtered`](BODIES-STATICS.md) | procedure | Replaces a static and filters awakening against the union of its old and new bounds |
 
-### [sleeping.odin](../../../src/entasis/sleeping.odin)
+### [sleeping.odin](../../../src/physics/sleeping.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 | [`body_awaken`](BODIES-STATICS.md) | procedure | Awakens the complete constraint-connected island containing the body |
 | [`bodies_sleep_group`](BODIES-STATICS.md) | procedure | Moves one caller-selected group of active, constraint-disconnected bodies into a sleeping island |
 
-### [ccd.odin](../../../src/entasis/ccd.odin)
+### [ccd.odin](../../../src/physics/ccd.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md)
 
 ### Body controls
 
-Reference: [BODIES-STATICS.md](BODIES-STATICS.md#optional-body-controls). Source: [`body_control.odin`](../../../src/entasis/body_control.odin). Types: `Body_Control_Configuration`, `Body_Control_Wake`, `Body_Input_Mode`, `Body_Damping_Mode`, `Body_Damping`
+Reference: [BODIES-STATICS.md](BODIES-STATICS.md#optional-body-controls). Source: [`body_control.odin`](../../../src/physics/body_control.odin). Types: `Body_Control_Configuration`, `Body_Control_Wake`, `Body_Input_Mode`, `Body_Damping_Mode`, `Body_Damping`
 
 | Operations                                                                                                              | Purpose                                                        |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -183,7 +183,7 @@ Reference: [BODIES-STATICS.md](BODIES-STATICS.md#optional-body-controls). Source
 
 `Body_Lock_Axis`, `Body_Lock_Axes`, `Body_Axis_Lock` and `body_axis_lock_default(reference)` describe selected physical rows. `body_set_axis_lock`, `body_get_axis_lock` and `body_clear_axis_lock` configure, inspect and remove the owned joint. See [physical axis locks](BODIES-STATICS.md#physical-axis-locks)
 
-### [global_body_mutations.odin](../../../src/entasis/global_body_mutations.odin)
+### [global_body_mutations.odin](../../../src/physics/global_body_mutations.odin)
 
 Available in mixed64
 
@@ -193,7 +193,7 @@ Available in mixed64
 | [`body_apply_global`](BODIES-STATICS.md#high-positional-authoring) | procedure | Replace a complete body description and f64 position |
 | [`body_set_global_pose`](BODIES-STATICS.md#high-positional-authoring) | procedure | Replace body position and orientation |
 
-### [global_static_mutations.odin](../../../src/entasis/global_static_mutations.odin)
+### [global_static_mutations.odin](../../../src/physics/global_static_mutations.odin)
 
 Available in mixed64
 
@@ -205,7 +205,7 @@ Available in mixed64
 | [`static_add_global_filtered`](BODIES-STATICS.md#high-positional-authoring) | procedure | Add a static with caller-filtered awakening |
 | [`static_apply_global_filtered`](BODIES-STATICS.md#high-positional-authoring) | procedure | Replace a static with caller-filtered awakening |
 
-### [global_poses.odin](../../../src/entasis/global_poses.odin)
+### [global_poses.odin](../../../src/physics/global_poses.odin)
 
 Available in mixed64
 
@@ -216,7 +216,7 @@ Available in mixed64
 | [`static_get_global_pose`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Copy an authoritative static pose |
 | [`world_export_global_poses`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Export poses in reference order with an optional application origin |
 
-### [global_body_control.odin](../../../src/entasis/global_body_control.odin)
+### [global_body_control.odin](../../../src/physics/global_body_control.odin)
 
 Available in mixed64
 
@@ -230,7 +230,7 @@ Available in mixed64
 
 Reference: [STRUCTURAL-OPERATIONS.md](STRUCTURAL-OPERATIONS.md)
 
-### [batch.odin](../../../src/entasis/batch.odin)
+### [batch.odin](../../../src/physics/batch.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ Reference: [STRUCTURAL-OPERATIONS.md](STRUCTURAL-OPERATIONS.md)
 | [`shape_add_batch_typed`](STRUCTURAL-OPERATIONS.md) | procedure | Advanced homogeneous batch path for cooked or custom registered shape types |
 | [`shape_remove_batch`](STRUCTURAL-OPERATIONS.md) | procedure | Removes unreferenced shapes in input order |
 
-### [commands.odin](../../../src/entasis/commands.odin)
+### [commands.odin](../../../src/physics/commands.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -261,7 +261,7 @@ Reference: [STRUCTURAL-OPERATIONS.md](STRUCTURAL-OPERATIONS.md)
 | [`world_apply_commands`](STRUCTURAL-OPERATIONS.md) | procedure | Applies caller-owned structural commands in exact input order |
 | [`world_apply_commands_global`](STRUCTURAL-OPERATIONS.md#global-position-streams) | procedure | Mixed64 command execution with one f64 position per command ordinal |
 
-### [global_batch.odin](../../../src/entasis/global_batch.odin)
+### [global_batch.odin](../../../src/physics/global_batch.odin)
 
 Available in mixed64
 
@@ -276,7 +276,7 @@ Available in mixed64
 
 Reference: [SHAPES.md](SHAPES.md)
 
-### [shapes.odin](../../../src/entasis/shapes.odin)
+### [shapes.odin](../../../src/physics/shapes.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -310,14 +310,14 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`shape_add_typed`](SHAPES.md) | procedure | Explicit-ID path for cooked container shapes and registered custom shapes |
 | [`shape_remove`](SHAPES.md) | procedure | Removes an unreferenced shape |
 
-### [shape_inertia.odin](../../../src/entasis/shape_inertia.odin)
+### [shape_inertia.odin](../../../src/physics/shape_inertia.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
 | [`shape_inertia`](SHAPES.md) | procedure | Computes inertia directly from a built-in primitive value |
 | [`shape_registered_inertia`](SHAPES.md) | procedure | Computes inertia through the world's shape registry |
 
-### [shape_tools.odin](../../../src/entasis/shape_tools.odin)
+### [shape_tools.odin](../../../src/physics/shape_tools.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -333,7 +333,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`shape_ray`](SHAPES.md) | procedure | Tests one registered shape directly, without inserting it into a world or traversing the broad phase |
 | [`shape_remove_recursive`](SHAPES.md) | procedure | Removes an unreferenced root and then removes every now-unreferenced reachable child shape |
 
-### [compound_mass.odin](../../../src/entasis/compound_mass.odin)
+### [compound_mass.odin](../../../src/physics/compound_mass.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`compound_build_dynamic`](SHAPES.md) | procedure | Optionally recenters caller-owned children, computes weighted inertia, and registers a standard Compound in one owner-thread call |
 | [`big_compound_build_dynamic`](SHAPES.md) | procedure | Performs the same weighted mass calculation and registers a tree-accelerated Big_Compound |
 
-### [mesh_mass.odin](../../../src/entasis/mesh_mass.odin)
+### [mesh_mass.odin](../../../src/physics/mesh_mass.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -356,7 +356,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`mesh_closed_center_of_mass`](SHAPES.md) | procedure | Returns signed closed volume and center of mass |
 | [`mesh_open_center_of_mass`](SHAPES.md) | procedure | Returns the area-weighted center of an open triangle soup |
 
-### [cooked_import.odin](../../../src/entasis/cooked_import.odin)
+### [cooked_import.odin](../../../src/physics/cooked_import.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -368,7 +368,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`shape_import_big_compound`](SHAPES.md) | procedure | Copies caller-owned child descriptors, builds the internal child tree in the world's pool, and registers one Big_Compound |
 | [`shape_import_big_compound_cooked`](SHAPES.md) | procedure | Imports a prebuilt Big_Compound tree |
 
-### [custom_shapes.odin](../../../src/entasis/custom_shapes.odin)
+### [custom_shapes.odin](../../../src/physics/custom_shapes.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -408,7 +408,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`sweep_task_registration`](SHAPES.md) | procedure | Builds a custom sweep task registration |
 | [`sweep_task_register`](SHAPES.md) | procedure | Installs one custom sweep route |
 
-### [contextual_shapes.odin](../../../src/entasis/contextual_shapes.odin)
+### [contextual_shapes.odin](../../../src/physics/contextual_shapes.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -429,7 +429,7 @@ Reference: [SHAPES.md](SHAPES.md)
 | [`shape_access_support`](SHAPES.md#contextual-shape-callbacks) | procedure alias | Obtain the registered child support point |
 | [`shape_access_sweep_support`](SHAPES.md#contextual-shape-callbacks) | procedure alias | Obtain the registered child sweep-support point |
 
-### [contextual_tasks.odin](../../../src/entasis/contextual_tasks.odin)
+### [contextual_tasks.odin](../../../src/physics/contextual_tasks.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -446,7 +446,7 @@ Reference: [SHAPES.md](SHAPES.md)
 
 Reference: [CONSTRAINTS.md](CONSTRAINTS.md)
 
-### [constraints.odin](../../../src/entasis/constraints.odin)
+### [constraints.odin](../../../src/physics/constraints.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -509,7 +509,7 @@ Reference: [CONSTRAINTS.md](CONSTRAINTS.md)
 | [`constraint_apply_batch`](CONSTRAINTS.md) | procedure | Applies matching homogeneous descriptions in input order and returns the committed prefix |
 | [`constraint_remove_batch`](CONSTRAINTS.md) | procedure | Removes constraints in input order and returns the committed prefix |
 
-### [custom_constraints.odin](../../../src/entasis/custom_constraints.odin)
+### [custom_constraints.odin](../../../src/physics/custom_constraints.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -549,7 +549,7 @@ Reference: [CONSTRAINTS.md](CONSTRAINTS.md)
 | [`custom_constraint_apply`](CONSTRAINTS.md) | procedure | Replaces one custom constraint description from raw bytes |
 | [`custom_constraint_apply_typed`](CONSTRAINTS.md) | procedure | Replaces one custom constraint with a typed description |
 
-### [contextual_constraints.odin](../../../src/entasis/contextual_constraints.odin)
+### [contextual_constraints.odin](../../../src/physics/contextual_constraints.odin)
 
 Available in both profiles, with position-space selection in mixed64
 
@@ -563,7 +563,7 @@ Available in both profiles, with position-space selection in mixed64
 
 ### Joint reactions and breaking
 
-Reference: [breakable joints](CONSTRAINTS.md#breakable-joints). Source: [`breakable_joints.odin`](../../../src/entasis/breakable_joints.odin)
+Reference: [breakable joints](CONSTRAINTS.md#breakable-joints). Source: [`breakable_joints.odin`](../../../src/physics/breakable_joints.odin)
 
 `Joint_Break_Metric`, `Joint_Break_Metrics`, `Joint_Break_Limits`, `Joint_Reaction`, `Joint_Reaction_State` and `Joint_Break_Event` describe watch settings and copied results. `Joint_Reaction_Provider`, `Joint_Reaction_Provider_Input` and `Joint_Impulse_Wrench` define custom reaction conversion
 
@@ -571,7 +571,7 @@ Reference: [breakable joints](CONSTRAINTS.md#breakable-joints). Source: [`breaka
 
 `joint_break_stepper_update` returns `Joint_Break_Update_Result`, with `Joint_Break_Pending_Streams` and `Joint_Break_Pending_Stream` describing pending parent, part, contact and break batches
 
-### [connectivity.odin](../../../src/entasis/connectivity.odin)
+### [connectivity.odin](../../../src/physics/connectivity.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -584,7 +584,7 @@ Reference: [breakable joints](CONSTRAINTS.md#breakable-joints). Source: [`breaka
 
 Reference: [COLLISION.md](COLLISION.md)
 
-### [filtering.odin](../../../src/entasis/filtering.odin)
+### [filtering.odin](../../../src/physics/filtering.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -640,7 +640,7 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`layer_material_policy`](COLLISION.md) | procedure | Constructs a complete allocation-free narrow-phase policy |
 | [`narrow_policy_layers_materials`](COLLISION.md) | procedure | Builds the stable layer, mask, pair-filter, child-filter, and material-table adapter around caller-owned context |
 
-### [materials.odin](../../../src/entasis/materials.odin)
+### [materials.odin](../../../src/physics/materials.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -660,7 +660,7 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`material_table_get`](COLLISION.md) | procedure | Performs one bounds check and returns a pointer into the caller-owned table |
 | [`material_combine_default`](COLLISION.md) | procedure | Combine friction, recovery speed and spring settings without depending on pair order |
 
-### [collision_queries.odin](../../../src/entasis/collision_queries.odin)
+### [collision_queries.odin](../../../src/physics/collision_queries.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -669,7 +669,7 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`collision_query`](COLLISION.md) | procedure | Tests two registered shapes directly without inserting them into the world |
 | [`collision_query_batch`](COLLISION.md) | procedure | Executes direct shape-pair tests in input order |
 
-### [contact_events.odin](../../../src/entasis/contact_events.odin)
+### [contact_events.odin](../../../src/physics/contact_events.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -678,7 +678,6 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`Contact_Event_Flags`](COLLISION.md) | bit set | Compact availability bitset for optional event fields |
 | [`Contact_User_Table`](COLLISION.md) | type alias | Generation-aware property table used to translate collidable references into caller-selected stable IDs |
 | [`Contact_Event`](COLLISION.md) | struct | One owner-thread pair transition |
-| [`Contact_Tracker`](COLLISION.md) | struct | Caller-owned event state |
 | [`contact_user_table_init`](COLLISION.md) | procedure | Initializes caller-owned body and static ID spaces |
 | [`contact_user_table_ensure_capacity`](COLLISION.md) | procedure | Grows body and static user-ID capacities |
 | [`contact_user_set_body`](COLLISION.md) | procedure | Sets one generation-aware body user ID |
@@ -687,6 +686,14 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`contact_user_remove_static`](COLLISION.md) | procedure | Ends one static user-ID property lifetime |
 | [`contact_user_table_clear`](COLLISION.md) | procedure | Clears user-ID properties while retaining capacity |
 | [`contact_user_table_destroy`](COLLISION.md) | procedure | Releases user-ID property storage |
+| [`contact_events_drain`](COLLISION.md) | procedure | Snapshots the pair cache after exactly one successful world_step and writes Begin, Persist, and End events into caller-owned storage |
+| [`contact_events_discard`](COLLISION.md) | procedure | Advances pair history after exactly one completed step without producing events |
+
+### [contact_tracker.odin](../../../src/physics/contact_tracker.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`Contact_Tracker`](COLLISION.md) | struct | Caller-owned event state |
 | [`contact_tracker_init`](COLLISION.md) | procedure | Initializes caller-owned pair history. initial_capacity is the maximum simultaneously retained pair count before explicit growth |
 | [`contact_tracker_capacity`](COLLISION.md) | procedure | Returns the current pair-history capacity |
 | [`contact_tracker_ensure_capacity`](COLLISION.md) | procedure | Grows both pair-history buffers geometrically |
@@ -694,20 +701,18 @@ Reference: [COLLISION.md](COLLISION.md)
 | [`contact_tracker_clear`](COLLISION.md) | procedure | Discards all pair history while retaining allocation and binding |
 | [`contact_tracker_unbind`](COLLISION.md) | procedure | Discards history and detaches the tracker from its world |
 | [`contact_tracker_destroy`](COLLISION.md) | procedure | Releases pair-history storage |
-| [`contact_events_drain`](COLLISION.md) | procedure | Snapshots the pair cache after exactly one successful world_step and writes Begin, Persist, and End events into caller-owned storage |
-| [`contact_events_discard`](COLLISION.md) | procedure | Advances pair history after exactly one completed step without producing events |
 
 ### Trigger colliders
 
 `Trigger_Selection` uses `.Disabled` / `.Enabled` for Stay and static/static sampling. `Trigger_Notification_State` uses `.Ready` / `.Pending` for stepper delivery
 
-See [trigger behavior](COLLISION.md#trigger-colliders) and the [trigger facade source](../../../src/entasis/triggers.odin)
+See [trigger behavior](COLLISION.md#trigger-colliders) and the [trigger facade source](../../../src/physics/triggers.odin)
 
 `world_enable_triggers`, `world_disable_triggers`, `trigger_configuration_default`, `trigger_reserve`, `trigger_set`, `trigger_get`, `trigger_remove`, `trigger_set_user_id`, `trigger_mark_geometry_dirty`, `trigger_mark_filters_dirty`, `trigger_reset_history`, `trigger_events_drain`, `trigger_events_discard`, `trigger_overlaps` and `trigger_stepper_update` configure triggers and deliver their events. `body_collidable_reference` and `static_collidable_reference` resolve ordinary instance handles into query/trigger references. Public value types are `Trigger_Configuration`, `Trigger_Settings`, `Trigger_Pair`, `Trigger_Event`, `Trigger_Event_Kind`, `Trigger_Exit_Reason` and `Trigger_Update_Result`
 
 ### Restitution
 
-Source: [`restitution.odin`](../../../src/entasis/restitution.odin)
+Source: [`restitution.odin`](../../../src/physics/restitution.odin)
 
 Usage: [restitution](COLLISION.md#restitution)
 
@@ -719,7 +724,7 @@ without changing existing materials or contact type IDs
 
 ### Mixed collider parts
 
-Reference: [mixed solid and trigger parts](COLLISION.md#mixed-solid-and-trigger-parts). Source: [`mixed_colliders.odin`](../../../src/entasis/mixed_colliders.odin)
+Reference: [mixed solid and trigger parts](COLLISION.md#mixed-solid-and-trigger-parts). Source: [`mixed_colliders.odin`](../../../src/physics/mixed_colliders.odin)
 
 `Collider_Part_Role`, `Collider_Part_Option`, `Collider_Part_Options`, `Collider_Part_Settings`, `Collider_Part_Configuration`, `Collider_Part_Event_Subscription`, `Collider_Part_Identity` and `Collider_Part_Info` describe per-instance top-level parts. `Collider_Part_Endpoint`, `Collider_Part_Pair` and `Collider_Part_Event` carry copied event values
 
@@ -731,7 +736,7 @@ Reference: [mixed solid and trigger parts](COLLISION.md#mixed-solid-and-trigger-
 
 Reference: [QUERIES.md](QUERIES.md)
 
-### [queries.odin](../../../src/entasis/queries.odin)
+### [queries.odin](../../../src/physics/queries.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -766,12 +771,6 @@ Reference: [QUERIES.md](QUERIES.md)
 | [`collidable_mobility`](QUERIES.md) | procedure | Returns the packed reference mobility class |
 | [`collidable_body_handle`](QUERIES.md) | procedure | Extracts a dynamic or kinematic body handle |
 | [`collidable_static_handle`](QUERIES.md) | procedure | Extracts a static handle |
-| [`ray_cast_any`](QUERIES.md) | procedure | Reports whether the ray intersects any permitted collidable |
-| [`ray_cast_closest`](QUERIES.md) | procedure | Returns Not_Found when no permitted collidable is hit |
-| [`ray_cast_all`](QUERIES.md) | procedure | Writes a successful traversal prefix into caller-owned storage |
-| [`sweep_closest`](QUERIES.md) | procedure | Sweeps one registered shape through the world while treating world targets as stationary, matching Entasis sweep semantics |
-| [`overlap_all`](QUERIES.md) | procedure | Performs exact shape overlap tests and writes contact manifolds to caller-owned storage in low-level traversal order |
-| [`volume_all`](QUERIES.md) | procedure | Returns broad-phase collidables whose bounds overlap the volume in low-level traversal order |
 | [`query_output`](QUERIES.md) | procedure | Selects a subrange in one Query_Scratch output array |
 | [`query_ray_any`](QUERIES.md) | procedure | Constructs one batched any-ray-hit query |
 | [`query_ray_closest`](QUERIES.md) | procedure | Constructs one batched closest-ray-hit query |
@@ -780,12 +779,38 @@ Reference: [QUERIES.md](QUERIES.md)
 | [`query_overlap_all`](QUERIES.md) | procedure | Constructs one batched overlap-all query |
 | [`query_volume_all`](QUERIES.md) | procedure | Constructs one batched broad-phase volume query |
 | [`query_scratch`](QUERIES.md) | procedure | Binds caller-owned ray, overlap, and volume hit arrays for query_batch |
-| [`query_batch`](QUERIES.md) | procedure | Combines compatible pure ray work and writes one result per input in input order |
+
+### [ray_queries.odin](../../../src/physics/ray_queries.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`ray_cast_any`](QUERIES.md) | procedure | Reports whether the ray intersects any permitted collidable |
+| [`ray_cast_closest`](QUERIES.md) | procedure | Returns Not_Found when no permitted collidable is hit |
+| [`ray_cast_all`](QUERIES.md) | procedure | Writes a successful traversal prefix into caller-owned storage |
+
+### [sweep_queries.odin](../../../src/physics/sweep_queries.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`sweep_closest`](QUERIES.md) | procedure | Sweeps one registered shape through the world while treating world targets as stationary, matching Entasis sweep semantics |
 | [`sweep_query_advanced`](QUERIES.md) | procedure | Executes a sweep using a caller-owned low-level collector |
 | [`sweep_any`](QUERIES.md) | procedure | Returns true on the first permitted impact and stops traversal |
 | [`sweep_all`](QUERIES.md) | procedure | Writes every permitted impact into caller-owned storage in low-level traversal order |
 
-### [query_context.odin](../../../src/entasis/query_context.odin)
+### [spatial_queries.odin](../../../src/physics/spatial_queries.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`overlap_all`](QUERIES.md) | procedure | Performs exact shape overlap tests and writes contact manifolds to caller-owned storage in low-level traversal order |
+| [`volume_all`](QUERIES.md) | procedure | Returns broad-phase collidables whose bounds overlap the volume in low-level traversal order |
+
+### [query_batch.odin](../../../src/physics/query_batch.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`query_batch`](QUERIES.md) | procedure | Combines compatible pure ray work and writes one result per input in input order |
+
+### [query_context.odin](../../../src/physics/query_context.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -796,6 +821,11 @@ Reference: [QUERIES.md](QUERIES.md)
 | [`query_context_init`](QUERIES.md#independently-owned-query-contexts) | procedure | Attaches a context to a live world and creates private scratch or exclusively borrows its pool |
 | [`query_context_reserve`](QUERIES.md#independently-owned-query-contexts) | procedure | Reserves context-local scratch while the attached world is idle |
 | [`query_context_destroy`](QUERIES.md#independently-owned-query-contexts) | procedure | Returns scratch to its owner, detaches the world and preserves a borrowed pool |
+
+### [query_context_queries.odin](../../../src/physics/query_context_queries.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
 | [`ray_cast_any_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes ray cast any using caller-exclusive context scratch |
 | [`ray_cast_closest_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes ray cast closest using caller-exclusive context scratch |
 | [`ray_cast_all_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes ray cast all using caller-exclusive context scratch |
@@ -806,12 +836,17 @@ Reference: [QUERIES.md](QUERIES.md)
 | [`volume_all_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes volume all using caller-exclusive context scratch |
 | [`collision_query_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes collision query using caller-exclusive context scratch |
 | [`collision_query_batch_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes collision query batch using caller-exclusive context scratch |
+
+### [query_context_batch.odin](../../../src/physics/query_context_batch.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
 | [`query_batch_with_context`](QUERIES.md#independently-owned-query-contexts) | procedure | Executes query batch using caller-exclusive context scratch |
 | [`query_batch_read_only_status`](QUERIES.md#independently-owned-query-contexts) | procedure | Check whether a closest-ray batch can run without shared scratch or callbacks |
 
 ### Distance and separation
 
-Source: [`distance_queries.odin`](../../../src/entasis/distance_queries.odin)
+Source: [`distance_queries.odin`](../../../src/physics/distance_queries.odin)
 
 Usage: [distance queries](QUERIES.md#closest-point-distance-and-separation)
 
@@ -830,13 +865,13 @@ Reservation and query procedures have matching `_with_context` variants
 geometric overlap](QUERIES.md#early-out-geometric-overlap). A successful miss is
 `Separated, Ok`. Negative contact depths and task failures are not hits. `Distance_Query_Geometry` names the geometric result inside `Shape_Distance_Result`
 
-### [forwarders.odin](../../../src/entasis/forwarders.odin)
+### [forwarders.odin](../../../src/physics/forwarders.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
 | [`ray_query`](QUERIES.md) | procedure | Traverse world geometry with an application ray collector |
 
-### [global_queries.odin](../../../src/entasis/global_queries.odin)
+### [global_queries.odin](../../../src/physics/global_queries.odin)
 
 Available in mixed64
 
@@ -849,7 +884,7 @@ Available in mixed64
 | [`ray_cast_global_closest_with_context`](QUERIES.md#high-query-coordinates) | procedure | Return the closest accepted hit or Not_Found |
 | [`ray_cast_global_all_with_context`](QUERIES.md#high-query-coordinates) | procedure | Write accepted hits and retain the valid prefix on failure |
 
-### [global_sweep_queries.odin](../../../src/entasis/global_sweep_queries.odin)
+### [global_sweep_queries.odin](../../../src/physics/global_sweep_queries.odin)
 
 Available in mixed64
 
@@ -861,7 +896,7 @@ Available in mixed64
 | [`sweep_global_closest_with_context`](QUERIES.md#high-query-coordinates) | procedure | Return the closest impact or Not_Found |
 | [`sweep_global_all_with_context`](QUERIES.md#high-query-coordinates) | procedure | Write the first impact per accepted collidable |
 
-### [global_overlap_queries.odin](../../../src/entasis/global_overlap_queries.odin)
+### [global_overlap_queries.odin](../../../src/physics/global_overlap_queries.odin)
 
 Available in mixed64
 
@@ -870,7 +905,7 @@ Available in mixed64
 | [`overlap_global_any_with_context`](QUERIES.md#high-query-coordinates) | procedure | Stop after an accepted nonnegative-depth contact |
 | [`overlap_global_all_with_context`](QUERIES.md#high-query-coordinates) | procedure | Write overlap manifolds relative to the f64 query pose |
 
-### [global_volume_queries.odin](../../../src/entasis/global_volume_queries.odin)
+### [global_volume_queries.odin](../../../src/physics/global_volume_queries.odin)
 
 Available in mixed64
 
@@ -880,7 +915,7 @@ Available in mixed64
 | [`global_bounds_stack_requirement`](QUERIES.md#high-query-coordinates) | procedure | Get the required stack length for global scene queries |
 | [`volume_global_all_with_context`](QUERIES.md#high-query-coordinates) | procedure | Write conservative broad-phase candidates |
 
-### [global_distance_queries.odin](../../../src/entasis/global_distance_queries.odin)
+### [global_distance_queries.odin](../../../src/physics/global_distance_queries.odin)
 
 Available in mixed64
 
@@ -893,7 +928,7 @@ Available in mixed64
 | [`shape_penetration_global_with_context`](QUERIES.md#high-query-coordinates) | procedure | Resolve convex-pair separation with f64 witness locations |
 | [`shape_depenetrate_global_with_context`](QUERIES.md#high-query-coordinates) | procedure | Compute a local-float correction for an f64 input pose |
 
-### [global_distance_targets.odin](../../../src/entasis/global_distance_targets.odin)
+### [global_distance_targets.odin](../../../src/physics/global_distance_targets.odin)
 
 Available in mixed64
 
@@ -901,7 +936,7 @@ Available in mixed64
 | --- | --- | --- |
 | [`collidable_shape_global_pose_with_context`](QUERIES.md#high-query-coordinates) | procedure | Copy a collidable shape and authoritative pose without awakening |
 
-### [global_query_batch.odin](../../../src/entasis/global_query_batch.odin)
+### [global_query_batch.odin](../../../src/physics/global_query_batch.odin)
 
 Available in mixed64
 
@@ -917,7 +952,7 @@ Available in mixed64
 | [`Global_Query_Scratch`](QUERIES.md#global-batches) | struct | Caller-owned result spans and reused traversal stack |
 | [`query_batch_global_with_context`](QUERIES.md#global-batches) | procedure | Attempt every spatial query in order and return the first failure |
 
-### [global_distance_batch.odin](../../../src/entasis/global_distance_batch.odin)
+### [global_distance_batch.odin](../../../src/physics/global_distance_batch.odin)
 
 Available in mixed64
 
@@ -931,7 +966,7 @@ Available in mixed64
 
 Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 
-### [types.odin](../../../src/entasis/types.odin)
+### [types.odin](../../../src/physics/types.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -974,7 +1009,7 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`Ray_Query_Hit`](DATA-ACCESS.md) | type alias | Stores one low-level tree ray hit |
 | [`Ray_Query_Collector`](DATA-ACCESS.md) | type alias | Stores the ray-hit buffer, count, collection mode and callbacks |
 
-### [views.odin](../../../src/entasis/views.odin)
+### [views.odin](../../../src/physics/views.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -989,16 +1024,12 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`static_view_valid`](DATA-ACCESS.md) | procedure | Reports whether a previously acquired static view still names the current dense static storage |
 | [`static_view_row`](DATA-ACCESS.md) | procedure | Returns one zero-copy static row |
 
-### [properties.odin](../../../src/entasis/properties.odin)
+### [properties.odin](../../../src/physics/properties.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
 | [`Body_Property_Key`](DATA-ACCESS.md) | struct | Identifies one body-property lifetime |
-| [`Static_Property_Key`](DATA-ACCESS.md) | struct | Identifies one static-property lifetime and rejects stale references after numeric static-handle reuse |
-| [`Collidable_Property_Key`](DATA-ACCESS.md) | struct | Identifies one body or static property lifetime while preserving the separate body and static handle namespaces |
 | [`Body_Property_Table`](DATA-ACCESS.md) | struct | Stores caller-owned dense values indexed by Body_Handle |
-| [`Static_Property_Table`](DATA-ACCESS.md) | struct | Stores caller-owned dense values indexed by Static_Handle |
-| [`Collidable_Property_Table`](DATA-ACCESS.md) | struct | Combines independent body and static tables so equal numeric body and static handles never alias the same property slot |
 | [`body_property_init`](DATA-ACCESS.md) | procedure | Initializes a zero or previously destroyed table |
 | [`body_property_ensure_capacity`](DATA-ACCESS.md) | procedure | Grows storage geometrically when required |
 | [`body_property_capacity`](DATA-ACCESS.md) | procedure | Returns the current dense slot capacity, or zero when the table is not ready |
@@ -1011,6 +1042,13 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`body_property_remove_batch`](DATA-ACCESS.md) | procedure | Removes entries in input order and returns the removed prefix before the first missing or invalid handle |
 | [`body_property_clear`](DATA-ACCESS.md) | procedure | Removes all entries, retains capacity, and invalidates all previously issued keys |
 | [`body_property_destroy`](DATA-ACCESS.md) | procedure | Releases owned storage and invalidates all keys |
+
+### [static_properties.odin](../../../src/physics/static_properties.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`Static_Property_Key`](DATA-ACCESS.md) | struct | Identifies one static-property lifetime and rejects stale references after numeric static-handle reuse |
+| [`Static_Property_Table`](DATA-ACCESS.md) | struct | Stores caller-owned dense values indexed by Static_Handle |
 | [`static_property_init`](DATA-ACCESS.md) | procedure | Initializes a dense caller-owned static property table |
 | [`static_property_ensure_capacity`](DATA-ACCESS.md) | procedure | Grows static property storage geometrically |
 | [`static_property_capacity`](DATA-ACCESS.md) | procedure | Returns the current static slot capacity |
@@ -1023,6 +1061,13 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`static_property_remove_batch`](DATA-ACCESS.md) | procedure | Removes entries in input order and returns the successful prefix |
 | [`static_property_clear`](DATA-ACCESS.md) | procedure | Removes all entries while retaining capacity |
 | [`static_property_destroy`](DATA-ACCESS.md) | procedure | Releases storage and permits later reinitialization |
+
+### [collidable_properties.odin](../../../src/physics/collidable_properties.odin)
+
+| Declaration | Kind | Purpose |
+| --- | --- | --- |
+| [`Collidable_Property_Key`](DATA-ACCESS.md) | struct | Identifies one body or static property lifetime while preserving the separate body and static handle namespaces |
+| [`Collidable_Property_Table`](DATA-ACCESS.md) | struct | Combines independent body and static tables so equal numeric body and static handles never alias the same property slot |
 | [`collidable_property_init`](DATA-ACCESS.md) | procedure | Initializes independent body and static property spaces using one allocator policy |
 | [`collidable_property_ensure_capacity`](DATA-ACCESS.md) | procedure | Grows body and static spaces independently |
 | [`collidable_property_set`](DATA-ACCESS.md) | procedure | Dispatches to the body or static namespace encoded in the collidable reference |
@@ -1035,7 +1080,7 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`collidable_property_set_batch`](DATA-ACCESS.md) | procedure | Applies body and static values in exact input order |
 | [`collidable_property_remove_batch`](DATA-ACCESS.md) | procedure | Removes entries in exact input order and returns the successful prefix |
 
-### [interop.odin](../../../src/entasis/interop.odin)
+### [interop.odin](../../../src/physics/interop.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1044,7 +1089,7 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`world_borrow_pool`](DATA-ACCESS.md) | procedure | Returns the Buffer_Pool used by the world |
 | [`world_borrow_dispatcher`](DATA-ACCESS.md) | procedure | Returns the blocking low-level dispatcher currently owned or referenced by world |
 
-### [buffer_pool.odin](../../../src/entasis/buffer_pool.odin)
+### [buffer_pool.odin](../../../src/physics/buffer_pool.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1052,7 +1097,7 @@ Reference: [DATA-ACCESS.md](DATA-ACCESS.md)
 | [`buffer_pool_clear`](DATA-ACCESS.md) | procedure | Releases native blocks while retaining ready pool metadata |
 | [`buffer_pool_destroy`](DATA-ACCESS.md) | procedure | Releases a caller-owned pool after all attached worlds are destroyed |
 
-### [global_state_types.odin](../../../src/entasis/global_state_types.odin)
+### [global_state_types.odin](../../../src/physics/global_state_types.odin)
 
 Available in mixed64
 
@@ -1068,7 +1113,7 @@ Available in mixed64
 | [`Global_State_Snapshot`](DATA-ACCESS.md#global-authoring-snapshots) | struct | Caller-owned authoring-value spans |
 | [`Global_State_Counts`](DATA-ACCESS.md#global-authoring-snapshots) | struct | Successful prefix count for each snapshot stream |
 
-### [global_body_states.odin](../../../src/entasis/global_body_states.odin)
+### [global_body_states.odin](../../../src/physics/global_body_states.odin)
 
 Available in mixed64
 
@@ -1081,7 +1126,7 @@ Available in mixed64
 | [`static_add_global_state`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Add a static from a global authoring state |
 | [`static_apply_global_state`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Replace a complete static authoring state |
 
-### [global_target_states.odin](../../../src/entasis/global_target_states.odin)
+### [global_target_states.odin](../../../src/physics/global_target_states.odin)
 
 Available in mixed64
 
@@ -1092,7 +1137,7 @@ Available in mixed64
 | [`body_get_global_target_state`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Copy a kinematic target with explicit absent/present state |
 | [`body_apply_global_target_state`](DATA-ACCESS.md#global-authoring-snapshots) | procedure | Clear an absent target or queue a new present target |
 
-### [global_state_snapshots.odin](../../../src/entasis/global_state_snapshots.odin)
+### [global_state_snapshots.odin](../../../src/physics/global_state_snapshots.odin)
 
 Available in mixed64
 
@@ -1105,7 +1150,7 @@ Available in mixed64
 
 Reference: [CALLBACKS-STAGES.md](CALLBACKS-STAGES.md)
 
-### [callbacks.odin](../../../src/entasis/callbacks.odin)
+### [callbacks.odin](../../../src/physics/callbacks.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1138,7 +1183,7 @@ Reference: [CALLBACKS-STAGES.md](CALLBACKS-STAGES.md)
 | [`pose_policy_per_body`](CALLBACKS-STAGES.md) | procedure | Builds the wide per-body gravity callback table |
 | [`world_description_set_callbacks`](CALLBACKS-STAGES.md) | procedure | Install copied callback tables with borrowed application context |
 
-### [stages.odin](../../../src/entasis/stages.odin)
+### [stages.odin](../../../src/physics/stages.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1156,7 +1201,7 @@ Reference: [CALLBACKS-STAGES.md](CALLBACKS-STAGES.md)
 | [`world_stage_solve`](CALLBACKS-STAGES.md) | procedure | Solves constraints and integrates bodies |
 | [`world_stage_optimize`](CALLBACKS-STAGES.md) | procedure | Executes incremental solver/tree maintenance |
 
-### [global_gravity.odin](../../../src/entasis/global_gravity.odin)
+### [global_gravity.odin](../../../src/physics/global_gravity.odin)
 
 Available in mixed64
 
@@ -1172,7 +1217,7 @@ Available in mixed64
 
 Reference: [PROFILING-INSPECTION.md](PROFILING-INSPECTION.md)
 
-### [profiling.odin](../../../src/entasis/profiling.odin)
+### [profiling.odin](../../../src/physics/profiling.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1186,7 +1231,7 @@ Reference: [PROFILING-INSPECTION.md](PROFILING-INSPECTION.md)
 | [`world_stats`](PROFILING-INSPECTION.md) | procedure | Returns stable read-only counts while the world is idle |
 | [`world_solver_stats`](PROFILING-INSPECTION.md) | procedure | Returns read-only solver layout counts while the world is idle |
 
-### [solver_inspection.odin](../../../src/entasis/solver_inspection.odin)
+### [solver_inspection.odin](../../../src/physics/solver_inspection.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1196,7 +1241,7 @@ Reference: [PROFILING-INSPECTION.md](PROFILING-INSPECTION.md)
 | [`world_scale_active_accumulated_impulses`](PROFILING-INSPECTION.md) | procedure | Rescales active warmstart impulses |
 | [`world_scale_accumulated_impulses`](PROFILING-INSPECTION.md) | procedure | Rescales active and sleeping warmstart impulses |
 
-### [solver_contacts.odin](../../../src/entasis/solver_contacts.odin)
+### [solver_contacts.odin](../../../src/physics/solver_contacts.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1207,7 +1252,7 @@ Reference: [PROFILING-INSPECTION.md](PROFILING-INSPECTION.md)
 | [`Solver_Contact_Data`](PROFILING-INSPECTION.md) | struct | Pointer-free snapshot of one active or sleeping built-in contact constraint |
 | [`solver_contact_data`](PROFILING-INSPECTION.md) | procedure | Extracts one built-in contact constraint including contact offsets, depths, normals, feature IDs, material and accumulated impulses |
 
-### [status.odin](../../../src/entasis/status.odin)
+### [status.odin](../../../src/physics/status.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |
@@ -1227,7 +1272,7 @@ Reference: [PROFILING-INSPECTION.md](PROFILING-INSPECTION.md)
 | [`shape_handle_invalid`](PROFILING-INSPECTION.md) | procedure | Returns the public missing-shape sentinel |
 | [`shape_handle_is_valid`](PROFILING-INSPECTION.md) | procedure | Checks only the typed-index existence bit |
 
-### [version.odin](../../../src/entasis/version.odin)
+### [version.odin](../../../src/physics/version.odin)
 
 | Declaration | Kind | Purpose |
 | --- | --- | --- |

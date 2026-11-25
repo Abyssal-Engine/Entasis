@@ -1,27 +1,28 @@
 package world_lifecycle
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:os"
 import "core:time"
-import e "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 cycle :: proc(workers: int, geometry: ^Geometry) -> Result
 {
 	owner: Owner;
 	result: Result;
-	desc: e.World_Description = world_description(workers);
-	initialization_statuses: [2]e.Status;
-	population_statuses: [BODY_COUNT*2+2]e.Status;
-	cooking_statuses: [6]e.Status;
-	destruction_statuses: [5]e.Status;
-	clear_status: e.Status;
+	desc: physics.World_Description = world_description(workers);
+	initialization_statuses: [2]physics.Status;
+	population_statuses: [BODY_COUNT*2+2]physics.Status;
+	cooking_statuses: [6]physics.Status;
+	destruction_statuses: [5]physics.Status;
+	clear_status: physics.Status;
 	start: time.Tick = time.tick_now();
 	initialize(&owner, desc, &initialization_statuses);
 	result.elapsed[0] = f64(time.tick_diff(start, time.tick_now()))/1e6;
 	for status in initialization_statuses
 	{
-		support.extension_require(status, "lifecycle initialization");
+		workload.extension_require(status, "lifecycle initialization");
 	}
 
 	start = time.tick_now();
@@ -29,16 +30,16 @@ cycle :: proc(workers: int, geometry: ^Geometry) -> Result
 	result.elapsed[1] = f64(time.tick_diff(start, time.tick_now()))/1e6;
 	for status in population_statuses
 	{
-		support.extension_require(status, "lifecycle growth");
+		workload.extension_require(status, "lifecycle growth");
 	}
-	support.extension_require(validate_world(&owner), "lifecycle growth/reuse coverage");
+	workload.extension_require(validate_world(&owner), "lifecycle growth/reuse coverage");
 
 	start = time.tick_now();
 	import_cooked(&owner, geometry, &cooking_statuses);
 	result.elapsed[2] = f64(time.tick_diff(start, time.tick_now()))/1e6;
 	for status in cooking_statuses
 	{
-		support.extension_require(status, "lifecycle cooking/import");
+		workload.extension_require(status, "lifecycle cooking/import");
 	}
 	measure_pools(&owner, &result);
 	if owner.cooking.live_assets != 3
@@ -49,12 +50,12 @@ cycle :: proc(workers: int, geometry: ^Geometry) -> Result
 	start = time.tick_now();
 	clear_status = clear_repopulate(&owner, &population_statuses);
 	result.elapsed[3] = f64(time.tick_diff(start, time.tick_now()))/1e6;
-	support.extension_require(clear_status, "lifecycle clear");
+	workload.extension_require(clear_status, "lifecycle clear");
 	for status in population_statuses
 	{
-		support.extension_require(status, "lifecycle reuse");
+		workload.extension_require(status, "lifecycle reuse");
 	}
-	support.extension_require(validate_world(&owner), "lifecycle growth/reuse coverage");
+	workload.extension_require(validate_world(&owner), "lifecycle growth/reuse coverage");
 	measure_pools(&owner, &result);
 
 	start = time.tick_now();
@@ -62,7 +63,7 @@ cycle :: proc(workers: int, geometry: ^Geometry) -> Result
 	result.elapsed[4] = f64(time.tick_diff(start, time.tick_now()))/1e6;
 	for status in destruction_statuses
 	{
-		support.extension_require(status, "lifecycle destruction");
+		workload.extension_require(status, "lifecycle destruction");
 	}
 	if owner.world != nil || owner.cooking.live_assets != 0 || owner.cooking.state != .Disposed
 	{
@@ -73,9 +74,9 @@ cycle :: proc(workers: int, geometry: ^Geometry) -> Result
 
 main :: proc()
 {
-	args: support.Extension_Arguments;
-	admission: support.Admission;
-	args, admission = support.extension_arguments(os.args);
+	args: workload.Extension_Arguments;
+	admission: workload.Admission;
+	args, admission = workload.extension_arguments(os.args);
 	if admission != .Ok
 	{
 		fmt.eprintln("usage: world_lifecycle --worker-count=<n> --output=<path>");
@@ -108,8 +109,8 @@ main :: proc()
 		peaks[2] = max(peaks[2], sample.cooking_native_bytes);
 	}
 	file: ^os.File;
-	csv_state: support.Extension_CSV_State;
-	file, csv_state = support.extension_csv_open(args.output);
+	csv_state: workload.Extension_CSV_State;
+	file, csv_state = workload.extension_csv_open(args.output);
 	if csv_state == .Empty
 	{
 		if fmt.fprint(file, "worker_count,cycles,body_count,case_status,metric_status,physics_elapsed_ms,world_native_bytes,worker_native_bytes,cooking_native_bytes") <= 0
@@ -160,9 +161,9 @@ main :: proc()
 			}
 		}
 	}
-	if fmt.fprintfln(file, ",%s,workload=world_lifecycle;region=five-lifecycle-phases;cycles=%d;bodies=%d", e.PRECISION_NAME, CYCLES, BODY_COUNT) <= 0
+	if fmt.fprintfln(file, ",%s,workload=world_lifecycle;region=five-lifecycle-phases;cycles=%d;bodies=%d", physics.PRECISION_NAME, CYCLES, BODY_COUNT) <= 0
 	{
 		panic("CSV row");
 	}
-	support.extension_csv_close(file);
+	workload.extension_csv_close(file);
 }

@@ -1,14 +1,18 @@
 package simulation_stage_work
 
-import "core:fmt"
-import entasis "entasis:entasis"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
-import container "../container"
-import islands "../contact_islands"
-import support "../benchmark_support"
+import math "entasis:math"
+import memory "entasis:memory"
+import threading "entasis:threading"
 
-#assert(util.PRECISION_MODE == .Float_Coordinates);
+import workload "entasis_tools:benchmark/workload"
+
+import "core:fmt"
+import physics "entasis:physics"
+import sim "entasis:internal/simulation"
+import container "entasis_tools:benchmark/fixtures/container"
+import islands "entasis_tools:benchmark/fixtures/contact_islands"
+
+#assert(sim.PRECISION_MODE == .Float_Coordinates);
 WARMUP_FRAMES :: 30;
 MEASURED_FRAMES :: 300;
 PAIR_SLOTS :: 32;
@@ -16,7 +20,7 @@ TIMESTEP :: f32(1.0 / 60.0);
 
 Static_Box :: struct
 {
-	minimum, maximum: util.Vector3,
+	minimum, maximum: math.Vector3,
 }
 Pair_Output :: struct
 {
@@ -27,26 +31,33 @@ Pair_Output :: struct
 Run :: struct
 {
 	options: Options,
+	breach: Breach_Owner,
 	container_owner: container.Benchmark_Owner,
 	islands_owner: islands.Benchmark_Owner,
-	pool: entasis.Buffer_Pool,
-	simulation: ^physics.Simulation,
-	initial: []util.Vector3,
+	pool: physics.Buffer_Pool,
+	simulation: ^sim.Simulation,
+	initial: []math.Vector3,
 	statics: []Static_Box,
 	grid: [3]int,
 	group_size: int,
 	pairs: Pair_Output,
 	expected, seen: []u8,
 	frame_index, completed, failures, first_failure: int,
-	elapsed_ms: f64,
+	elapsed_ms, last_ms: f64,
+	durations_ms: [MEASURED_FRAMES]f64,
+	warmup_failures: int,
 	pair_count, manifold_count, contact_points: i64,
 	last_pairs, last_manifolds: int,
 	pool_before, pool_after, worker_before, worker_after: u64,
-	status: physics.Physics_Status,
+	status: sim.Physics_Status,
 }
 
-run_world :: proc(run: ^Run) -> ^entasis.World
+run_world :: proc(run: ^Run) -> ^physics.World
 {
+	if run.options.fixture in BREACH_FIXTURES
+	{
+		return &run.breach.world;
+	}
 	if run.options.fixture == .Container
 	{
 		return &run.container_owner.world;
@@ -54,7 +65,7 @@ run_world :: proc(run: ^Run) -> ^entasis.World
 	return &run.islands_owner.world;
 }
 
-run_scene_options :: proc(o: Options, grid: [3]int, groups: [2]int) -> (support.Options, support.Admission)
+run_scene_options :: proc(o: Options, grid: [3]int, groups: [2]int) -> (workload.Options, workload.Admission)
 {
 	worker_argument: string = fmt.aprintf("--worker-count=%d", o.workers);
 	grid_argument: string = fmt.aprintf("--grid=%d,%d,%d", grid[0], grid[1], grid[2]);
@@ -68,19 +79,19 @@ run_scene_options :: proc(o: Options, grid: [3]int, groups: [2]int) -> (support.
 		"--timestep-hz=60", "--sleep=disabled", "--record=off", "--verify=on",
 		grid_argument, "--spawn-height=0.49", group_argument,
 	};
-	scene: support.Workload = .Container;
+	scene: workload.Workload = .Container;
 	if o.fixture == .Islands
 	{
 		scene = .Contact_Islands;
 	}
-	options: support.Options;
+	options: workload.Options;
 	diagnostic: string;
 	argument_count: int = 14;
 	if o.fixture == .Islands
 	{
 		argument_count = 15;
 	}
-	options, diagnostic = support.parse_options(scene, arguments[:argument_count]);
+	options, diagnostic = workload.parse_options(scene, arguments[:argument_count]);
 	if diagnostic != ""
 	{
 		fmt.eprintfln("STAGE_WORK_FIXTURE_REJECT reason=%s", diagnostic);
@@ -97,24 +108,36 @@ run_scene_options :: proc(o: Options, grid: [3]int, groups: [2]int) -> (support.
 	return options, .Ok;
 }
 
-run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1}) -> physics.Physics_Status
+run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1}) -> sim.Physics_Status
 {
 	run.options = o;
+	if o.fixture in BREACH_FIXTURES
+	{
+		if o.stage != .Narrow_Phase || o.motion != .Steady || o.workers < 1
+		{
+			return .Invalid_Argument;
+		}
+		if status := physics.buffer_pool_init(&run.pool, 4096); status != .Ok
+		{
+			return status;
+		}
+		return breach_create(run);
+	}
 	run.grid = grid;
 	run.group_size = grid[0]*grid[1]*grid[2];
-	options: support.Options;
-	admission: support.Admission;
+	options: workload.Options;
+	admission: workload.Admission;
 	options, admission = run_scene_options(o, grid, groups);
 	if admission != .Ok
 	{
 		return .Invalid_Argument;
 	}
-	if entasis.buffer_pool_init(&run.pool, 65536) != .Ok
+	if physics.buffer_pool_init(&run.pool, 65536) != .Ok
 	{
 		return .Capacity_Missing;
 	}
-	callback: entasis.Timestepper = {step=stage_timestep, user_context=run};
-	result: support.Benchmark_Result;
+	callback: physics.Timestepper = {step=stage_timestep, user_context=run};
+	result: workload.Benchmark_Result;
 	if o.fixture == .Container
 	{
 		result = container.benchmark_owner_create(&run.container_owner, &run.pool, options, callback);
@@ -129,16 +152,16 @@ run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1})
 		return .Invalid_Argument;
 	}
 	body_count: int = options.body_count;
-	run.initial = make([]util.Vector3, body_count);
+	run.initial = make([]math.Vector3, body_count);
 	run.expected = make([]u8, body_count*PAIR_SLOTS);
 	run.seen = make([]u8, body_count*PAIR_SLOTS);
 	run.pairs.capacity = body_count*PAIR_SLOTS;
 	run.pairs.keys = make([]u64, run.pairs.capacity*o.workers);
 	run.pairs.counts = make([]int, o.workers);
 	run.statics = make([]Static_Box, options.static_count);
-	view: entasis.Active_Body_View;
-	status: entasis.Status;
-	view, status = entasis.active_body_view(run_world(run));
+	view: physics.Active_Body_View;
+	status: physics.Status;
+	view, status = physics.active_body_view(run_world(run));
 	if status != .Ok || view.count != body_count
 	{
 		return .Invalid_Argument;
@@ -151,14 +174,14 @@ run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1})
 	{
 		t: f32 = 1;
 		x, y, z: f32 = options.container_size[0]/2, (options.container_size[1]-t)/2, options.container_size[2]/2;
-		centers: [5]util.Vector3 = {{0, -t/2, 0}, {-x, y, 0}, {x, y, 0}, {0, y, -z}, {0, y, z}};
-		extents: [5]util.Vector3 = {
+		centers: [5]math.Vector3 = {{0, -t/2, 0}, {-x, y, 0}, {x, y, 0}, {0, y, -z}, {0, y, z}};
+		extents: [5]math.Vector3 = {
 			{x, t/2, z}, {t/2, options.container_size[1]/2, z}, {t/2, options.container_size[1]/2, z},
 			{x, options.container_size[1]/2, t/2}, {x, options.container_size[1]/2, t/2},
 		};
 		for i in 0 ..< len(centers)
 		{
-			run.statics[i] = {minimum=util.vector3_subtract(centers[i], extents[i]), maximum=util.vector3_add(centers[i], extents[i])};
+			run.statics[i] = {minimum=math.vector3_subtract(centers[i], extents[i]), maximum=math.vector3_add(centers[i], extents[i])};
 		}
 	}
 	else
@@ -167,9 +190,9 @@ run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1})
 		{
 			for x in 0 ..< groups[0]
 			{
-				center: util.Vector3 = {islands.island_origin(x, groups[0], options.island_spacing[0]), -options.floor_size[1]/2, islands.island_origin(z, groups[1], options.island_spacing[1])};
-				extent: util.Vector3 = util.Vector3{options.floor_size[0]/2, options.floor_size[1]/2, options.floor_size[2]/2};
-				run.statics[z*groups[0]+x] = {minimum=util.vector3_subtract(center, extent), maximum=util.vector3_add(center, extent)};
+				center: math.Vector3 = {islands.island_origin(x, groups[0], options.island_spacing[0]), -options.floor_size[1]/2, islands.island_origin(z, groups[1], options.island_spacing[1])};
+				extent: math.Vector3 = math.Vector3{options.floor_size[0]/2, options.floor_size[1]/2, options.floor_size[2]/2};
+				run.statics[z*groups[0]+x] = {minimum=math.vector3_subtract(center, extent), maximum=math.vector3_add(center, extent)};
 			}
 		}
 	}
@@ -178,7 +201,11 @@ run_create :: proc(run: ^Run, o: Options, grid: [3]int, groups: [2]int = {1, 1})
 
 run_destroy :: proc(run: ^Run)
 {
-	if run.options.fixture == .Container
+	if run.options.fixture in BREACH_FIXTURES
+	{
+		breach_destroy(&run.breach);
+	}
+	else if run.options.fixture == .Container
 	{
 		_ = container.benchmark_owner_destroy(&run.container_owner);
 	}
@@ -186,7 +213,7 @@ run_destroy :: proc(run: ^Run)
 	{
 		_ = islands.benchmark_owner_destroy(&run.islands_owner);
 	}
-	_ = entasis.buffer_pool_destroy(&run.pool);
+	_ = physics.buffer_pool_destroy(&run.pool);
 	delete(run.initial);
 	delete(run.statics);
 	delete(run.expected);
@@ -196,9 +223,9 @@ run_destroy :: proc(run: ^Run)
 	run^ = {};
 }
 
-prescribed_position :: proc "contextless" (run: ^Run, index, frame: int) -> util.Vector3
+prescribed_position :: proc "contextless" (run: ^Run, index, frame: int) -> math.Vector3
 {
-	position: util.Vector3 = run.initial[index];
+	position: math.Vector3 = run.initial[index];
 	if run.options.motion == .Churn && frame & 1 != 0 && index & 1 != 0
 	{
 		position.y += 0.25;
@@ -206,9 +233,9 @@ prescribed_position :: proc "contextless" (run: ^Run, index, frame: int) -> util
 	return position;
 }
 
-prescribe :: proc(run: ^Run, simulation: ^physics.Simulation, frame: int)
+prescribe :: proc(run: ^Run, simulation: ^sim.Simulation, frame: int)
 {
-	active: ^physics.Body_Set = &simulation.bodies.sets.memory[physics.BODIES_ACTIVE_SET_INDEX];
+	active: ^sim.Body_Set = &simulation.bodies.sets.memory[sim.BODIES_ACTIVE_SET_INDEX];
 	for index in 0 ..< active.count
 	{
 		active.dynamics_state.memory[index].motion.pose = {position=prescribed_position(run, index, frame), orientation={w=1}};
@@ -216,7 +243,7 @@ prescribe :: proc(run: ^Run, simulation: ^physics.Simulation, frame: int)
 	}
 }
 
-worker_capacity :: proc(dispatcher: ^util.Thread_Dispatcher_Boundary) -> u64
+worker_capacity :: proc(dispatcher: ^threading.Thread_Dispatcher_Boundary) -> u64
 {
 	if dispatcher == nil
 	{
@@ -225,12 +252,12 @@ worker_capacity :: proc(dispatcher: ^util.Thread_Dispatcher_Boundary) -> u64
 	total: u64;
 	for worker in 0 ..< dispatcher.worker_count
 	{
-		pool: ^util.Buffer_Pool;
-		status: util.Threading_Status;
+		pool: ^memory.Buffer_Pool;
+		status: threading.Threading_Status;
 		pool, status = dispatcher.worker_pool(dispatcher, worker);
 		if status == .Ok
 		{
-			total += util.buffer_pool_total_allocated_byte_count(pool);
+			total += memory.buffer_pool_total_allocated_byte_count(pool);
 		}
 	}
 	return total;

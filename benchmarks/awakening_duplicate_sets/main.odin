@@ -3,62 +3,40 @@ package awakening_duplicate_sets
 import "core:fmt"
 import "core:os"
 import "core:time"
-import entasis "entasis:entasis"
+import physics "entasis:physics"
+import command_line "entasis_tools:command_line"
 
 CSV_HEADER :: "sleeping_body_count,active_body_count,awakened_body_count,inactive_set_count,expected_pair_count,pair_count,invalid_transform_count,case_status,metric_status,physics_elapsed_ms,worker_count,step_index,precision,benchmark_parameters";
 
-parse_worker_count :: proc "contextless" (value: string) -> (int, bool)
-{
-	if len(value) == 0
-	{
-		return 0, false;
-	}
-	result := 0;
-	for character in value
-	{
-		if character < '0' || character > '9'
-		{
-			return 0, false;
-		}
-		digit := int(character - '0');
-		if result > (max(int) - digit) / 10
-		{
-			return 0, false;
-		}
-		result = result * 10 + digit;
-	}
-	if result <= 0 || result > entasis.MAXIMUM_WORKER_COUNT
-	{
-		return 0, false;
-	}
-	return result, true;
-}
-
-write_result :: proc(path: string, result: Run_Result, worker_count: int) -> bool
+write_result :: proc(path: string, result: Run_Result, worker_count: int) -> Case_Status
 {
 	_, stat_error := os.stat(path, context.temp_allocator);
 	write_header := stat_error != nil;
 	file, open_error := os.open(path, {.Write, .Append, .Create}, os.Permissions_Default_File);
 	if open_error != nil || file == nil
 	{
-		return false;
+		return .Validation_Failed;
 	}
 	if write_header && fmt.fprintfln(file, CSV_HEADER) <= 0
 	{
 		_ = os.close(file);
-		return false;
+		return .Validation_Failed;
 	}
-	ok := fmt.fprintfln(
+	if fmt.fprintfln(
 		file, "%d,%d,%d,%d,%d,%d,%d,ok,ok,%.9f,%d,1,%s,workload=awakening_duplicate_sets;region=world-step;steps=1",
 		SLEEPING_BODY_COUNT, ACTIVE_BODY_COUNT, SLEEPING_BODY_COUNT,
 		result.inactive_set_count, EXPECTED_PAIR_COUNT, result.pair_count,
-		result.invalid_transform_count, result.elapsed_ms, worker_count, entasis.PRECISION_NAME,
-	) > 0;
+		result.invalid_transform_count, result.elapsed_ms, worker_count, physics.PRECISION_NAME,
+	) <= 0
+	{
+		_ = os.close(file);
+		return .Validation_Failed;
+	}
 	if os.close(file) != nil
 	{
-		return false;
+		return .Validation_Failed;
 	}
-	return ok;
+	return .Ok;
 }
 
 main :: proc()
@@ -70,21 +48,23 @@ main :: proc()
 		fmt.eprintln("usage: entasis_awakening_duplicate_sets --worker-count=<positive count up to engine maximum> --output=<path>");
 		os.exit(2);
 	}
-	worker_count, worker_ok := parse_worker_count(os.args[1][len("--worker-count="):]);
+	worker_count: int;
+	worker_status: command_line.Admission;
+	worker_count, worker_status = command_line.parse_positive_integer(os.args[1][len("--worker-count="):]);
 	output_path := os.args[2][len("--output="):];
-	if !worker_ok || len(output_path) == 0
+	if worker_status != .Ok || worker_count > physics.MAXIMUM_WORKER_COUNT || len(output_path) == 0
 	{
 		os.exit(2);
 	}
 
-	pool: entasis.Buffer_Pool;
-	if entasis.buffer_pool_init(&pool, WORKER_POOL_BLOCK_SIZE) != .Ok
+	pool: physics.Buffer_Pool;
+	if physics.buffer_pool_init(&pool, WORKER_POOL_BLOCK_SIZE) != .Ok
 	{
 		os.exit(2);
 	}
 	defer
 	{
-		_ = entasis.buffer_pool_destroy(&pool);
+		_ = physics.buffer_pool_destroy(&pool);
 	}
 
 	warmup: Owner;
@@ -143,7 +123,7 @@ main :: proc()
 		);
 		os.exit(2);
 	}
-	if !write_result(output_path, result, worker_count)
+	if write_result(output_path, result, worker_count) != .Ok
 	{
 		os.exit(2);
 	}

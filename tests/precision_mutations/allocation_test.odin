@@ -3,8 +3,8 @@ package precision_mutations_tests
 import "base:runtime"
 import "core:mem"
 import "core:testing"
-import e "entasis:entasis"
-import p "entasis:entasis_physics"
+import physics "entasis:physics"
+import simulation "entasis:internal/simulation"
 
 Fallible_Mutation_Allocation :: struct
 {
@@ -42,8 +42,8 @@ precision_global_and_property_edits_preserve_sleeping_authority_on_wake_failure 
 			scene: Scene;
 			allocator: Fallible_Mutation_Allocation = {tracker=&scene.tracker};
 			scene_initialize(t, &scene, 16, 1, 1, {procedure=fallible_mutation_allocate, data=&allocator}, 128);
-			position: e.Global_Position = {1e9 + 0.001953125, -1e9 + 0.125, 1e9};
-			body: e.Body_Handle = add_body(t, &scene, position, scene.sphere);
+			position: physics.Global_Position = {1e9 + 0.001953125, -1e9 + 0.125, 1e9};
+			body: physics.Body_Handle = add_body(t, &scene, position, scene.sphere);
 			sleep_body(t, &scene, body);
 			set_index: i32 = scene.simulation.bodies.handle_to_location.memory[body.value].set_index;
 			capacity: int = int(scene.simulation.bodies.sets.memory[0].dynamics_state.length);
@@ -52,19 +52,19 @@ precision_global_and_property_edits_preserve_sleeping_authority_on_wake_failure 
 				add_body(t, &scene, {f64(index) * 4, 0, 0}, scene.sphere);
 			}
 			allocator.reject_at = allocator.requests + fail_after;
-			updated: e.Global_Position = {position.x + 0.001953125, position.y, position.z};
-			status: e.Status;
+			updated: physics.Global_Position = {position.x + 0.001953125, position.y, position.z};
+			status: physics.Status;
 			if authored_position == 0
 			{
-				status = e.body_set_velocity(&scene.world, body, e.velocity({1, 0, 0}));
+				status = physics.body_set_velocity(&scene.world, body, physics.velocity({1, 0, 0}));
 			}
 			else
 			{
-				status = e.body_set_global_pose(&scene.world, body, {updated, {w=1}});
+				status = physics.body_set_global_pose(&scene.world, body, {updated, {w=1}});
 			}
 			allocator.reject_at = 0;
 			testing.expect(t, status == .Ok || status == .Capacity_Missing);
-			testing.expect_value(t, scene.simulation.state, p.Simulation_State.Ready);
+			testing.expect_value(t, scene.simulation.state, simulation.Simulation_State.Ready);
 			if status == .Ok
 			{
 				successes += 1;

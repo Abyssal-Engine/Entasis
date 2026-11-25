@@ -1,6 +1,6 @@
 package contact_churn_grid_4k
 
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 CASE_ID :: "contact_churn_grid_4k";
 GRID_X :: 64;
@@ -22,7 +22,7 @@ ORIGIN_X :: -f32(GRID_X - 1) * SPACING * 0.5;
 ORIGIN_Z :: -f32(GRID_Z - 1) * SPACING * 0.5;
 INNER_HALF_WIDTH :: f32(GRID_X) * SPACING * 0.5 + 1;
 CEILING_Y :: f32(4);
-MAXIMUM_WORKER_COUNT :: entasis.MAXIMUM_WORKER_COUNT;
+MAXIMUM_WORKER_COUNT :: physics.MAXIMUM_WORKER_COUNT;
 WORKER_POOL_BLOCK_SIZE :: 65536;
 POOL_MINIMUM_BLOCK_SIZE :: 65536;
 PINNED_FALLBACK_BATCH_INDEX :: 64;
@@ -62,7 +62,7 @@ Benchmark_Step_Phase :: enum u8
 Benchmark_Run_Result :: struct
 {
 	status:                    Case_Status,
-	physics_status:            entasis.Status,
+	physics_status:            physics.Status,
 	step_phase:                Benchmark_Step_Phase,
 	failed_step:               int,
 	exhausted_pool_power_mask: u32,
@@ -77,8 +77,8 @@ Owner_State :: enum u8
 
 Benchmark_Simulation_Owner :: struct
 {
-	world:         entasis.World,
-	narrow_policy: entasis.Default_Narrow_Policy,
+	world:         physics.World,
+	narrow_policy: physics.Default_Narrow_Policy,
 	state:         Owner_State,
 }
 
@@ -93,9 +93,9 @@ Stability_Counters :: struct
 benchmark_world_description :: proc(
 	owner: ^Benchmark_Simulation_Owner,
 	worker_count: int,
-) -> entasis.World_Description
+) -> physics.World_Description
 {
-	description := entasis.world_description_default();
+	description := physics.world_description_default();
 	description.gravity = {};
 	description.damping = {};
 	description.capacity = {
@@ -121,7 +121,7 @@ benchmark_world_description :: proc(
 		worker_count=i32(worker_count),
 		worker_pool_block_size=WORKER_POOL_BLOCK_SIZE,
 	};
-	description.narrow_callbacks = entasis.narrow_policy_default(&owner.narrow_policy);
+	description.narrow_callbacks = physics.narrow_policy_default(&owner.narrow_policy);
 	return description;
 }
 
@@ -131,8 +131,8 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 	{
 		return .Invalid_Argument;
 	}
-	box_value := entasis.box_half_extents(HALF_EXTENT, HALF_EXTENT, HALF_EXTENT);
-	box_shape, shape_status := entasis.shape_add(&owner.world, box_value);
+	box_value := physics.box_half_extents(HALF_EXTENT, HALF_EXTENT, HALF_EXTENT);
+	box_shape, shape_status := physics.shape_add(&owner.world, box_value);
 	if shape_status != .Ok
 	{
 		return .Fixture_Failed;
@@ -142,14 +142,14 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 	{
 		for x in 0 ..< GRID_X
 		{
-			position := entasis.Vector3{
+			position := physics.Vector3{
 				ORIGIN_X + f32(x) * SPACING,
 				0,
 				ORIGIN_Z + f32(z) * SPACING,
 			};
-			_, status := entasis.static_add(
+			_, status := physics.static_add(
 				&owner.world,
-				entasis.static_body(box_shape, entasis.pose(position)),
+				physics.static_body(box_shape, physics.pose(position)),
 			);
 			if status != .Ok
 			{
@@ -158,17 +158,17 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 		}
 	}
 
-	inertia, inertia_status := entasis.shape_inertia(box_value, 1);
+	inertia, inertia_status := physics.shape_inertia(box_value, 1);
 	if inertia_status != .Ok
 	{
 		return .Fixture_Failed;
 	}
-	body_description := entasis.body_dynamic(
+	body_description := physics.body_dynamic(
 		box_shape,
 		inertia,
-		entasis.pose(),
+		physics.pose(),
 		{},
-		entasis.body_activity(-1, 32),
+		physics.body_activity(-1, 32),
 	);
 	body_description.collidable.maximum_speculative_margin = 0;
 	for z in 0 ..< GRID_Z
@@ -180,14 +180,14 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 				SEPARATED_Y,
 				ORIGIN_Z + f32(z) * SPACING,
 			};
-			_, body_status := entasis.body_add(&owner.world, body_description);
+			_, body_status := physics.body_add(&owner.world, body_description);
 			if body_status != .Ok
 			{
 				return .Fixture_Failed;
 			}
 		}
 	}
-	stats, stats_status := entasis.world_stats(&owner.world);
+	stats, stats_status := physics.world_stats(&owner.world);
 	if stats_status != .Ok || stats.active_bodies != DYNAMIC_BODY_COUNT ||
 		stats.sleeping_bodies != 0 || stats.statics != STATIC_BODY_COUNT
 	{
@@ -198,7 +198,7 @@ benchmark_build_fixture :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 
 benchmark_owner_create :: proc(
 	owner: ^Benchmark_Simulation_Owner,
-	pool: ^entasis.Buffer_Pool,
+	pool: ^physics.Buffer_Pool,
 	worker_count: int,
 ) -> Case_Status
 {
@@ -208,13 +208,13 @@ benchmark_owner_create :: proc(
 		return .Invalid_Argument;
 	}
 	owner.narrow_policy = {
-		material=entasis.contact_material(
+		material=physics.contact_material(
 			0.5,
 			2,
-			entasis.spring_settings(30, 1),
+			physics.spring_settings(30, 1),
 		),
 	};
-	status := entasis.world_init_with_pool(
+	status := physics.world_init_with_pool(
 		&owner.world,
 		benchmark_world_description(owner, worker_count),
 		pool,
@@ -224,7 +224,7 @@ benchmark_owner_create :: proc(
 		return .Creation_Failed;
 	}
 	owner.state = .Ready;
-	solver_stats, solver_status := entasis.world_solver_stats(&owner.world);
+	solver_stats, solver_status := physics.world_solver_stats(&owner.world);
 	if solver_status != .Ok || solver_stats.fallback_batch_index != PINNED_FALLBACK_BATCH_INDEX
 	{
 		_ = benchmark_owner_destroy(owner);
@@ -247,9 +247,9 @@ Contact_State :: enum u8
 benchmark_set_contact_state :: #force_inline proc "contextless" (
 	owner: ^Benchmark_Simulation_Owner,
 	contact_state: Contact_State,
-) -> entasis.Status
+) -> physics.Status
 {
-	view, status := entasis.active_body_view(&owner.world);
+	view, status := physics.active_body_view(&owner.world);
 	if status != .Ok || view.count != DYNAMIC_BODY_COUNT
 	{
 		if status != .Ok
@@ -276,15 +276,15 @@ benchmark_set_contact_state :: #force_inline proc "contextless" (
 	return .Ok;
 }
 
-benchmark_owner_step_index :: #force_inline proc(owner: ^Benchmark_Simulation_Owner, step_index: int) -> entasis.Status
+benchmark_owner_step_index :: #force_inline proc(owner: ^Benchmark_Simulation_Owner, step_index: int) -> physics.Status
 {
 	state: Contact_State = .Contact if step_index & 1 == 0 else .Separated;
-	status: entasis.Status = benchmark_set_contact_state(owner, state);
+	status: physics.Status = benchmark_set_contact_state(owner, state);
 	if status != .Ok
 	{
 		return status;
 	}
-	return entasis.world_step(&owner.world, TIMESTEP_DURATION);
+	return physics.world_step(&owner.world, TIMESTEP_DURATION);
 }
 
 benchmark_owner_step :: #force_inline proc(
@@ -299,7 +299,7 @@ benchmark_owner_step :: #force_inline proc(
 	}
 	for step_index in 0 ..< step_count
 	{
-		step_status: entasis.Status = benchmark_owner_step_index(owner, step_index);
+		step_status: physics.Status = benchmark_owner_step_index(owner, step_index);
 		if step_status != .Ok
 		{
 			return {
@@ -325,7 +325,7 @@ benchmark_owner_step_verified :: proc(
 	}
 	for step_index in 0 ..< step_count
 	{
-		step_status: entasis.Status = benchmark_owner_step_index(owner, step_index);
+		step_status: physics.Status = benchmark_owner_step_index(owner, step_index);
 		if step_status != .Ok
 		{
 			return {
@@ -340,7 +340,7 @@ benchmark_owner_step_verified :: proc(
 		{
 			expected_pair_count += TOGGLED_BODY_COUNT;
 		}
-		stats, stats_status := entasis.world_stats(&owner.world);
+		stats, stats_status := physics.world_stats(&owner.world);
 		if stats_status != .Ok || stats.active_pairs != expected_pair_count
 		{
 			return {
@@ -360,7 +360,7 @@ benchmark_owner_destroy :: proc(owner: ^Benchmark_Simulation_Owner) -> Case_Stat
 	{
 		return .Invalid_Argument;
 	}
-	status := entasis.world_destroy(&owner.world);
+	status := physics.world_destroy(&owner.world);
 	owner^ = {state=.Released};
 	if status != .Ok
 	{
@@ -388,7 +388,7 @@ benchmark_count_stability :: proc(
 		return .Invalid_Argument;
 	}
 	counters^ = {};
-	view, view_status := entasis.active_body_view(&owner.world);
+	view, view_status := physics.active_body_view(&owner.world);
 	if view_status != .Ok
 	{
 		return .Validation_Failed;
@@ -420,7 +420,7 @@ benchmark_count_stability :: proc(
 			counters.out_of_bounds_count += 1;
 		}
 	}
-	stats, stats_status := entasis.world_stats(&owner.world);
+	stats, stats_status := physics.world_stats(&owner.world);
 	if stats_status != .Ok || counters.dynamic_body_count != DYNAMIC_BODY_COUNT ||
 		stats.sleeping_bodies != 0 || stats.active_pairs != STABLE_BODY_COUNT ||
 		counters.invalid_transform_count != 0 || counters.below_floor_count != 0

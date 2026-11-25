@@ -1,10 +1,11 @@
 package solver_kernel_tests
 
+import wide "entasis:internal/wide"
+
 import "core:math"
 import "core:simd"
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 @(test)
 paired_normal_active_sets_and_scaled_admission_match_independent_oracle :: proc(t: ^testing.T)
@@ -13,9 +14,9 @@ paired_normal_active_sets_and_scaled_admission_match_independent_oracle :: proc(
 	paired_normal_active_sets_and_scaled_admission_match_independent_oracle_case(t, .Parallel);
 }
 
-paired_normal_active_sets_and_scaled_admission_match_independent_oracle_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_active_sets_and_scaled_admission_match_independent_oracle_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
-	a00, a01, a11, b0, b1: util.F32x8;
+	a00, a01, a11, b0, b1: wide.F32x8;
 	for lane: int = 0; lane < 8; lane += 1
 	{
 		scale: f32 = 1;
@@ -50,9 +51,9 @@ paired_normal_active_sets_and_scaled_admission_match_independent_oracle_case :: 
 	a11 = simd.replace(a11, 6, 1);
 	a01 = simd.replace(a01, 6, 1);
 	a00 = simd.replace(a00, 7, transmute(f32)u32(0x7f800000));
-	x0, x1: util.F32x8;
-	accepted: util.I32x8;
-	x0, x1, accepted = physics.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, util.I32x8(-1), pair_mode);
+	x0, x1: wide.F32x8;
+	accepted: wide.I32x8;
+	x0, x1, accepted = simulation.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, wide.I32x8(-1), pair_mode);
 	for lane: int = 0; lane < 8; lane += 1
 	{
 		if lane >= 6
@@ -77,9 +78,9 @@ paired_normal_active_sets_and_scaled_admission_match_independent_oracle_case :: 
 			rhs = {1, 1, 0, 0};
 		}
 		expected: [4]f64;
-		state: physics.Reference_State;
+		state: simulation.Reference_State;
 		expected, state = contact_oracle_lcp(system, rhs, 2);
-		testing.expect_value(t, state, physics.Reference_State.Present);
+		testing.expect_value(t, state, simulation.Reference_State.Present);
 		testing.expect_value(t, simd.extract(accepted, lane), i32(-1));
 		testing.expect(t, math.abs(f64(simd.extract(x0, lane))-expected[0]) < 2e-5);
 		testing.expect(t, math.abs(f64(simd.extract(x1, lane))-expected[1]) < 2e-5);
@@ -93,7 +94,7 @@ paired_normal_finite_mixed_active_sets_match_independent_oracle :: proc(t: ^test
 	paired_normal_finite_mixed_active_sets_match_independent_oracle_case(t, .Parallel);
 }
 
-paired_normal_finite_mixed_active_sets_match_independent_oracle_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_finite_mixed_active_sets_match_independent_oracle_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	// every active lane is well conditioned, including mixed sets and an exact active boundary
 	cases: [8][5]f32 = {
@@ -122,8 +123,8 @@ paired_normal_finite_mixed_active_sets_match_independent_oracle_case :: proc(t: 
 	poison: f32 = transmute(f32)u32(0x7fc00001);
 	for pattern: int = 0; pattern < len(patterns); pattern += 1
 	{
-		a00, a01, a11, b0, b1: util.F32x8;
-		active: util.I32x8;
+		a00, a01, a11, b0, b1: wide.F32x8;
+		active: wide.I32x8;
 		for lane: int = 0; lane < 8; lane += 1
 		{
 			values: [5]f32 = {poison, poison, poison, poison, poison};
@@ -146,9 +147,9 @@ paired_normal_finite_mixed_active_sets_match_independent_oracle_case :: proc(t: 
 			b0 = simd.replace(b0, lane, values[3]);
 			b1 = simd.replace(b1, lane, values[4]);
 		}
-		x0, x1: util.F32x8;
-		accepted: util.I32x8;
-		x0, x1, accepted = physics.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
+		x0, x1: wide.F32x8;
+		accepted: wide.I32x8;
+		x0, x1, accepted = simulation.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
 		for lane: int = 0; lane < 8; lane += 1
 		{
 			testing.expect_value(t, simd.extract(accepted, lane), simd.extract(active, lane));
@@ -172,9 +173,9 @@ paired_normal_finite_mixed_active_sets_match_independent_oracle_case :: proc(t: 
 			system[0][1], system[1][0] = f64(values[1]), f64(values[1]);
 			rhs: [4]f64 = {f64(values[3]), f64(values[4]), 0, 0};
 			expected: [4]f64;
-			state: physics.Reference_State;
+			state: simulation.Reference_State;
 			expected, state = contact_oracle_lcp(system, rhs, 2);
-			testing.expect_value(t, state, physics.Reference_State.Present);
+			testing.expect_value(t, state, simulation.Reference_State.Present);
 			actual: [2]f64 = {f64(simd.extract(x0, lane)), f64(simd.extract(x1, lane))};
 			for row: int = 0; row < 2; row += 1
 			{
@@ -199,7 +200,7 @@ paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle :: pro
 	paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle_case(t, .Parallel);
 }
 
-paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	small_diagonal: f32 = 0.00000095367431640625;
 	negative_near_half: f32 = transmute(f32)u32(0xbf000001);
@@ -224,13 +225,13 @@ paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle_case :
 		system[1][0], system[1][1] = f64(values[1])/row_scale[1], f64(values[2])/row_scale[1];
 		rhs: [4]f64 = {f64(values[3])/row_scale[0], f64(values[4])/row_scale[1], 0, 0};
 		expected: [4]f64;
-		state: physics.Reference_State;
+		state: simulation.Reference_State;
 		expected, state = contact_oracle_lcp(system, rhs, 2);
-		testing.expect_value(t, state, physics.Reference_State.Present);
+		testing.expect_value(t, state, simulation.Reference_State.Present);
 		for pattern: int = 0; pattern < len(patterns); pattern += 1
 		{
-			a00, a01, a11, b0, b1: util.F32x8;
-			active: util.I32x8;
+			a00, a01, a11, b0, b1: wide.F32x8;
+			active: wide.I32x8;
 			for lane: int = 0; lane < 8; lane += 1
 			{
 				input: [5]f32 = {poison, poison, poison, poison, poison};
@@ -245,9 +246,9 @@ paired_normal_asymmetric_cancellation_and_schur_boundary_match_f64_oracle_case :
 				b0 = simd.replace(b0, lane, input[3]);
 				b1 = simd.replace(b1, lane, input[4]);
 			}
-			x0, x1: util.F32x8;
-			accepted: util.I32x8;
-			x0, x1, accepted = physics.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
+			x0, x1: wide.F32x8;
+			accepted: wide.I32x8;
+			x0, x1, accepted = simulation.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
 			testing.expect_value(t, accepted, active);
 			for lane: int = 0; lane < 8; lane += 1
 			{
@@ -277,7 +278,7 @@ paired_normal_mt_range_boundaries_preserve_coupled_solutions :: proc(t: ^testing
 	paired_normal_mt_range_boundaries_preserve_coupled_solutions_case(t, .Parallel);
 }
 
-paired_normal_mt_range_boundaries_preserve_coupled_solutions_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_mt_range_boundaries_preserve_coupled_solutions_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	// compare boundary and recovery inputs in separate groups so cold lanes cannot hide a fast result
 	cases: [8][5]f32 = {
@@ -304,13 +305,13 @@ paired_normal_mt_range_boundaries_preserve_coupled_solutions_case :: proc(t: ^te
 		system[1][1] = f64(values[2])*unknown_scale/row_scale[1];
 		rhs: [4]f64 = {f64(values[3])/row_scale[0], f64(values[4])/row_scale[1], 0, 0};
 		expected: [4]f64;
-		state: physics.Reference_State;
+		state: simulation.Reference_State;
 		expected, state = contact_oracle_lcp(system, rhs, 2);
-		testing.expect_value(t, state, physics.Reference_State.Present);
+		testing.expect_value(t, state, simulation.Reference_State.Present);
 		for pattern: int = 0; pattern < len(patterns); pattern += 1
 		{
-			a00, a01, a11, b0, b1: util.F32x8;
-			active: util.I32x8;
+			a00, a01, a11, b0, b1: wide.F32x8;
+			active: wide.I32x8;
 			for lane: int = 0; lane < 8; lane += 1
 			{
 				input: [5]f32 = {poison, poison, poison, poison, poison};
@@ -325,9 +326,9 @@ paired_normal_mt_range_boundaries_preserve_coupled_solutions_case :: proc(t: ^te
 				b0 = simd.replace(b0, lane, input[3]);
 				b1 = simd.replace(b1, lane, input[4]);
 			}
-			x0, x1: util.F32x8;
-			accepted: util.I32x8;
-			x0, x1, accepted = physics.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
+			x0, x1: wide.F32x8;
+			accepted: wide.I32x8;
+			x0, x1, accepted = simulation.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
 			testing.expect_value(t, accepted, active);
 			for lane: int = 0; lane < 8; lane += 1
 			{
@@ -357,7 +358,7 @@ paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes :: proc(t: ^tes
 	paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes_case(t, .Parallel);
 }
 
-paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	limit: f32 = 3.4e38;
 	values: [8]f32 = {
@@ -365,15 +366,15 @@ paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes_case :: proc(t:
 		transmute(f32)u32(0x7f800001), transmute(f32)u32(0xff800001),
 		transmute(f32)u32(0x7f800000), transmute(f32)u32(0xff800000), limit, -limit,
 	};
-	invalid: util.F32x8;
+	invalid: wide.F32x8;
 	for lane: int = 0; lane < 8; lane += 1
 	{
 		invalid = simd.replace(invalid, lane, values[lane]);
 	}
 	for component: int = 0; component < 3; component += 1
 	{
-		a01: util.F32x8 = util.F32x8(0.5);
-		b0, b1: util.F32x8 = util.F32x8(-2.5), util.F32x8(-2.5);
+		a01: wide.F32x8 = wide.F32x8(0.5);
+		b0, b1: wide.F32x8 = wide.F32x8(-2.5), wide.F32x8(-2.5);
 		switch component
 		{
 		case 0:
@@ -383,10 +384,10 @@ paired_normal_nonfinite_and_limit_magnitudes_reject_active_lanes_case :: proc(t:
 		case 2:
 			b1 = invalid;
 		}
-		x0, x1: util.F32x8;
-		accepted: util.I32x8;
-		x0, x1, accepted = physics.contact_normal_lcp2_scaled(
-			util.F32x8(2), a01, util.F32x8(2), b0, b1, util.I32x8(-1), pair_mode,
+		x0, x1: wide.F32x8;
+		accepted: wide.I32x8;
+		x0, x1, accepted = simulation.contact_normal_lcp2_scaled(
+			wide.F32x8(2), a01, wide.F32x8(2), b0, b1, wide.I32x8(-1), pair_mode,
 		);
 		for lane: int = 0; lane < 8; lane += 1
 		{
@@ -404,7 +405,7 @@ paired_normal_extreme_scales_and_threshold_preserve_coupled_admission :: proc(t:
 	paired_normal_extreme_scales_and_threshold_preserve_coupled_admission_case(t, .Parallel);
 }
 
-paired_normal_extreme_scales_and_threshold_preserve_coupled_admission_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_extreme_scales_and_threshold_preserve_coupled_admission_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	// asymmetric systems have finite coupled solutions despite overflowing an unscaled numerator
 	cases: [9][5]f32 = {
@@ -421,20 +422,20 @@ paired_normal_extreme_scales_and_threshold_preserve_coupled_admission_case :: pr
 	for sample: int = 0; sample < len(cases); sample += 1
 	{
 		values: [5]f32 = cases[sample];
-		x0, x1: util.F32x8;
-		accepted: util.I32x8;
-		x0, x1, accepted = physics.contact_normal_lcp2_scaled(
-			util.F32x8(values[0]), util.F32x8(values[1]), util.F32x8(values[2]),
-			util.F32x8(values[3]), util.F32x8(values[4]), util.I32x8(-1), pair_mode,
+		x0, x1: wide.F32x8;
+		accepted: wide.I32x8;
+		x0, x1, accepted = simulation.contact_normal_lcp2_scaled(
+			wide.F32x8(values[0]), wide.F32x8(values[1]), wide.F32x8(values[2]),
+			wide.F32x8(values[3]), wide.F32x8(values[4]), wide.I32x8(-1), pair_mode,
 		);
 		if sample == len(cases)-1
 		{
 			// a mathematically solvable system below the conditioning limit stays inadmissible
 			determinant: f64 = 1-f64(values[1])*f64(values[1]);
 			testing.expect(t, determinant > 0 && determinant < 1e-5);
-			testing.expect_value(t, accepted, util.I32x8(0));
-			testing.expect_value(t, x0, util.F32x8(0));
-			testing.expect_value(t, x1, util.F32x8(0));
+			testing.expect_value(t, accepted, wide.I32x8(0));
+			testing.expect_value(t, x0, wide.F32x8(0));
+			testing.expect_value(t, x1, wide.F32x8(0));
 			continue;
 		}
 
@@ -464,9 +465,9 @@ paired_normal_extreme_scales_and_threshold_preserve_coupled_admission_case :: pr
 		system[1][1] = f64(values[2])*variable_scale[1]/row_scale[1];
 		rhs: [4]f64 = {f64(values[3])/row_scale[0], f64(values[4])/row_scale[1], 0, 0};
 		expected: [4]f64;
-		state: physics.Reference_State;
+		state: simulation.Reference_State;
 		expected, state = contact_oracle_lcp(system, rhs, 2);
-		testing.expect_value(t, state, physics.Reference_State.Present);
+		testing.expect_value(t, state, simulation.Reference_State.Present);
 		for lane: int = 0; lane < 8; lane += 1
 		{
 			testing.expect_value(t, simd.extract(accepted, lane), i32(-1));
@@ -492,7 +493,7 @@ paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs :: proc(
 	paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs_case(t, .Parallel);
 }
 
-paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs_case :: proc(t: ^testing.T, $pair_mode: physics.Contact_Normal_Pair_Mode)
+paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs_case :: proc(t: ^testing.T, $pair_mode: simulation.Contact_Normal_Pair_Mode)
 {
 	patterns: [3]u32 = {0, 0x55, 0xff};
 	poison: f32 = transmute(f32)u32(0x7fc00001);
@@ -501,8 +502,8 @@ paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs_case :: 
 	{
 		for pattern_index: int = 0; pattern_index < len(patterns); pattern_index += 1
 		{
-			a00, a01, a11, b0, b1: util.F32x8;
-			active: util.I32x8;
+			a00, a01, a11, b0, b1: wide.F32x8;
+			active: wide.I32x8;
 			for lane: int = 0; lane < 8; lane += 1
 			{
 				diagonal, coupling, left, right: f32 = poison, poison, poison, poison;
@@ -526,9 +527,9 @@ paired_normal_uniform_support_and_zero_impulses_preserve_masked_outputs_case :: 
 				b1 = simd.replace(b1, lane, right);
 			}
 
-			x0, x1: util.F32x8;
-			accepted: util.I32x8;
-			x0, x1, accepted = physics.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
+			x0, x1: wide.F32x8;
+			accepted: wide.I32x8;
+			x0, x1, accepted = simulation.contact_normal_lcp2_scaled(a00, a01, a11, b0, b1, active, pair_mode);
 			for lane: int = 0; lane < 8; lane += 1
 			{
 				expected0, expected1: f32;

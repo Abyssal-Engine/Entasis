@@ -42,7 +42,7 @@ Install the resulting table through `world_description_set_callbacks`
 
 The policy context stays caller owned and must outlive the world
 
-[`per_body_gravity`](../../../examples/headless/per_body_gravity/main.odin), [`planetary_gravity`](../../../examples/headless/planetary_gravity/main.odin), and [`gyroscope`](../../../examples/headless/gyroscope/main.odin) show the built-in variants
+[`per_body_gravity`](../../../examples/api/per_body_gravity/main.odin), [`planetary_gravity`](../../../examples/api/planetary_gravity/main.odin), and [`gyroscope`](../../../examples/api/gyroscope/main.odin) show the built-in variants
 
 ## Raw callback tables
 

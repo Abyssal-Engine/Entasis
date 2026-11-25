@@ -64,7 +64,7 @@ The snapshot contains:
 
 The snapshot is pointer free and allocates nothing. Read it on the owner thread while the world is idle
 
-[`profiling_and_state_export`](../../../examples/headless/profiling_and_state_export/main.odin) shows profile collection with body snapshots
+[`profiling_and_state_export`](../../../examples/api/profiling_and_state_export/main.odin) shows profile collection with body snapshots
 
 ## World statistics
 
@@ -101,6 +101,8 @@ These mutation procedures are advanced owner-thread operations and change subseq
 ## Solver contact data
 
 `solver_contact_data` reconstructs one built-in active or sleeping contact constraint into pointer-free `Solver_Contact_Data`
+
+When a pair has multiple physical regions, each region has its own constraint handle. `solver_contact_data` returns that handle's contacts, feature IDs and accumulated impulses. Call `body_constraints` and filter the returned contact snapshots by `pair_a` and `pair_b` to inspect all regions of a current pair
 
 The result can include:
 

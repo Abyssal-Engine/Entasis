@@ -1,21 +1,22 @@
 package phase5_solver_codegen
 
+import wide "entasis:internal/wide"
+
 import "base:intrinsics"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 import "core:simd"
 import simd_x86 "core:simd/x86"
 
 @(enable_target_feature="avx")
 phase5_codegen_bodies :: #force_inline proc "contextless" (
-	input: [^]f32, bodies: ^[4]physics.Constraint_Kernel_Body_Wide,
-) -> (values0, values1: util.F32x8, mask: util.I32x8)
+	input: [^]f32, bodies: ^[4]simulation.Constraint_Kernel_Body_Wide,
+) -> (values0, values1: wide.F32x8, mask: wide.I32x8)
 {
 	values0 = simd_x86._mm256_loadu_ps(&input[0]);
 	values1 = simd_x86._mm256_loadu_ps(&input[8]);
 	zero := simd_x86._mm256_setzero_ps();
 	one := simd_x86._mm256_set1_ps(1);
-	mask = transmute(util.I32x8)simd.lanes_gt(values0, zero);
+	mask = transmute(wide.I32x8)simd.lanes_gt(values0, zero);
 	bodies[0].position = {x=zero, y=zero, z=zero};
 	bodies[1].position = {x=values0, y=simd_x86._mm256_mul_ps(values1, simd_x86._mm256_set1_ps(0.25)), z=zero};
 	bodies[2].position = {x=zero, y=values1, z=simd_x86._mm256_set1_ps(0.5)};
@@ -42,13 +43,13 @@ phase5_codegen_bodies :: #force_inline proc "contextless" (
 }
 
 @(enable_target_feature="avx")
-phase5_codegen_spring :: #force_inline proc "contextless" () -> physics.Spring_Settings_Wide
+phase5_codegen_spring :: #force_inline proc "contextless" () -> simulation.Spring_Settings_Wide
 {
 	return {angular_frequency=simd_x86._mm256_set1_ps(12.5), twice_damping_ratio=simd_x86._mm256_set1_ps(1.5)};
 }
 
 @(enable_target_feature="avx")
-phase5_codegen_servo :: #force_inline proc "contextless" () -> physics.Servo_Settings_Wide
+phase5_codegen_servo :: #force_inline proc "contextless" () -> simulation.Servo_Settings_Wide
 {
 	return {
 		maximum_speed=simd_x86._mm256_set1_ps(25),
@@ -59,8 +60,8 @@ phase5_codegen_servo :: #force_inline proc "contextless" () -> physics.Servo_Set
 
 @(enable_target_feature="avx")
 phase5_codegen_contact :: #force_inline proc "contextless" (
-	values0, values1: util.F32x8,
-) -> (contacts: [4]physics.Convex_Contact_Wide, material: physics.Contact_Material_Wide)
+	values0, values1: wide.F32x8,
+) -> (contacts: [4]simulation.Convex_Contact_Wide, material: simulation.Contact_Material_Wide)
 {
 	zero := simd_x86._mm256_setzero_ps();
 	for contact_index in 0 ..< 4
@@ -86,22 +87,22 @@ phase5_codegen_contact :: #force_inline proc "contextless" (
 @(export, enable_target_feature="avx")
 phase5_one_body_linear_servo_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	values0, values1, mask := phase5_codegen_bodies(input, &bodies);
-	prestep := physics.One_Body_Linear_Servo_Prestep{
+	prestep := simulation.One_Body_Linear_Servo_Prestep{
 		local_offset={x=simd_x86._mm256_set1_ps(0.25), y=simd_x86._mm256_set1_ps(0.5), z=simd_x86._mm256_set1_ps(0.75)},
 		target={x=values0, y=values1, z=simd_x86._mm256_sub_ps(values0, values1)},
 		spring_settings=phase5_codegen_spring(),
 		servo_settings=phase5_codegen_servo(),
 	};
-	impulses := util.Vector3_Wide{
+	impulses := wide.Vector3_Wide{
 		x=simd_x86._mm256_set1_ps(0.01),
 		y=simd_x86._mm256_set1_ps(0.02),
 		z=simd_x86._mm256_set1_ps(0.03),
 	};
-	physics.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.one_body_linear_servo_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], bodies[0].linear_velocity.y);
 	simd_x86._mm256_storeu_ps(&output[16], bodies[0].angular_velocity.z);
@@ -111,21 +112,21 @@ phase5_one_body_linear_servo_kernel :: proc "c" (input, output: [^]f32)
 @(export, enable_target_feature="avx")
 phase5_ball_socket_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	_, _, mask := phase5_codegen_bodies(input, &bodies);
-	prestep := physics.Ball_Socket_Prestep{
+	prestep := simulation.Ball_Socket_Prestep{
 		local_offset_a={x=simd_x86._mm256_set1_ps(0.1), y=simd_x86._mm256_set1_ps(0.2), z=simd_x86._mm256_set1_ps(0.3)},
 		local_offset_b={x=simd_x86._mm256_set1_ps(0.4), y=simd_x86._mm256_set1_ps(0.5), z=simd_x86._mm256_set1_ps(0.6)},
 		spring_settings=phase5_codegen_spring(),
 	};
-	impulses := util.Vector3_Wide{
+	impulses := wide.Vector3_Wide{
 		x=simd_x86._mm256_set1_ps(0.01),
 		y=simd_x86._mm256_set1_ps(0.02),
 		z=simd_x86._mm256_set1_ps(0.03),
 	};
-	physics.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.ball_socket_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], bodies[1].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[16], impulses.y);
@@ -135,16 +136,16 @@ phase5_ball_socket_kernel :: proc "c" (input, output: [^]f32)
 @(export, enable_target_feature="avx")
 phase5_area_constraint_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	_, _, mask := phase5_codegen_bodies(input, &bodies);
-	prestep := physics.Area_Constraint_Prestep{
+	prestep := simulation.Area_Constraint_Prestep{
 		target_scaled_area=simd_x86._mm256_set1_ps(3),
 		spring_settings=phase5_codegen_spring(),
 	};
 	impulses := simd_x86._mm256_set1_ps(0.02);
-	physics.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.area_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], bodies[1].linear_velocity.y);
 	simd_x86._mm256_storeu_ps(&output[16], bodies[2].linear_velocity.z);
@@ -154,16 +155,16 @@ phase5_area_constraint_kernel :: proc "c" (input, output: [^]f32)
 @(export, enable_target_feature="avx")
 phase5_volume_constraint_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	_, _, mask := phase5_codegen_bodies(input, &bodies);
-	prestep := physics.Volume_Constraint_Prestep{
+	prestep := simulation.Volume_Constraint_Prestep{
 		target_scaled_volume=simd_x86._mm256_set1_ps(3),
 		spring_settings=phase5_codegen_spring(),
 	};
 	impulses := simd_x86._mm256_set1_ps(0.02);
-	physics.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.volume_constraint_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], bodies[3].linear_velocity.z);
 	simd_x86._mm256_storeu_ps(&output[16], impulses);
@@ -173,15 +174,15 @@ phase5_volume_constraint_kernel :: proc "c" (input, output: [^]f32)
 @(export, enable_target_feature="avx")
 phase5_contact4_one_body_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	values0, values1, mask := phase5_codegen_bodies(input, &bodies);
 	contacts, material := phase5_codegen_contact(values0, values1);
-	prestep := physics.Contact_4_One_Body_Prestep{
+	prestep := simulation.Contact_4_One_Body_Prestep{
 		contacts=contacts,
 		normal={y=simd_x86._mm256_set1_ps(1)},
 		material=material,
 	};
-	impulses := physics.Contact_4_Accumulated_Impulses{
+	impulses := simulation.Contact_4_Accumulated_Impulses{
 		tangent={x=simd_x86._mm256_set1_ps(0.01), y=simd_x86._mm256_set1_ps(0.02)},
 		penetration={
 			simd_x86._mm256_set1_ps(0.03),
@@ -191,9 +192,9 @@ phase5_contact4_one_body_kernel :: proc "c" (input, output: [^]f32)
 		},
 		twist=simd_x86._mm256_set1_ps(0.01),
 	};
-	physics.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.contact_4_one_body_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], impulses.penetration[0]);
 	simd_x86._mm256_storeu_ps(&output[16], impulses.penetration[3]);
@@ -203,16 +204,16 @@ phase5_contact4_one_body_kernel :: proc "c" (input, output: [^]f32)
 @(export, enable_target_feature="avx")
 phase5_contact4_two_body_kernel :: proc "c" (input, output: [^]f32)
 {
-	bodies: [4]physics.Constraint_Kernel_Body_Wide;
+	bodies: [4]simulation.Constraint_Kernel_Body_Wide;
 	values0, values1, mask := phase5_codegen_bodies(input, &bodies);
 	contacts, material := phase5_codegen_contact(values0, values1);
-	prestep := physics.Contact_4_Prestep{
+	prestep := simulation.Contact_4_Prestep{
 		contacts=contacts,
 		offset_b={x=simd_x86._mm256_set1_ps(0.5), y=simd_x86._mm256_set1_ps(0.25), z=simd_x86._mm256_set1_ps(0.75)},
 		normal={y=simd_x86._mm256_set1_ps(1)},
 		material=material,
 	};
-	impulses := physics.Contact_4_Accumulated_Impulses{
+	impulses := simulation.Contact_4_Accumulated_Impulses{
 		tangent={x=simd_x86._mm256_set1_ps(0.01), y=simd_x86._mm256_set1_ps(0.02)},
 		penetration={
 			simd_x86._mm256_set1_ps(0.03),
@@ -222,9 +223,9 @@ phase5_contact4_two_body_kernel :: proc "c" (input, output: [^]f32)
 		},
 		twist=simd_x86._mm256_set1_ps(0.01),
 	};
-	physics.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
-	physics.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
-	physics.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
+	simulation.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Prestep);
+	simulation.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Warmstart);
+	simulation.contact_4_kernel(&prestep, &bodies, 1.0 / 60.0, 60, &impulses, mask, .Solve);
 	simd_x86._mm256_storeu_ps(&output[0], bodies[0].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[8], bodies[1].linear_velocity.x);
 	simd_x86._mm256_storeu_ps(&output[16], impulses.penetration[3]);

@@ -1,37 +1,38 @@
 package large_world_precision
 
+import workload "entasis_tools:benchmark/workload"
+
 import "core:math"
-import entasis "entasis:entasis"
-import support "../benchmark_support"
+import physics "entasis:physics"
 
 // sixteen interacting groups share one production world and solver
 // shape records use the existing world-owned registry
-distributed_global_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Status
+distributed_global_build_fixture :: proc(owner: ^Benchmark_Owner) -> physics.Status
 {
-	floor: entasis.Shape_Handle;
-	shape: entasis.Shape_Handle;
-	status: entasis.Status;
-	floor, status = entasis.shape_add(&owner.world, entasis.box(48, 1, 24));
+	floor: physics.Shape_Handle;
+	shape: physics.Shape_Handle;
+	status: physics.Status;
+	floor, status = physics.shape_add(&owner.world, physics.box(48, 1, 24));
 	if status != .Ok
 	{
 		return status;
 	}
-	shape, status = entasis.shape_add(&owner.world, entasis.box(1, 1, 1));
+	shape, status = physics.shape_add(&owner.world, physics.box(1, 1, 1));
 	if status != .Ok
 	{
 		return status;
 	}
-	inertia: entasis.Body_Inertia;
-	inertia, status = entasis.shape_registered_inertia(&owner.world, shape, 1);
+	inertia: physics.Body_Inertia;
+	inertia, status = physics.shape_registered_inertia(&owner.world, shape, 1);
 	if status != .Ok
 	{
 		return status;
 	}
-	description: entasis.Body_Description = entasis.body_dynamic(shape, inertia, entasis.pose(), {}, entasis.body_activity(-1, 32));
+	description: physics.Body_Description = physics.body_dynamic(shape, inertia, physics.pose(), {}, physics.body_activity(-1, 32));
 	description.collidable.maximum_speculative_margin = f32(math.F32_MAX);
 	for group in 0 ..< DISTRIBUTED_WORLD_COUNT
 	{
-		origin: entasis.Global_Position = {DISTRIBUTED_OFFSET + f64(group) * DISTRIBUTED_SEPARATION, 0, 0};
+		origin: physics.Global_Position = {DISTRIBUTED_OFFSET + f64(group) * DISTRIBUTED_SEPARATION, 0, 0};
 		_, status = candidate_static_add(owner, floor, {origin.x, -0.5, 0}, .None);
 		if status != .Ok
 		{
@@ -40,7 +41,7 @@ distributed_global_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Sta
 		for local_index in 0 ..< DISTRIBUTED_BODY_COUNT
 		{
 			index: int = group * DISTRIBUTED_BODY_COUNT + local_index;
-			position: entasis.Global_Position = distributed_fixture_position({origin=origin}, local_index);
+			position: physics.Global_Position = distributed_fixture_position({origin=origin}, local_index);
 			owner.expected_global_positions[index] = position;
 			owner.bodies[index], status = candidate_body_add(owner, description, position);
 			if status != .Ok
@@ -58,7 +59,7 @@ distributed_global_build_fixture :: proc(owner: ^Benchmark_Owner) -> entasis.Sta
 	return .Ok;
 }
 
-distributed_global_validate :: proc(owner: ^Benchmark_Owner, sample: ^support.Benchmark_Sample) -> support.Benchmark_Result
+distributed_global_validate :: proc(owner: ^Benchmark_Owner, sample: ^workload.Benchmark_Sample) -> workload.Benchmark_Result
 {
 	if sample.stats.active_pairs == 0 || sample.stats.active_constraints == 0 ||
 		sample.stats.active_bodies != DISTRIBUTED_BODY_COUNT * DISTRIBUTED_WORLD_COUNT || sample.stats.sleeping_bodies != 0
@@ -69,9 +70,9 @@ distributed_global_validate :: proc(owner: ^Benchmark_Owner, sample: ^support.Be
 	{
 		group: int = index / DISTRIBUTED_BODY_COUNT;
 		x: f64 = global.x - (DISTRIBUTED_OFFSET + f64(group) * DISTRIBUTED_SEPARATION);
-		body: entasis.Body_Description;
-		status: entasis.Status;
-		body, status = entasis.body_get(&owner.world, owner.bodies[index]);
+		body: physics.Body_Description;
+		status: physics.Status;
+		body, status = physics.body_get(&owner.world, owner.bodies[index]);
 		if status != .Ok
 		{
 			return {status=.Validation_Failed, physics_status=status};

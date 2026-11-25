@@ -388,6 +388,50 @@ typedef uint8_t entasis_global_query_kind_t;
  * explicit custom-constraint and reaction position contract
  */
 typedef uint8_t entasis_constraint_position_space_t;
+/**
+ * hierarchy support membership of a prepared chunk
+ */
+typedef uint8_t entasis_destruction_support_t;
+/**
+ * immutable world-support tag of a prepared chunk
+ */
+typedef uint8_t entasis_destruction_anchor_t;
+/**
+ * destruction-specific diagnostic.detail. outer status uses the existing Entasis status type
+ */
+typedef int32_t entasis_destruction_detail_t;
+/**
+ * exact native damage status result
+ */
+typedef uint32_t entasis_destruction_damage_status_t;
+/**
+ * exact native connectivity status result
+ */
+typedef uint32_t entasis_destruction_connectivity_status_t;
+/**
+ * explicit native support policy. Fixed is stationary kinematic, not a Static_Handle
+ */
+typedef uint32_t entasis_destruction_anchor_policy_t;
+/**
+ * no joint remapping. detach requires reserved historical output
+ */
+typedef uint32_t entasis_destruction_external_policy_t;
+/**
+ * native fracture state
+ */
+typedef uint32_t entasis_fracture_state_t;
+/**
+ * native fracture status
+ */
+typedef uint32_t entasis_fracture_status_t;
+/**
+ * collected cut outcome
+ */
+typedef uint32_t entasis_cut_outcome_t;
+/**
+ * native cooking rejection reason
+ */
+typedef uint32_t entasis_cooked_cut_rejection_reason_t;
 
 /**
  * boolean constants
@@ -1147,6 +1191,350 @@ enum {
     ENTASIS_CONSTRAINT_BODY_A_RELATIVE = 1
 };
 
+/**
+ * support coverage values
+ */
+enum {
+    /* hierarchy-only chunk */
+    ENTASIS_DESTRUCTION_SUPPORT_NONE = 0,
+    /* chunk participates in the support graph */
+    ENTASIS_DESTRUCTION_SUPPORT_CHUNK = 1
+};
+
+/**
+ * World-root values. these do not imply a native Static_Handle
+ */
+enum {
+    /* no immutable world root */
+    ENTASIS_DESTRUCTION_ANCHOR_FREE = 0,
+    /* immutable world-root chunk */
+    ENTASIS_DESTRUCTION_ANCHOR_WORLD = 1
+};
+
+/**
+ * failure detail values. successful calls clear the diagnostic. OK namespace values are not emitted
+ */
+enum {
+    /* dispose all assets and instances first */
+    ENTASIS_DESTRUCTION_DETAIL_CONTEXT_IN_USE = 1,
+    /* dispose borrowing instances first */
+    ENTASIS_DESTRUCTION_DETAIL_ASSET_IN_USE = 2,
+    /* requested asset slot is occupied */
+    ENTASIS_DESTRUCTION_DETAIL_ASSET_SLOT_IN_USE = 3,
+    /* the asset slot cannot be reused without wrapping its generation */
+    ENTASIS_DESTRUCTION_DETAIL_ASSET_GENERATION_EXHAUSTED = 4,
+    /* exact native bundle decode result OK */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_OK = 256,
+    /* exact native bundle decode result INVALID_ARGUMENT */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ARGUMENT = 257,
+    /* exact native bundle decode result INVALID_CONTEXT */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_CONTEXT = 258,
+    /* exact native bundle decode result TRUNCATED */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_TRUNCATED = 259,
+    /* exact native bundle decode result BAD_MAGIC */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BAD_MAGIC = 260,
+    /* exact native bundle decode result UNSUPPORTED_VERSION */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_UNSUPPORTED_VERSION = 261,
+    /* exact native bundle decode result INVALID_RECORD */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_RECORD = 262,
+    /* exact native bundle decode result BUDGET_EXCEEDED */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_BUDGET_EXCEEDED = 263,
+    /* exact native bundle decode result INVALID_GEOMETRY */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_GEOMETRY = 264,
+    /* exact native bundle decode result INVALID_ASSET */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_INVALID_ASSET = 265,
+    /* exact native bundle decode result ALLOCATION_FAILED */
+    ENTASIS_DESTRUCTION_DETAIL_BUNDLE_ALLOCATION_FAILED = 266,
+    /* exact native instance result OK */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_OK = 512,
+    /* exact native instance result INVALID_CONTEXT */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_CONTEXT = 513,
+    /* exact native instance result INVALID_ASSET */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_ASSET = 514,
+    /* exact native instance result INVALID_SLOT */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_INVALID_SLOT = 515,
+    /* exact native instance result SLOT_IN_USE */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_SLOT_IN_USE = 516,
+    /* exact native instance result STALE_INSTANCE */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_STALE_INSTANCE = 517,
+    /* exact native instance result GENERATION_EXHAUSTED */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_GENERATION_EXHAUSTED = 518,
+    /* exact native instance result CAPACITY_MISSING */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_CAPACITY_MISSING = 519,
+    /* destroy its exclusive update workspace first */
+    ENTASIS_DESTRUCTION_DETAIL_INSTANCE_IN_USE = 5,
+    /* queued commands or retained events block this operation */
+    ENTASIS_DESTRUCTION_DETAIL_WORKSPACE_BUSY = 6,
+    /* batch does not identify the currently held events */
+    ENTASIS_DESTRUCTION_DETAIL_STALE_BATCH = 7,
+    /* batch serial cannot advance without wrapping */
+    ENTASIS_DESTRUCTION_DETAIL_BATCH_GENERATION_EXHAUSTED = 8,
+    /* exact native damage ok */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_OK = 768,
+    /* exact native damage invalid_argument */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_ARGUMENT = 769,
+    /* exact native damage invalid_command */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_INVALID_COMMAND = 770,
+    /* exact native damage stale_instance */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_STALE_INSTANCE = 771,
+    /* exact native damage capacity_missing */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_CAPACITY_MISSING = 772,
+    /* exact native damage work_remaining */
+    ENTASIS_DESTRUCTION_DETAIL_DAMAGE_WORK_REMAINING = 773,
+    /* exact native connectivity ok */
+    ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_OK = 1024,
+    /* exact native connectivity invalid_argument */
+    ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_INVALID_ARGUMENT = 1025,
+    /* exact native connectivity stale_instance */
+    ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_STALE_INSTANCE = 1026,
+    /* exact native connectivity capacity_missing */
+    ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_CAPACITY_MISSING = 1027,
+    /* exact native connectivity work_remaining */
+    ENTASIS_DESTRUCTION_DETAIL_CONNECTIVITY_WORK_REMAINING = 1028,
+    /* exact native split status: Ok */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_OK = 1280,
+    /* exact native split status: no split */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_NO_SPLIT = 1281,
+    /* exact native split status: invalid argument */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ARGUMENT = 1282,
+    /* exact native split status: invalid asset */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_ASSET = 1283,
+    /* exact native split status: stale instance */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_STALE_INSTANCE = 1284,
+    /* exact native split status: invalid changes */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_INVALID_CHANGES = 1285,
+    /* exact native split status: pending damage */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_PENDING_DAMAGE = 1286,
+    /* exact native split status: parent mismatch */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_PARENT_MISMATCH = 1287,
+    /* exact native split status: mass not representable */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_MASS_NOT_REPRESENTABLE = 1288,
+    /* exact native split status: capacity missing */
+    ENTASIS_DESTRUCTION_DETAIL_SPLIT_CAPACITY_MISSING = 1289,
+    /* exact native staging status: Ok */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_OK = 1536,
+    /* exact native staging status: invalid argument */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ARGUMENT = 1537,
+    /* exact native staging status: invalid World */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_WORLD = 1538,
+    /* exact native staging status: invalid asset */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_INVALID_ASSET = 1539,
+    /* exact native staging status: stale target */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_TARGET = 1540,
+    /* exact native staging status: stale instance */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_STALE_INSTANCE = 1541,
+    /* exact native staging status: changed partition */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_CHANGED_PARTITION = 1542,
+    /* exact native staging status: capacity missing */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_CAPACITY_MISSING = 1543,
+    /* exact native staging status: in use */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_IN_USE = 1544,
+    /* exact native staging status: import failed */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_IMPORT_FAILED = 1545,
+    /* exact native staging status: cleanup blocked */
+    ENTASIS_DESTRUCTION_DETAIL_STAGING_CLEANUP_BLOCKED = 1546,
+    /* exact native commit status: Ok */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_OK = 1792,
+    /* exact native commit status: invalid argument */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_ARGUMENT = 1793,
+    /* exact native commit status: invalid World */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_INVALID_WORLD = 1794,
+    /* exact native commit status: stale target */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_TARGET = 1795,
+    /* exact native commit status: stale instance */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_STALE_INSTANCE = 1796,
+    /* exact native commit status: changed partition */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_CHANGED_PARTITION = 1797,
+    /* exact native commit status: capacity missing */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_CAPACITY_MISSING = 1798,
+    /* exact native commit status: in use */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_IN_USE = 1799,
+    /* exact native commit status: sleeping parent */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_SLEEPING_PARENT = 1800,
+    /* exact native commit status: external constraint */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_EXTERNAL_CONSTRAINT = 1801,
+    /* exact native commit status: anchored component */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_ANCHORED_COMPONENT = 1802,
+    /* exact native commit status: structural failure */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_STRUCTURAL_FAILURE = 1803,
+    /* exact native commit status: cleanup blocked */
+    ENTASIS_DESTRUCTION_DETAIL_COMMIT_CLEANUP_BLOCKED = 1804,
+    /* physical ownership/lifetime admission rejection */
+    ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_IN_USE = 9,
+    /* physical ownership/lifetime admission rejection */
+    ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_PENDING = 10,
+    /* physical ownership/lifetime admission rejection */
+    ENTASIS_DESTRUCTION_DETAIL_PHYSICAL_FAULTED = 11,
+    /* native fracture ok */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_OK = 2304,
+    /* native fracture pending */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_PENDING = 2305,
+    /* native fracture invalid argument */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_ARGUMENT = 2306,
+    /* native fracture invalid source */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_INVALID_SOURCE = 2307,
+    /* native fracture capacity missing */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CAPACITY_MISSING = 2308,
+    /* native fracture geometry rejected */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_GEOMETRY_REJECTED = 2309,
+    /* native fracture cooking failed */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_COOKING_FAILED = 2310,
+    /* native fracture cancelled */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CANCELLED = 2311,
+    /* native fracture stale */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_STALE = 2312,
+    /* native fracture already consumed */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_ALREADY_CONSUMED = 2313,
+    /* native fracture cleanup failed */
+    ENTASIS_DESTRUCTION_DETAIL_FRACTURE_CLEANUP_FAILED = 2314
+};
+
+/**
+ * native progress status. read valid progress outputs even when outer status reports capacity or unfinished work
+ */
+enum {
+    /* native ok */
+    ENTASIS_DESTRUCTION_DAMAGE_OK = 0,
+    /* native invalid argument */
+    ENTASIS_DESTRUCTION_DAMAGE_INVALID_ARGUMENT = 1,
+    /* native invalid command */
+    ENTASIS_DESTRUCTION_DAMAGE_INVALID_COMMAND = 2,
+    /* native stale instance */
+    ENTASIS_DESTRUCTION_DAMAGE_STALE_INSTANCE = 3,
+    /* native capacity missing */
+    ENTASIS_DESTRUCTION_DAMAGE_CAPACITY_MISSING = 4,
+    /* native work remaining */
+    ENTASIS_DESTRUCTION_DAMAGE_WORK_REMAINING = 5
+};
+
+/**
+ * native progress status. read valid progress outputs even when outer status reports capacity or unfinished work
+ */
+enum {
+    /* native ok */
+    ENTASIS_DESTRUCTION_CONNECTIVITY_OK = 0,
+    /* native invalid argument */
+    ENTASIS_DESTRUCTION_CONNECTIVITY_INVALID_ARGUMENT = 1,
+    /* native stale instance */
+    ENTASIS_DESTRUCTION_CONNECTIVITY_STALE_INSTANCE = 2,
+    /* native capacity missing */
+    ENTASIS_DESTRUCTION_CONNECTIVITY_CAPACITY_MISSING = 3,
+    /* native work remaining */
+    ENTASIS_DESTRUCTION_CONNECTIVITY_WORK_REMAINING = 4
+};
+
+/**
+ * explicit native support policy. Fixed is stationary kinematic, not a Static_Handle
+ */
+enum {
+    /* reject anchored */
+    ENTASIS_DESTRUCTION_ANCHOR_POLICY_REJECT_ANCHORED = 0,
+    /* Fixed */
+    ENTASIS_DESTRUCTION_ANCHOR_POLICY_FIXED = 1,
+    /* Kinematic */
+    ENTASIS_DESTRUCTION_ANCHOR_POLICY_KINEMATIC = 2
+};
+
+/**
+ * no joint remapping. detach requires reserved historical output
+ */
+enum {
+    /* reject connected */
+    ENTASIS_DESTRUCTION_EXTERNAL_POLICY_REJECT_CONNECTED = 0,
+    /* detach and report */
+    ENTASIS_DESTRUCTION_EXTERNAL_POLICY_DETACH_AND_REPORT = 1
+};
+
+/**
+ * exact native job state
+ */
+enum {
+    /* Empty */
+    ENTASIS_FRACTURE_STATE_EMPTY = 0,
+    /* Prepared */
+    ENTASIS_FRACTURE_STATE_PREPARED = 1,
+    /* Topology */
+    ENTASIS_FRACTURE_STATE_TOPOLOGY = 2,
+    /* Classified */
+    ENTASIS_FRACTURE_STATE_CLASSIFIED = 3,
+    /* Clipped */
+    ENTASIS_FRACTURE_STATE_CLIPPED = 4,
+    /* Ready */
+    ENTASIS_FRACTURE_STATE_READY = 5,
+    /* no cut */
+    ENTASIS_FRACTURE_STATE_NO_CUT = 6,
+    /* failed */
+    ENTASIS_FRACTURE_STATE_FAILED = 7,
+    /* Cancelled */
+    ENTASIS_FRACTURE_STATE_CANCELLED = 8,
+    /* stale */
+    ENTASIS_FRACTURE_STATE_STALE = 9,
+    /* Published */
+    ENTASIS_FRACTURE_STATE_PUBLISHED = 10,
+    /* Released */
+    ENTASIS_FRACTURE_STATE_RELEASED = 11,
+    /* Faulted */
+    ENTASIS_FRACTURE_STATE_FAULTED = 12
+};
+
+/**
+ * exact native job status
+ */
+enum {
+    /* Ok */
+    ENTASIS_FRACTURE_STATUS_OK = 0,
+    /* pending */
+    ENTASIS_FRACTURE_STATUS_PENDING = 1,
+    /* invalid argument */
+    ENTASIS_FRACTURE_STATUS_INVALID_ARGUMENT = 2,
+    /* invalid source */
+    ENTASIS_FRACTURE_STATUS_INVALID_SOURCE = 3,
+    /* capacity missing */
+    ENTASIS_FRACTURE_STATUS_CAPACITY_MISSING = 4,
+    /* geometry rejected */
+    ENTASIS_FRACTURE_STATUS_GEOMETRY_REJECTED = 5,
+    /* cooking failed */
+    ENTASIS_FRACTURE_STATUS_COOKING_FAILED = 6,
+    /* Cancelled */
+    ENTASIS_FRACTURE_STATUS_CANCELLED = 7,
+    /* stale */
+    ENTASIS_FRACTURE_STATUS_STALE = 8,
+    /* already consumed */
+    ENTASIS_FRACTURE_STATUS_ALREADY_CONSUMED = 9,
+    /* cleanup failed */
+    ENTASIS_FRACTURE_STATUS_CLEANUP_FAILED = 10
+};
+
+/**
+ * outcome of a collected cut
+ */
+enum {
+    /* failed, cancelled or stale completion */
+    ENTASIS_CUT_OUTCOME_FAILED = 0,
+    /* the plane did not split the hull */
+    ENTASIS_CUT_OUTCOME_NO_CUT = 1,
+    /* cooking rejected a numerical limit with a diagnostic reason */
+    ENTASIS_CUT_OUTCOME_NUMERICAL_REFUSAL = 2,
+    /* cooking completed both halves */
+    ENTASIS_CUT_OUTCOME_COMPLETE = 3
+};
+
+/**
+ * exact native cooking rejection reason
+ */
+enum {
+    /* cooking reported no precise reason */
+    ENTASIS_COOKED_CUT_REJECTION_NONE = 0,
+    /* Float32 cannot represent the cut center within its local error bound */
+    ENTASIS_COOKED_CUT_REJECTION_CENTER_NOT_REPRESENTABLE = 1,
+    /* a half falls below the minimum hull volume */
+    ENTASIS_COOKED_CUT_REJECTION_BELOW_MINIMUM_VOLUME = 2,
+    /* recentering a half changes its volume beyond the error bound */
+    ENTASIS_COOKED_CUT_REJECTION_RECENTERED_VOLUME_NOT_PRESERVED = 3,
+    /* the inverse inertia product falls outside its error bound */
+    ENTASIS_COOKED_CUT_REJECTION_INVERSE_PRODUCT_NOT_PRESERVED = 4
+};
+
 typedef struct entasis_string_view_t entasis_string_view_t;
 typedef struct entasis_body_handle_t entasis_body_handle_t;
 typedef struct entasis_static_handle_t entasis_static_handle_t;
@@ -1272,6 +1660,28 @@ typedef struct entasis_global_query_result_t entasis_global_query_result_t;
 #if ENTASIS_PRECISION_MIXED64
 typedef struct entasis_global_query_scratch_t entasis_global_query_scratch_t;
 #endif /* ENTASIS_PRECISION_MIXED64 */
+typedef struct entasis_destruction_context_t entasis_destruction_context_t;
+typedef struct entasis_destruction_asset_t entasis_destruction_asset_t;
+typedef struct entasis_destruction_instance_t entasis_destruction_instance_t;
+typedef struct entasis_destruction_decode_limits_t entasis_destruction_decode_limits_t;
+typedef struct entasis_destruction_asset_counts_t entasis_destruction_asset_counts_t;
+typedef struct entasis_destruction_instance_counts_t entasis_destruction_instance_counts_t;
+typedef struct entasis_destruction_render_reference_t entasis_destruction_render_reference_t;
+typedef struct entasis_destruction_workspace_t entasis_destruction_workspace_t;
+typedef struct entasis_destruction_workspace_description_t entasis_destruction_workspace_description_t;
+typedef struct entasis_destruction_workspace_counts_t entasis_destruction_workspace_counts_t;
+typedef struct entasis_destruction_damage_command_t entasis_destruction_damage_command_t;
+typedef struct entasis_destruction_damage_result_t entasis_destruction_damage_result_t;
+typedef struct entasis_destruction_connectivity_result_t entasis_destruction_connectivity_result_t;
+typedef struct entasis_destruction_component_event_t entasis_destruction_component_event_t;
+typedef struct entasis_destruction_physical_t entasis_destruction_physical_t;
+typedef struct entasis_destruction_physical_description_t entasis_destruction_physical_description_t;
+typedef struct entasis_destruction_replacement_result_t entasis_destruction_replacement_result_t;
+typedef struct entasis_fracture_worker_t entasis_fracture_worker_t;
+typedef struct entasis_fracture_job_t entasis_fracture_job_t;
+typedef struct entasis_fracture_token_t entasis_fracture_token_t;
+typedef struct entasis_fracture_limits_t entasis_fracture_limits_t;
+typedef struct entasis_fracture_activation_t entasis_fracture_activation_t;
 typedef struct entasis_version_t entasis_version_t;
 typedef struct entasis_matrix3x3_t entasis_matrix3x3_t;
 typedef struct entasis_bounding_box_t entasis_bounding_box_t;
@@ -1368,6 +1778,14 @@ typedef struct entasis_global_sweep_result_t entasis_global_sweep_result_t;
 #if ENTASIS_PRECISION_MIXED64
 typedef struct entasis_global_distance_geometry_t entasis_global_distance_geometry_t;
 #endif /* ENTASIS_PRECISION_MIXED64 */
+typedef struct entasis_destruction_context_description_t entasis_destruction_context_description_t;
+typedef struct entasis_destruction_bond_t entasis_destruction_bond_t;
+typedef struct entasis_destruction_replacement_event_t entasis_destruction_replacement_event_t;
+typedef struct entasis_destruction_fragment_t entasis_destruction_fragment_t;
+typedef struct entasis_fracture_worker_description_t entasis_fracture_worker_description_t;
+typedef struct entasis_fracture_request_t entasis_fracture_request_t;
+typedef struct entasis_fracture_completion_t entasis_fracture_completion_t;
+typedef struct entasis_fracture_activation_event_t entasis_fracture_activation_event_t;
 typedef struct entasis_body_description_t entasis_body_description_t;
 typedef struct entasis_static_description_t entasis_static_description_t;
 typedef struct entasis_default_narrow_policy_t entasis_default_narrow_policy_t;
@@ -1414,6 +1832,7 @@ typedef struct entasis_global_shape_distance_result_t entasis_global_shape_dista
 #if ENTASIS_PRECISION_MIXED64
 typedef struct entasis_global_distance_query_t entasis_global_distance_query_t;
 #endif /* ENTASIS_PRECISION_MIXED64 */
+typedef struct entasis_destruction_chunk_t entasis_destruction_chunk_t;
 typedef struct entasis_world_description_t entasis_world_description_t;
 typedef struct entasis_narrow_policy_t entasis_narrow_policy_t;
 typedef struct entasis_contact_manifold_t entasis_contact_manifold_t;

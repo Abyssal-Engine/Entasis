@@ -2,6 +2,14 @@
 
 Run example build and run commands from the extracted package root. This package compiles Entasis directly into Odin applications and does not include C ABI build scripts, tests or benchmarks
 
+## Source layout
+
+The engine collection is `entasis=<package-root>/src`. Import `entasis:physics` for the native API, `entasis:cooking` for offline preparation and `entasis:destruction` for explicit destruction operations. The source package also contains `entasis:memory`, `entasis:collections`, `entasis:math`, `entasis:threading` and the implementation libraries `entasis:internal/simulation` and `entasis:internal/wide`
+
+The scalar math package declares `entasis_math` to keep its identity distinct from `core:math` under Odin's `-vet`. Use `import math "entasis:math"` and, when needed, `import core_math "core:math"`
+
+The archive contains 38 API programs under `examples/api`. The example owners bind `entasis_examples=<package-root>/examples` for cross-example imports. They need no development collection. The shipped script closure contains example discovery, Odin build/profile support, Windows process execution, toolchain selection/provisioning and the pinned toolchain declarations. It excludes Test support and benchmark catalogs
+
 ## Requirements
 
 Supported targets are Linux and Windows on AMD64, the x86-64 CPU architecture. Compiled applications require the `x86-64-v3` instruction-set level, including AVX2
@@ -59,4 +67,4 @@ Builds replace previous outputs in `build/examples/<configuration>/`. `BUILD_EXA
 
 Example Build and Run accept `--precision float32` or `--precision mixed64`, defaulting to float32. PowerShell uses `-Precision Float32` or `-Precision Mixed64`. For direct Odin compilation, add `-define:ENTASIS_PRECISION=mixed64` to your application's compile arguments
 
-The source package contains one engine tree. Every linked Entasis package uses the same compile-time selection. Mixed64 examples are written under `build/examples/<configuration>/mixed64/`, while float32 uses the configuration directory directly. See [world precision](odin/reference/WORLD.md#precision-profiles-and-origin-frames) for coordinate behavior and the [large-world example](../examples/headless/large_world_precision/README.md) for commands
+The source package contains one engine tree. Every linked Entasis package uses the same compile-time selection. Mixed64 examples are written under `build/examples/<configuration>/mixed64/`, while float32 uses the configuration directory directly. See [world precision](odin/reference/WORLD.md#precision-profiles-and-origin-frames) for coordinate behavior and the [large-world example](../examples/api/large_world_precision/README.md) for commands

@@ -1,11 +1,12 @@
 package precision_targets_tests
 
+import memory "entasis:memory"
+
 import "base:runtime"
 import "core:mem"
 import "core:os"
 import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import simulation "entasis:internal/simulation"
 
 Fallible_Target_Allocation :: struct
 {
@@ -42,14 +43,14 @@ precision_target_wake_allocation_failures_preserve_sleeping_authority :: proc(t:
 			scene: Scene;
 			mem.tracking_allocator_init(&scene.tracker, os.heap_allocator(), os.heap_allocator());
 			state: Fallible_Target_Allocation = {backing=mem.tracking_allocator(&scene.tracker)};
-			testing.expect_value(t, util.buffer_pool_initialize_with_allocator(&scene.pool,
-				{procedure=fallible_target_allocate, data=&state}, 128), util.Memory_Status.Ok);
-			memory_status: util.Memory_Status;
-			scene.storage, memory_status = util.buffer_pool_take_at_least(&scene.pool, physics.Simulation, 1);
-			testing.expect_value(t, memory_status, util.Memory_Status.Ok);
+			testing.expect_value(t, memory.buffer_pool_initialize_with_allocator(&scene.pool,
+				{procedure=fallible_target_allocate, data=&state}, 128), memory.Memory_Status.Ok);
+			memory_status: memory.Memory_Status;
+			scene.storage, memory_status = memory.buffer_pool_take_at_least(&scene.pool, simulation.Simulation, 1);
+			testing.expect_value(t, memory_status, memory.Memory_Status.Ok);
 			scene.simulation = &scene.storage.memory[0];
 			scene.simulation^ = {};
-			description: physics.Simulation_Create_Description = physics.simulation_create_description_default(&scene.pool);
+			description: simulation.Simulation_Create_Description = simulation.simulation_create_description_default(&scene.pool);
 			description.allocation_sizes = {
 				bodies=16, statics=8, inactive_body_sets=16, shapes_per_type=8, constraints=32,
 				constraint_batches=4, initial_constraints_per_type_batch=8, minimum_constraints_per_body=4,
@@ -57,12 +58,12 @@ precision_target_wake_allocation_failures_preserve_sleeping_authority :: proc(t:
 				pending_pairs_per_worker=32, workers=1,
 			};
 			description.solve_description = {velocity_iteration_count=2, substep_count=1, fallback_batch_threshold=2};
-			testing.expect_value(t, physics.simulation_create(scene.simulation, &description).status, physics.Physics_Status.Ok);
-			position: physics.Global_Position = {1e9, -1e9, 1e9};
-			body: physics.Body_Handle = add_body(t, &scene, position);
-			handle: physics.Constraint_Handle = add_float_target(t, &scene, body, {1e9, -1e9, 1e9}, kind);
-			target: physics.Global_Position = {1e9 + 0.001953125, -1e9, 1e9};
-			testing.expect_value(t, physics.simulation_set_constraint_global_target(scene.simulation, handle, target), physics.Physics_Status.Ok);
+			testing.expect_value(t, simulation.simulation_create(scene.simulation, &description).status, simulation.Physics_Status.Ok);
+			position: simulation.Global_Position = {1e9, -1e9, 1e9};
+			body: simulation.Body_Handle = add_body(t, &scene, position);
+			handle: simulation.Constraint_Handle = add_float_target(t, &scene, body, {1e9, -1e9, 1e9}, kind);
+			target: simulation.Global_Position = {1e9 + 0.001953125, -1e9, 1e9};
+			testing.expect_value(t, simulation.simulation_set_constraint_global_target(scene.simulation, handle, target), simulation.Physics_Status.Ok);
 			sleep_body(t, &scene, body);
 			set_index: i32 = scene.simulation.bodies.handle_to_location.memory[body.value].set_index;
 			// consume the released active slot, then fill its existing capacity.
@@ -73,10 +74,10 @@ precision_target_wake_allocation_failures_preserve_sleeping_authority :: proc(t:
 				add_body(t, &scene, {f64(index), 0, 0});
 			}
 			state.reject_at = state.requests + fail_after;
-			updated: physics.Global_Position = {target.x + 0.015625, target.y, target.z};
-			status: physics.Physics_Status = physics.simulation_set_constraint_global_target(scene.simulation, handle, updated);
+			updated: simulation.Global_Position = {target.x + 0.015625, target.y, target.z};
+			status: simulation.Physics_Status = simulation.simulation_set_constraint_global_target(scene.simulation, handle, updated);
 			state.reject_at = 0;
-			testing.expect_value(t, scene.simulation.state, physics.Simulation_State.Ready);
+			testing.expect_value(t, scene.simulation.state, simulation.Simulation_State.Ready);
 			testing.expect(t, status == .Ok || status == .Capacity_Missing);
 			if status == .Ok
 			{

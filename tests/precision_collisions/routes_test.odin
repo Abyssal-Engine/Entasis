@@ -1,15 +1,17 @@
 package precision_collisions_tests
 
-import "core:testing"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
+import math "entasis:math"
+import threading "entasis:threading"
 
-current_route :: proc "contextless" (scene: ^Scene, workers: int) -> physics.Narrow_Phase_Collision_Route
+import "core:testing"
+import simulation "entasis:internal/simulation"
+
+current_route :: proc "contextless" (scene: ^Scene, workers: int) -> simulation.Narrow_Phase_Collision_Route
 {
-	route: physics.Narrow_Phase_Collision_Route = physics.narrow_phase_collision_route_state(&scene.simulation.narrow_phase, workers);
+	route: simulation.Narrow_Phase_Collision_Route = simulation.narrow_phase_collision_route_state(&scene.simulation.narrow_phase, workers);
 	if route == .Predecessor
 	{
-		route = physics.narrow_phase_box_sphere_route_state(&scene.simulation.narrow_phase, workers);
+		route = simulation.narrow_phase_box_sphere_route_state(&scene.simulation.narrow_phase, workers);
 	}
 	return route;
 }
@@ -32,8 +34,8 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 					completion = .Materialized;
 				}
 				scene_initialize(t, scene, completion);
-				shape_a: physics.Typed_Index = add_shape(t, scene, kind);
-				shape_b: physics.Typed_Index = shape_a;
+				shape_a: simulation.Typed_Index = add_shape(t, scene, kind);
+				shape_b: simulation.Typed_Index = shape_a;
 				if kind == .Sphere
 				{
 					shape_b = add_shape(t, scene, .Box);
@@ -45,8 +47,8 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 				}
 				for pair in 0 ..< count
 				{
-					a: physics.Typed_Index = shape_a;
-					b: physics.Typed_Index = shape_b;
+					a: simulation.Typed_Index = shape_a;
+					b: simulation.Typed_Index = shape_b;
 					if kind == .Sphere
 					{
 						switch pair % 4
@@ -61,8 +63,8 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 						}
 					}
 					x: f64 = base + f64(pair) * 128 + 0.03125;
-					body: physics.Body_Handle = add_body(t, scene, a, {x, -base + 0.9375, base + 0.125});
-					body_motion(t, scene, body).pose.orientation = util.quaternion_from_axis_angle({0, 1, 0}, f32(pair % 3) * 0.0625);
+					body: simulation.Body_Handle = add_body(t, scene, a, {x, -base + 0.9375, base + 0.125});
+					body_motion(t, scene, body).pose.orientation = math.quaternion_from_axis_angle({0, 1, 0}, f32(pair % 3) * 0.0625);
 					if pair % 3 == 0
 					{
 						_ = add_body(t, scene, b, {x, -base, base + 0.125}, .Kinematic);
@@ -72,8 +74,8 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 						_ = add_static(t, scene, b, {x, -base, base + 0.125});
 					}
 				}
-				testing.expect_value(t, physics.broad_phase_update_bounds(&scene.simulation.broad_phase), physics.Physics_Status.Ok);
-				expected: physics.Narrow_Phase_Collision_Route = .Box_Direct;
+				testing.expect_value(t, simulation.broad_phase_update_bounds(&scene.simulation.broad_phase), simulation.Physics_Status.Ok);
+				expected: simulation.Narrow_Phase_Collision_Route = .Box_Direct;
 				if kind == .Hull
 				{
 					expected = .Hull_Direct;
@@ -86,9 +88,9 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 				{
 					expected = .Predecessor;
 				}
-				testing.expect_value(t, physics.narrow_phase_prepare_batchers(&scene.simulation.narrow_phase, 1), physics.Physics_Status.Ok);
+				testing.expect_value(t, simulation.narrow_phase_prepare_batchers(&scene.simulation.narrow_phase, 1), simulation.Physics_Status.Ok);
 				testing.expect_value(t, current_route(scene, 1), expected);
-				testing.expect_value(t, physics.narrow_phase_execute(&scene.simulation.narrow_phase), physics.Physics_Status.Ok);
+				testing.expect_value(t, simulation.narrow_phase_execute(&scene.simulation.narrow_phase), simulation.Physics_Status.Ok);
 				testing.expect_value(t, scene.simulation.narrow_phase.pair_cache.mapping.count, count);
 			}
 			expect_contact_sets_equal(t, &scenes[0], &scenes[1]);
@@ -105,19 +107,19 @@ precision_direct_routes_match_materialized_for_every_simd_tail :: proc(t: ^testi
 precision_coarse_candidates_parallel_contacts_and_prepared_allocations :: proc(t: ^testing.T)
 {
 	scenes: [2]Scene;
-	dispatcher: util.Thread_Dispatcher;
-	testing.expect_value(t, util.thread_dispatcher_initialize(&dispatcher, 4, 65536), util.Threading_Status.Ok);
-	defer util.thread_dispatcher_shutdown(&dispatcher);
-	boundary: ^util.Thread_Dispatcher_Boundary = util.thread_dispatcher_boundary(&dispatcher);
+	dispatcher: threading.Thread_Dispatcher;
+	testing.expect_value(t, threading.thread_dispatcher_initialize(&dispatcher, 4, 65536), threading.Threading_Status.Ok);
+	defer threading.thread_dispatcher_shutdown(&dispatcher);
+	boundary: ^threading.Thread_Dispatcher_Boundary = threading.thread_dispatcher_boundary(&dispatcher);
 	for variant in 0 ..< 2
 	{
 		scene: ^Scene = &scenes[variant];
 		scene_initialize(t, scene, .Stored, 256);
 		// reserve for conservative active/static overlap candidates before measuring
-		capacity: physics.Simulation_Allocation_Sizes = scene.simulation.allocation_sizes;
+		capacity: simulation.Simulation_Allocation_Sizes = scene.simulation.allocation_sizes;
 		capacity.broad_phase_candidates = 32768;
-		testing.expect_value(t, physics.simulation_ensure_capacity(scene.simulation, capacity), physics.Physics_Status.Ok);
-		shape: physics.Typed_Index = add_shape(t, scene, .Box);
+		testing.expect_value(t, simulation.simulation_ensure_capacity(scene.simulation, capacity), simulation.Physics_Status.Ok);
+		shape: simulation.Typed_Index = add_shape(t, scene, .Box);
 		for pair in 0 ..< 97
 		{
 			x: f64 = 1e9 + f64(pair % 10) * 4 + 0.03125;
@@ -125,12 +127,12 @@ precision_coarse_candidates_parallel_contacts_and_prepared_allocations :: proc(t
 			_ = add_body(t, scene, shape, {x, 1e9 + 0.9375, z});
 			_ = add_static(t, scene, shape, {x, 1e9, z});
 		}
-		selected: ^util.Thread_Dispatcher_Boundary;
+		selected: ^threading.Thread_Dispatcher_Boundary;
 		if variant == 1
 		{
 			selected = boundary;
 		}
-		testing.expect_value(t, physics.narrow_phase_execute(&scene.simulation.narrow_phase, selected), physics.Physics_Status.Ok);
+		testing.expect_value(t, simulation.narrow_phase_execute(&scene.simulation.narrow_phase, selected), simulation.Physics_Status.Ok);
 		testing.expect_value(t, scene.simulation.narrow_phase.pair_cache.mapping.count, 97);
 	}
 	expect_contact_sets_equal(t, &scenes[0], &scenes[1]);
@@ -138,8 +140,8 @@ precision_coarse_candidates_parallel_contacts_and_prepared_allocations :: proc(t
 	bytes: i64 = scenes[0].tracker.current_memory_allocated;
 	for _ in 0 ..< 128
 	{
-		testing.expect_value(t, physics.narrow_phase_execute(&scenes[0].simulation.narrow_phase), physics.Physics_Status.Ok);
-		testing.expect_value(t, physics.narrow_phase_execute(&scenes[1].simulation.narrow_phase, boundary), physics.Physics_Status.Ok);
+		testing.expect_value(t, simulation.narrow_phase_execute(&scenes[0].simulation.narrow_phase), simulation.Physics_Status.Ok);
+		testing.expect_value(t, simulation.narrow_phase_execute(&scenes[1].simulation.narrow_phase, boundary), simulation.Physics_Status.Ok);
 		expect_contact_sets_equal(t, &scenes[0], &scenes[1]);
 	}
 	testing.expect_value(t, scenes[0].tracker.total_allocation_count, allocations);

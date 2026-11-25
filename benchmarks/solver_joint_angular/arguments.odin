@@ -1,14 +1,14 @@
 package solver_joint_angular
 
-import "core:fmt"
-import support "../benchmark_support"
+import workload "entasis_tools:benchmark/workload"
+import fixture "entasis_tools:benchmark/fixtures/solver_joint_angular"
 
-Scenario :: support.Solver_Joint_Scenario;
-Observation_Mode :: support.Solver_Observation_Mode;
-Options :: support.Solver_Angular_Options;
+import "core:fmt"
+
+Scenario :: workload.Solver_Joint_Scenario;
 SCENARIO_NAMES :: [Scenario]string{.Hinge="hinge", .Weld="weld", .Mixed="mixed"};
 
-canonical_parameters :: proc(o: Options, buffer: []u8) -> string
+canonical_parameters :: proc(o: fixture.Options, buffer: []u8) -> string
 {
 	angular: string = "gyro" if o.angular_mode == .Conserve_Momentum_With_Gyroscopic_Torque else "momentum";
 	names: [Scenario]string = SCENARIO_NAMES;

@@ -1,16 +1,19 @@
 package solver_contact_work
 
+import memory "entasis:memory"
+import threading "entasis:threading"
+
+import workload "entasis_tools:benchmark/workload"
+
 import "core:fmt"
 import "core:math"
 import "core:os"
 import "core:slice"
 import "core:time"
-import physics "entasis:entasis_physics"
-import util "entasis:entasis_utilities"
-import support "../benchmark_support"
-import contacts "../solver_contacts"
+import simulation "entasis:internal/simulation"
+import contacts "entasis_tools:benchmark/solver_contacts"
 
-#assert(util.PRECISION_MODE == .Float_Coordinates);
+#assert(simulation.PRECISION_MODE == .Float_Coordinates);
 MEASURED_PASSES :: 100;
 WARMUP_PASSES :: 10;
 
@@ -22,19 +25,19 @@ Measurement :: struct
 	completed, quality_failures: int,
 	pool_before, pool_after: u64,
 	worker_pool_before, worker_pool_after: u64,
-	solve_status: physics.Physics_Status,
+	solve_status: simulation.Physics_Status,
 }
 
-measure :: proc(replay: ^contacts.Replay, dispatcher: ^util.Thread_Dispatcher, scratch: []f64) -> Measurement
+measure :: proc(replay: ^contacts.Replay, dispatcher: ^threading.Thread_Dispatcher, scratch: []f64) -> Measurement
 {
 	result: Measurement;
-	boundary: ^util.Thread_Dispatcher_Boundary = util.thread_dispatcher_boundary(dispatcher);
+	boundary: ^threading.Thread_Dispatcher_Boundary = threading.thread_dispatcher_boundary(dispatcher);
 	for pass: int = -WARMUP_PASSES; pass < MEASURED_PASSES; pass += 1
 	{
 		if pass == 0
 		{
-			result.pool_before = util.buffer_pool_total_allocated_byte_count(replay.pool);
-			result.worker_pool_before = util.worker_buffer_pools_total_allocated_byte_count(&dispatcher.worker_pools);
+			result.pool_before = memory.buffer_pool_total_allocated_byte_count(replay.pool);
+			result.worker_pool_before = memory.worker_buffer_pools_total_allocated_byte_count(&dispatcher.worker_pools);
 		}
 		contacts.replay_reset(replay);
 		start: time.Tick = time.tick_now();
@@ -62,8 +65,8 @@ measure :: proc(replay: ^contacts.Replay, dispatcher: ^util.Thread_Dispatcher, s
 			result.quality_failures += 1;
 		}
 	}
-	result.pool_after = util.buffer_pool_total_allocated_byte_count(replay.pool);
-	result.worker_pool_after = util.worker_buffer_pools_total_allocated_byte_count(&dispatcher.worker_pools);
+	result.pool_after = memory.buffer_pool_total_allocated_byte_count(replay.pool);
+	result.worker_pool_after = memory.worker_buffer_pools_total_allocated_byte_count(&dispatcher.worker_pools);
 	return result;
 }
 
@@ -131,7 +134,7 @@ write_measurement :: proc(o: Options, input: ^contacts.Input, counts: contacts.C
 		}
 	}
 	origin: string = "accepted" if input.origin == .Accepted else "r02-pairs";
-	parameters_buffer: [support.PARAMETER_CAPACITY]u8;
+	parameters_buffer: [workload.PARAMETER_CAPACITY]u8;
 	parameters: string = fmt.bprintf(parameters_buffer[:], "workload=solver_contact_work;origin=%s;capture-step=%d;region=prepare-and-solver-without-final-pose;velocity-iterations=1;substeps=4;timestep-hz=60;measured-passes=100;warmup-passes=10;warmup-cycle=reset-solve-observe;cache=reset-warmed;observer-summary=maximum-over-calls;type-counts=%d|%d|%d|%d|%d|%d|%d|%d",
 		origin, input.step, counts.type_counts[0], counts.type_counts[1], counts.type_counts[2], counts.type_counts[3],
 		counts.type_counts[4], counts.type_counts[5], counts.type_counts[6], counts.type_counts[7]);
@@ -152,7 +155,7 @@ write_measurement :: proc(o: Options, input: ^contacts.Input, counts: contacts.C
 	}
 	if size == 0
 	{
-		fmt.fprintln(file, "case_status,metric_status,worker_count,processor_affinity,bodies,constraints,batches,fallback_manifolds,contact_input,contact_points,point_updates,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,call_p50_ms,call_p95_ms,call_max_ms,ms_per_1000_point_updates,physics_status,quality_coverage,quality_failures,residual_max_mps,residual_rms_mps,residual_p95_mps,negative_impulse_max,friction_violation_max,twist_violation_max,pool_capacity_before,pool_capacity_after,worker_pool_capacity_before,worker_pool_capacity_after,precision,benchmark_parameters"+support.RECORDING_HEADER);
+		fmt.fprintln(file, "case_status,metric_status,worker_count,processor_affinity,bodies,constraints,batches,fallback_manifolds,contact_input,contact_points,point_updates,measured_passes,warmup_passes,fixed_elapsed_ms,pass_ms,call_p50_ms,call_p95_ms,call_max_ms,ms_per_1000_point_updates,physics_status,quality_coverage,quality_failures,residual_max_mps,residual_rms_mps,residual_p95_mps,negative_impulse_max,friction_violation_max,twist_violation_max,pool_capacity_before,pool_capacity_after,worker_pool_capacity_before,worker_pool_capacity_after,precision,benchmark_parameters"+workload.RECORDING_HEADER);
 	}
 	updates: i64 = contacts.logical_point_updates(input, MEASURED_PASSES);
 	fmt.fprintfln(file, "%s,%s,%d,%d,%d,%d,%d,%d,\"%s\",%d,%d,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%s,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%d,%d,%d,%d,%s,\"%s\",,,off,native_step_sum",
@@ -161,7 +164,7 @@ write_measurement :: proc(o: Options, input: ^contacts.Input, counts: contacts.C
 		p50, p95, maximum, 1000*m.elapsed_ms/f64(updates), physics_status, m.completed, m.quality_failures,
 		worst.residual_max_mps, worst.residual_rms_mps, worst.residual_p95_mps, worst.negative_impulse_max,
 		worst.friction_violation_max, worst.twist_violation_max, m.pool_before, m.pool_after,
-		m.worker_pool_before, m.worker_pool_after, util.PRECISION_NAME, parameters);
+		m.worker_pool_before, m.worker_pool_after, simulation.PRECISION_NAME, parameters);
 	fmt.printfln("CONTACT_WORK_COMPLETE samples=%d/%d solve=%v quality_failures=%d pool_before=%d pool_after=%d worker_pool_before=%d worker_pool_after=%d exit_code=%d",
 		m.completed, MEASURED_PASSES, m.solve_status, m.quality_failures, m.pool_before, m.pool_after, m.worker_pool_before, m.worker_pool_after, exit_code);
 	return exit_code;
@@ -180,12 +183,12 @@ work_run :: proc(o: Options) -> int
 	counts: contacts.Counts = contacts.input_counts(&input);
 	scratch: []f64 = make([]f64, int(counts.points));
 	defer delete(scratch);
-	pool: util.Buffer_Pool;
-	if util.buffer_pool_initialize(&pool, 65_536) != .Ok
+	pool: memory.Buffer_Pool;
+	if memory.buffer_pool_initialize(&pool, 65_536) != .Ok
 	{
 		return 3;
 	}
-	defer util.buffer_pool_dispose(&pool);
+	defer memory.buffer_pool_dispose(&pool);
 	replay: contacts.Replay;
 	defer contacts.replay_destroy(&replay);
 	if contacts.replay_create(&replay, &input, &pool) != .Ok
@@ -193,12 +196,12 @@ work_run :: proc(o: Options) -> int
 		fmt.eprintln("CONTACT_WORK_REPLAY_CREATE_FAILED");
 		return 3;
 	}
-	dispatcher: util.Thread_Dispatcher;
-	if util.thread_dispatcher_initialize(&dispatcher, o.workers, 65_536) != .Ok
+	dispatcher: threading.Thread_Dispatcher;
+	if threading.thread_dispatcher_initialize(&dispatcher, o.workers, 65_536) != .Ok
 	{
 		return 3;
 	}
-	defer util.thread_dispatcher_shutdown(&dispatcher);
+	defer threading.thread_dispatcher_shutdown(&dispatcher);
 	m: Measurement = measure(&replay, &dispatcher, scratch);
 	return write_measurement(o, &input, counts, &m);
 }
@@ -206,7 +209,7 @@ work_run :: proc(o: Options) -> int
 main :: proc()
 {
 	o: Options;
-	status: support.Admission;
+	status: workload.Admission;
 	o, status = parse_options(os.args[1:]);
 	if status != .Ok
 	{

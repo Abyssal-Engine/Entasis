@@ -31,7 +31,7 @@ For add operations, caller-owned handle output must have at least the input leng
 
 Batch procedures do not create hidden command storage. Input arrays, output arrays, and result counts belong to the caller
 
-[`box_pile_batch`](../../../examples/headless/box_pile_batch/main.odin) shows body batch creation
+[`box_pile_batch`](../../../examples/api/box_pile_batch/main.odin) shows body batch creation
 
 ## Shape batches
 

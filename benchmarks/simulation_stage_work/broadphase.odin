@@ -1,8 +1,8 @@
 package simulation_stage_work
 
-import physics "entasis:entasis_physics"
+import simulation "entasis:internal/simulation"
 
-pair_key :: proc "contextless" (a, b: physics.Collidable_Reference) -> u64
+pair_key :: proc "contextless" (a, b: simulation.Collidable_Reference) -> u64
 {
 	lo, hi: u32 = a.packed, b.packed;
 	if lo > hi
@@ -12,7 +12,7 @@ pair_key :: proc "contextless" (a, b: physics.Collidable_Reference) -> u64
 	return u64(lo) << 32 | u64(hi);
 }
 
-pair_collect :: proc "contextless" (user_context: rawptr, worker: int, pair: physics.Broad_Phase_Pair) -> physics.Physics_Status
+pair_collect :: proc "contextless" (user_context: rawptr, worker: int, pair: simulation.Broad_Phase_Pair) -> simulation.Physics_Status
 {
 	output: ^Pair_Output = (^Pair_Output)(user_context);
 	count: int = output.counts[worker];

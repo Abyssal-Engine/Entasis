@@ -1,71 +1,71 @@
 package large_world_precision
 
-import entasis "entasis:entasis"
+import physics "entasis:physics"
 
 // select once at compile time. mixed64 authors and reads authoritative f64
 // positions, while baseline/origin use float inputs
 candidate_body_add :: proc(
-	owner: ^Benchmark_Owner, description: entasis.Body_Description,
-	position: entasis.Global_Position,
-) -> (entasis.Body_Handle, entasis.Status)
+	owner: ^Benchmark_Owner, description: physics.Body_Description,
+	position: physics.Global_Position,
+) -> (physics.Body_Handle, physics.Status)
 {
 	when PRECISION_NATIVE_GLOBAL
 	{
-		return entasis.body_add_global(&owner.world, description, position);
+		return physics.body_add_global(&owner.world, description, position);
 	}
 	else
 	{
-		local: entasis.Vector3;
-		status: entasis.Status;
+		local: physics.Vector3;
+		status: physics.Status;
 		local, status = candidate_local_position(owner, position);
 		if status != .Ok
 		{
 			return {}, status;
 		}
-		stored: entasis.Body_Description = description;
+		stored: physics.Body_Description = description;
 		stored.pose.position = local;
-		return entasis.body_add(&owner.world, stored);
+		return physics.body_add(&owner.world, stored);
 	}
 }
 
 candidate_static_add :: proc(
-	owner: ^Benchmark_Owner, shape: entasis.Shape_Handle,
-	position: entasis.Global_Position, awakening: entasis.Awakening_Policy,
-) -> (entasis.Static_Handle, entasis.Status)
+	owner: ^Benchmark_Owner, shape: physics.Shape_Handle,
+	position: physics.Global_Position, awakening: physics.Awakening_Policy,
+) -> (physics.Static_Handle, physics.Status)
 {
 	when PRECISION_NATIVE_GLOBAL
 	{
-		return entasis.static_add_global(&owner.world, entasis.static_body(shape, entasis.pose()), position, awakening);
+		return physics.static_add_global(&owner.world, physics.static_body(shape, physics.pose()), position, awakening);
 	}
 	else
 	{
-		local: entasis.Vector3;
-		status: entasis.Status;
+		local: physics.Vector3;
+		status: physics.Status;
 		local, status = candidate_local_position(owner, position);
 		if status != .Ok
 		{
 			return {}, status;
 		}
-		return entasis.static_add(&owner.world, entasis.static_body(shape, entasis.pose(local)), awakening);
+		return physics.static_add(&owner.world, physics.static_body(shape, physics.pose(local)), awakening);
 	}
 }
 
 candidate_body_global_position :: #force_inline proc(
-	owner: ^Benchmark_Owner, handle: entasis.Body_Handle,
-) -> (entasis.Global_Position, entasis.Status)
+	owner: ^Benchmark_Owner, handle: physics.Body_Handle,
+) -> (physics.Global_Position, physics.Status)
 {
 	when PRECISION_NATIVE_GLOBAL
 	{
-		pose: entasis.Global_Pose;
-		status: entasis.Status;
-		pose, status = entasis.body_get_global_pose(&owner.world, handle);
+		pose: physics.Global_Pose;
+		status: physics.Status;
+		pose, status = physics.body_get_global_pose(&owner.world, handle);
 		return pose.position, status;
 	}
 	else
 	{
-		body: entasis.Body_Description;
-		status: entasis.Status;
-		body, status = entasis.body_get(&owner.world, handle);
+		body: physics.Body_Description;
+		status: physics.Status;
+		body, status = physics.body_get(&owner.world, handle);
 		if status != .Ok
 		{
 			return {}, status;
@@ -78,31 +78,31 @@ when !PRECISION_NATIVE_GLOBAL
 {
 	candidate_local_position :: #force_inline proc(
 		owner: ^Benchmark_Owner,
-		global: entasis.Global_Position,
-	) -> (entasis.Vector3, entasis.Status)
+		global: physics.Global_Position,
+	) -> (physics.Vector3, physics.Status)
 	{
 		when PRECISION_CANDIDATE == "baseline"
 		{
-			return entasis.origin_frame_to_local({}, global);
+			return physics.origin_frame_to_local({}, global);
 		}
 		else
 		{
-			return entasis.origin_frame_to_local(owner.frame, global);
+			return physics.origin_frame_to_local(owner.frame, global);
 		}
 	}
 
 	candidate_global_position :: #force_inline proc(
 		owner: ^Benchmark_Owner,
-		local: entasis.Vector3,
-	) -> (entasis.Global_Position, entasis.Status)
+		local: physics.Vector3,
+	) -> (physics.Global_Position, physics.Status)
 	{
 		when PRECISION_CANDIDATE == "baseline"
 		{
-			return entasis.global_position(f64(local.x), f64(local.y), f64(local.z)), .Ok;
+			return physics.global_position(f64(local.x), f64(local.y), f64(local.z)), .Ok;
 		}
 		else
 		{
-			return entasis.origin_frame_to_global(owner.frame, local);
+			return physics.origin_frame_to_global(owner.frame, local);
 		}
 	}
 
